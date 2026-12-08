@@ -461,6 +461,9 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 .pickrow .grow{display:flex;flex-direction:column;gap:3px}.pickrow.sug{border-color:var(--accent)}
 .pickgo{background:var(--accent);color:#fff;font-weight:700;border-radius:999px;padding:8px 14px;white-space:nowrap}
 .pickrow:active{transform:scale(.98)}
+.sugg{margin:2px 0 0;font-size:13px;font-weight:600;padding:6px 10px;border-radius:10px;background:var(--surface-2)}
+.sugg.sg-up{background:var(--good-soft,rgba(20,145,90,.12));color:var(--good)}.sugg.sg-deload{background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.ckin{gap:10px;border-left:5px solid var(--accent)}
 .protctl{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
 .unitsel .on .muted{color:rgba(255,255,255,.85)}.unitsel button.ghost{background:none;border:1.5px dashed var(--muted)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -487,7 +490,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.31";
+const APP_VERSION="2026-12-08.32";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -579,6 +582,17 @@ function parsePlan(text){
   }
   return out.filter(t=>t.exercises.length);
 }
+/* Progressive Overload: Vorschlag fürs nächste Mal (doppelte Progression) */
+const SMALL_EX=/curl|seit|lateral|trizeps|triceps|fliegend|fly|butterfly|wade|calf|face ?pull|shrug|reverse|kick|abduk|adduk|unterarm|rear|nacken/i;
+function histFor(name,exclId){const n=norm(name);return sortedSessions().filter(s=>s.id!==exclId).map(s=>({date:s.date,ex:s.exercises.find(e=>norm(e.name)===n)})).filter(x=>x.ex&&x.ex.sets.some(z=>z.r>0)).slice(0,3)}
+function suggestFor(d,name){const h=histFor(name,d.id);if(!h.length)return null;const tg=targetFor(d,name),last=h[0].ex.sets.filter(z=>z.r>0),w=Math.max(...last.map(z=>+z.w||0));
+  const top=tg?tg.repsMax:Math.max(...last.map(z=>z.r)),low=tg?tg.repsMin:Math.min(...last.map(z=>z.r)),inc=SMALL_EX.test(name)?1:2.5,work=last.filter(z=>(+z.w||0)>=w-0.01);
+  if(!w)return work.every(z=>z.r>=top)?{w:0,kind:'up',txt:`Alle Sätze ${top}+ Wdh.: 1–2 Wdh. mehr oder Zusatzgewicht`}:{w:0,kind:'reps',txt:`Ziel: je 1 Wdh. mehr als letztes Mal`};
+  if(work.length&&work.every(z=>z.r>=top))return{w:w+inc,kind:'up',txt:`Letztes Mal überall ${top}+ Wdh. → heute ${fmt1(w+inc)} kg (+${fmt1(inc)})`};
+  const stall=h.length>=3&&h.slice(0,3).every(x=>{const ww=Math.max(...x.ex.sets.map(z=>+z.w||0));return Math.abs(ww-w)<0.01})&&(()=>{const reps=h.slice(0,3).map(x=>x.ex.sets.filter(z=>(+z.w||0)>=w-0.01).reduce((a,z)=>a+z.r,0));return reps[0]<=reps[2]})();
+  if(stall)return{w:Math.round(w*0.9/inc)*inc,kind:'deload',txt:`3× kein Fortschritt mit ${fmt1(w)} kg → heute leichter (${fmt1(Math.round(w*0.9/inc)*inc)} kg, −10 %), sauber in ${top} Wdh., dann wieder steigern`};
+  if(work.some(z=>z.r<low))return{w,kind:'hold',txt:`${fmt1(w)} kg halten, Ziel mind. ${low} Wdh. in jedem Satz`};
+  return{w,kind:'reps',txt:`${fmt1(w)} kg halten, je Satz 1 Wdh. mehr (Ziel ${top})`}}
 function targetFor(d,name){const t=d.templateId&&S.templates.find(x=>x.id===d.templateId);return t&&t.exercises.find(e=>norm(e.name)===norm(name))}
 // Energie-Werte, die um den Faktor 1.000 zu groß sind (Komma als Tausender gelesen), zurückrechnen
 const KCAL_MAX={active:8000,resting:6000,kcal:15000};
@@ -724,6 +738,35 @@ const scoreText=x=>x==null?'Noch keine Bewertung':x>=85?'Sehr gute Woche':x>=65?
 function isoWeek(d){const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=x.getUTCDay()||7;x.setUTCDate(x.getUTCDate()+4-day);const y0=new Date(Date.UTC(x.getUTCFullYear(),0,1));return Math.ceil(((x-y0)/864e5+1)/7)}
 const weekLabel=ws=>`KW ${isoWeek(ws)}`;
 const weekRange=ws=>`${ws.toLocaleDateString('de-DE',{day:'numeric',month:'short'})} – ${addDays(ws,6).toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'})}`;
+/* Wöchentlicher Check-in: Waage, Umfang, Ernährung, Training, Empfehlung */
+function protLeft(T,tg,k){const pT=tg.protein&&tg.protein.min;if(!pT||k!==todayKey())return '';const left=Math.round(pT-(T.protein||0));if(left<=0)return '<span class="small pos">Protein-Ziel heute erreicht ✓</span>';
+  const h=new Date().getHours(),meals=h<10?4:h<14?3:h<18?2:1;
+  return `<span class="small">Noch <b>${fmtInt(left)} g Protein</b> offen${meals>1&&left>=40?` · ca. ${fmtInt(left/meals)} g pro Mahlzeit bei ${meals} Mahlzeiten`:''}. ${left>60&&h>=18?'Tipp: Skyr, Magerquark, Hähnchen oder ein Shake.':''}</span>`}
+function volWarn(){const ws=weekStart(new Date()),v4=volume(ymd(addDays(ws,-28)),ymd(ws)),used=new Set(S.templates.flatMap(t=>t.exercises.map(e=>muscleOf(e.name))));
+  if(S.sessions.filter(x=>x.date>=ymd(addDays(ws,-28))).length<4)return[];const out=[];
+  const lo=[],hi=[];used.forEach(m=>{if(m==='Sonstige')return;const a=(v4[m]||0)/4;if(a<8)lo.push(`${m} ${fmt1(a)}`);else if(a>22)hi.push(`${m} ${fmt1(a)}`)});
+  if(lo.length)out.push(['tip','Wenig Trainingsvolumen',`Ø Sätze pro Woche (4 Wochen): ${lo.join(' · ')}. Für Muskelaufbau sind ca. 10–20 üblich, z. B. 1–2 Sätze mehr pro Einheit.`]);
+  if(hi.length)out.push(['warn','Sehr viel Trainingsvolumen',`Ø Sätze pro Woche: ${hi.join(' · ')}. Über ca. 20 steigt das Erholungsrisiko, ohne dass es mehr bringt.`]);return out}
+function checkinHtml(ws){const s0=ymd(ws),e0=ymd(addDays(ws,6)),tr=weightTrend(400),at=k=>{const t=tr.filter(x=>x.k<=k);return t.length?t[t.length-1].ema:null};
+  const wEnd=at(e0),wStart=at(ymd(addDays(ws,-1))),dW=wEnd!=null&&wStart!=null?wEnd-wStart:null;
+  const wn=['Bauch','Taille'].find(m=>mEntries(m).length),me=wn?mEntries(wn):[],mIn=me.filter(x=>x.k>=s0&&x.k<=e0),mPrev=me.filter(x=>x.k<s0),dM=mIn.length&&mPrev.length?mIn[mIn.length-1].v-mPrev[mPrev.length-1].v:null;
+  const keys=Array.from({length:7},(_,i)=>ymd(addDays(ws,i))).filter(k=>hasNutr(S.days[k])),tg=effNutrition(),avg=f=>keys.length?keys.reduce((a,k)=>a+(S.days[k][f]||0),0)/keys.length:null;
+  const kc0=avg('kcal'),pr=avg('protein'),kT=tg.kcal&&(tg.kcal.max??tg.kcal.min),pT=tg.protein&&tg.protein.min,c=wCount(ws),t=wTarget(),pl=planStatus();
+  const sg=x=>(x>0?'+':x<0?'−':'±')+fmt1(Math.abs(x));
+  const recs=[];
+  if(!mIn.length)recs.push(['warn',`${wn||'Bauchumfang'} diese Woche nicht gemessen`,'Miss einmal pro Woche morgens nüchtern auf Nabelhöhe. Ohne Umfang kann FitDash Fett und Muskeln auf der Waage nicht auseinanderhalten.']);
+  if(kT&&kc0&&keys.length>=4&&kc0>kT*1.08)recs.push(['warn','Kalorien über dem Ziel',`Ø ${fmtInt(kc0)} statt ${fmtInt(kT)} kcal. Das bremst den Plan stärker als jede Anpassung.`]);
+  if(pT&&pr!=null&&keys.length>=4&&pr<pT*0.9)recs.push(['warn','Protein zu niedrig',`Ø ${fmtInt(pr)} g statt ${fmtInt(pT)} g. Für Muskelerhalt und -aufbau das Wichtigste nach den Kalorien.`]);
+  if(c<t)recs.push(['tip','Training nicht komplett',`${c} von ${t} Einheiten.`]);
+  volWarn().slice(0,3).forEach(x=>recs.push(x));
+  if(keys.length<4)recs.push(['tip','Wenig getrackt',`Nur ${keys.length} Tage mit Ernährung. Je vollständiger, desto genauer werden Verbrauch und Plan.`]);
+  const plv=pl&&!pl.pending&&!pl.paused?pl.level:null,verdict=plv==='danger'?['bad','Tempo gesundheitlich zu hoch: Kalorien erhöhen (Plan → Neu justieren).']:plv==='behind'&&pl.rec==='catchup'&&!recs.some(r=>r[1].startsWith('Kalorien'))?['warn','Hinter dem Plan, obwohl die Ernährung passt: Neu justieren ist sinnvoll.']:plv==='behind'?['warn','Hinter dem Plan. Erst Ernährung und Tracking sauber halten, dann neu justieren.']:recs.some(r=>r[0]==='warn')?['warn','Ein paar Punkte verbessern, sonst weiter so.']:['good','Alles im Rahmen. Weiter so, nichts ändern.'];
+  return `<div class="panel ckin"><b>Wochen-Check-in</b>
+    <div class="kpis"><div class="kpi"><b class="${dW==null?'':dW<0?'pos':''}">${dW==null?'–':sg(dW)}</b><span>kg Trend</span></div><div class="kpi"><b class="${dM==null?'':dM<0?'pos':dM>0?'neg':''}">${dM==null?'–':sg(dM)}</b><span>cm ${esc(wn||'Bauch')}</span></div><div class="kpi"><b>${c}/${t}</b><span>Trainings</span></div></div>
+    <div class="kpis"><div class="kpi"><b>${kc0?fmtInt(kc0):'–'}</b><span>Ø kcal${kT?' (Ziel '+fmtInt(kT)+')':''}</span></div><div class="kpi"><b>${pr!=null?fmtInt(pr)+' g':'–'}</b><span>Ø Protein${pT?' (Ziel '+fmtInt(pT)+')':''}</span></div></div>
+    <div class="iss iss-${verdict[0]}"><i class="isd"></i><span class="grow"><b>${verdict[0]==='good'?'Empfehlung: weiter so':'Empfehlung'}</b><span class="small">${verdict[1]}</span></span></div>
+    ${recs.map(([sv,t2,x])=>`<div class="iss iss-${sv}"><i class="isd"></i><span class="grow"><b>${esc(t2)}</b><span class="small">${esc(x)}</span></span></div>`).join('')}
+    <div class="btnrow">${!mIn.length?'<button class="btn sm" data-a="push" data-v="body">Umfang eintragen</button>':''}${plv&&plv!=='on'&&plv!=='warm'?'<button class="btn sm" data-a="push" data-v="planAdjust">Neu justieren</button>':''}</div></div>`}
 function weekSummaryHtml(sm){
   const kg=sm.defTotal!=null?sm.defTotal/KCAL_PER_KG:null;
   return `<div class="panel"><div class="score"><span class="big ${scoreCls(sm.score)}">${sm.score==null?'–':sm.score+' %'}</span><div><b>${scoreText(sm.score)}</b><br><span class="muted small">Durchschnitt deiner Ziele</span></div></div>
@@ -1462,10 +1505,12 @@ function nudges(now=new Date()){
   if(en.includes('workout')&&mins>=toMin(N.workoutAt)){const n=nextTraining();
     if(n&&n.today&&!n.doneToday.length)out.push({id:`g:wo:${tk}`,kind:'workout',at:toMin(N.workoutAt),go:'workout',title:`Heute steht ${n.today.name} an`,body:n.today.exercises.slice(0,3).map(e=>e.name).join(' · ')+(n.today.exercises.length>3?' …':'')});
     const ws=weekStart(new Date()),c=wCount(ws),left=wTarget()-c,daysLeft=7-wdIdx(tk);
-    if(left>0&&left>=daysLeft)out.push({id:`g:week:${tk}`,kind:'week',at:toMin(N.workoutAt),go:'workout',title:`Noch ${left} Einheit${left>1?'en':''} diese Woche`,body:`Nur noch ${daysLeft} Tag${daysLeft>1?'e':''} bis Sonntag. ${c} von ${S.settings.weekly} geschafft.`})}
+    if(left>0&&left>=daysLeft)out.push({id:`g:week:${tk}`,kind:'week',at:toMin(N.workoutAt),go:'workout',title:`Noch ${left} Einheit${left>1?'en':''} diese Woche`,body:`Nur noch ${daysLeft} Tag${daysLeft>1?'e':''} bis Sonntag. ${c} von ${wTarget()} geschafft.`})}
+  {const tg=effNutrition(),pT=tg.protein&&tg.protein.min,d=S.days[tk]||{},have=d.protein||0;if(pT&&mins>=toMin('19:00')&&have<pT*0.8&&hasNutr(d))out.push({id:`g:prot:${tk}`,kind:'nutr',at:toMin('19:00'),go:'track',title:`Noch ${fmtInt(pT-have)} g Protein offen`,body:'Zum Beispiel 500 g Magerquark (≈ 60 g) oder ein Shake (≈ 25 g).'})}
   if(mins>=toMin(N.syncAt)&&!syncedToday()&&!S.demo)out.push({id:`g:sync:${tk}`,kind:'sync',at:toMin(N.syncAt),go:'sync',title:'Heute noch nicht synchronisiert',body:'Hol deine Schritte und Nährwerte, damit deine Ziele stimmen.'});
   S.supps.filter(p=>!p.paused).forEach(p=>{const dl=stockDays(p);if(dl!=null&&dl<=5&&mins>=toMin('10:00'))out.push({id:`st:${tk}:${p.id}`,kind:'stock',at:toMin('10:00'),pid:p.id,go:'supps',title:`${p.name}: Vorrat fast leer`,body:dl<=0?'Nichts mehr da laut Vorrat.':`Reicht noch ca. ${dl} Tag${dl===1?'':'e'}.`})});
-  if(en.includes('body')&&mins>=toMin(N.workoutAt)){const lk=lastBodyEntry();if(lk&&(parseYmd(tk)-parseYmd(lk))/864e5>=14&&wdIdx(tk)===6)out.push({id:`g:body:${tk}`,kind:'body',at:toMin(N.workoutAt),go:'body',title:'Zeit für neue Körpermaße',body:'Die letzte Messung ist über 2 Wochen her.'})}
+  {const wn=['Bauch','Taille'].find(m=>S.settings.measures.includes(m))||'Bauch',me=mEntries(wn),lastM=me.length?me[me.length-1].k:null,age=lastM?(parseYmd(tk)-parseYmd(lastM))/864e5:99,wd=wdIdx(tk);
+    if(age>=7&&(wd===0||wd===6)&&mins>=toMin('08:00'))out.push({id:`g:body:${tk}`,kind:'body',at:toMin('08:00'),go:'body',title:`${wn}umfang messen`,body:`${lastM?'Letzte Messung vor '+Math.round(age)+' Tagen':'Noch nie gemessen'}. Morgens nüchtern auf Nabelhöhe, dauert 1 Minute.`})}
   return out}
 const KIND_FLAG={supp:'supps',supp2:'supps',steps:'steps',nutr:'nutr',workout:'workout',week:'week',sync:'sync',stock:'stock',body:'body'};
 async function showNotif(n){try{if(!notifSupported()||Notification.permission!=='granted')return false;
@@ -1783,7 +1828,7 @@ workout(c){
     ${fold('woWeek','Diese Woche',`${weekLabel(ws)} · ${weekSess.length?weekSess.length+' Training'+(weekSess.length>1?'s':''):'noch nichts'}`,`<div class="list flat">${weekSess.length?weekSess.map(x=>{const d0=x.ts?new Date(x.ts):null,tm=d0&&ymd(d0)===x.date&&(d0.getHours()||d0.getMinutes())?d0.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'';const sets=x.exercises.reduce((a,e)=>a+e.sets.filter(z=>z.r>0).length,0);
       return `<button class="rowbtn" data-a="editSession" data-id="${x.id}"><span class="grow"><b>${esc(x.title)}</b><br><span class="muted small">${fmtDay(x.date)}${tm?' · '+tm:''} · ${x.exercises.length} Übungen · ${sets} Sätze</span></span><span class="muted">›</span></button>`}).join(''):'<div class="muted">Diese Woche noch kein Training.</div>'}</div>`)}
     <h2>Statistik</h2>${(()=>{const ws0=weekStart(new Date()),vw=volume(ymd(ws0),ymd(addDays(ws0,7))),v4=volume(ymd(addDays(ws0,-28)),ymd(ws0)),groups=MUSCLES.map(m=>m[0]).concat('Sonstige').filter(g=>vw[g]||v4[g]);
-      return groups.length?statFold('woVol','Sätze pro Muskelgruppe','Diese Woche',`${groups.map(g=>{const k=vw[g]||0,avg=(v4[g]||0)/4;return `<div class="vol"><span>${g}</span><span class="vb"><span class="rng" style="left:${10/24*100}%;right:${(1-20/24)*100}%"></span><i style="width:${Math.min(1,k/24)*100}%"></i></span><b class="num" style="text-align:right">${k}</b></div><span class="muted tiny" style="margin-top:-6px">Ø letzte 4 Wochen: ${fmt1(avg)}</span>`}).join('')}<span class="muted tiny">Gestrichelt: 10–20 Sätze pro Woche, ein üblicher Richtwert für Muskelaufbau.</span><button class="btn sm" data-a="push" data-v="records">Bestleistungen ansehen</button>`):''})()}
+      return groups.length?statFold('woVol','Sätze pro Muskelgruppe','Diese Woche',`${groups.map(g=>{const k=vw[g]||0,avg=(v4[g]||0)/4;return `<div class="vol"><span>${g}</span><span class="vb"><span class="rng" style="left:${10/24*100}%;right:${(1-20/24)*100}%"></span><i style="width:${Math.min(1,k/24)*100}%"></i></span><b class="num" style="text-align:right">${k}</b></div><span class="muted tiny" style="margin-top:-6px">Ø letzte 4 Wochen: ${fmt1(avg)}</span>`}).join('')}<span class="muted tiny">Gestrichelt: 10–20 Sätze pro Woche, ein üblicher Richtwert für Muskelaufbau.</span>${volWarn().map(([sv,t2,x])=>`<div class="iss iss-${sv}"><i class="isd"></i><span class="grow"><b>${esc(t2)}</b><span class="small">${esc(x)}</span></span></div>`).join('')}<button class="btn sm" data-a="push" data-v="records">Bestleistungen ansehen</button>`):''})()}
     ${(()=>{const ss=sortedSessions().slice(0,40);return statFold('woHist','Alle Trainings',ss.length?`${S.sessions.length} gebucht`:'Noch nichts gebucht',`<div class="list flat">${ss.map(x=>`<button class="rowbtn" data-a="editSession" data-id="${x.id}"><span class="grow"><b>${esc(x.title)}</b><br><span class="muted small">${fmtDayLong(x.date)}</span></span><span class="muted">›</span></button>`).join('')||'<div class="muted">Noch nichts gebucht.</div>'}</div>`)})()}`;
   return{title:'Krafttraining',status:weekStatus(ws),top,html};
 },
@@ -1803,7 +1848,7 @@ woPick(){const W=woCtx(),act=activeSplit(),first=act?splitTpls(act):[],rest=spli
   const sec=(t,L)=>L.length?`<h2>${esc(t)}</h2><div class="picklist">${L.map(row).join('')}</div>`:'';
   const sortS=L=>[...L].sort((a,b)=>(W.sug&&b.id===W.sug.id)-(W.sug&&a.id===W.sug.id)||W.done.has(a.id)-W.done.has(b.id));
   const html=`${act?sec(act.name+' · dein Split',sortS(first)):''}${rest.map(x=>sec(x.name,splitTpls(x))).join('')}${sec(act||splits().length?'Ohne Split':'Einheiten',unlisted())}
-    <span class="muted tiny">Antippen startet das Training sofort. Die Gewichte vom letzten Mal sind schon eingetragen.</span>`;
+    <span class="muted tiny">Antippen startet das Training sofort. Die vorgeschlagenen Gewichte sind schon eingetragen.</span>`;
   return{title:'Was trainierst du?',html}},
 template(c){
   const tp=S.templates.find(t=>t.id===c.id); if(!tp) return{title:'Vorlage',html:'<p class="muted">Diese Vorlage gibt es nicht mehr.</p>'};
@@ -1840,8 +1885,7 @@ session(c){
         ${d.past?`<label class="field" for="s-date">An welchem Tag hast du trainiert?<input id="s-date" type="date" max="${todayKey()}" value="${d.date}" data-in="sDate"></label>`:`<span class="muted small">Wird für heute gebucht.</span>`}`}</div>
     ${d.ex.map((e,i)=>{const prev=prevSets(d,e.name);return `<section class="ex">
       <input class="exname" id="ex-${i}" aria-label="Übung" value="${esc(e.name)}" placeholder="Übung" data-in="exName" data-i="${i}">
-      ${(()=>{const tg=targetFor(d,e.name);if(!tg)return '';const up=prev&&prev.length&&prev.every(x=>x.r>=tg.repsMax);
-        return `<p class="prev">Ziel: ${tg.sets} × ${repRange(tg)} Wdh.${up?' · <b class="pos">Letztes Mal überall oberes Ende erreicht: Gewicht erhöhen</b>':''}</p>`})()}
+      ${(()=>{const tg=targetFor(d,e.name),sg=d.id?null:suggestFor(d,e.name);return (tg?`<p class="prev">Ziel: ${tg.sets} × ${repRange(tg)} Wdh.</p>`:'')+(sg?`<p class="sugg sg-${sg.kind}">${sg.kind==='up'?'↑':sg.kind==='deload'?'↓':'→'} ${esc(sg.txt)}</p>`:'')})()}
       ${prev?`<p class="prev">Letztes Mal: (${setsSummary(prev)})</p>`:''}
       ${e.sets.map((s,j)=>{const p=prev&&prev[j];return `<div class="setrow"><span class="muted">${j+1}.</span>
         <input id="w-${i}-${j}" aria-label="Gewicht Satz ${j+1}" type="text" inputmode="decimal" placeholder="${p?fmtRaw(p.w):'kg'}" value="${esc(s.w)}" data-in="set" data-i="${i}" data-j="${j}" data-f="w"><span class="muted small">kg</span>
@@ -1973,7 +2017,7 @@ week(c){
       ${en.includes('steps')?`<td>${fut?'':`<span class="num">${S.days[k]?fmtInt(S.days[k].steps):'–'}</span> <i class="dot ${stepsStatus(k)}" style="display:inline-block"></i>`}</td>`:''}
       ${en.includes('nutrition')?`<td>${fut?'':`<i class="dot ${nutrStatus(k)}" style="display:inline-block"></i>`}</td>`:''}
       ${en.includes('workout')?`<td>${byDay[k]?byDay[k]+'×':''}</td>`:''}</tr>`}).join('')}</tbody></table></div>`;
-  const html=`${weekSummaryHtml(sm)}<h2>Ziele pro Tag</h2><div class="panel">${days}</div>
+  const html=`${checkinHtml(sm.ws||weekStart(parseYmd(c.k)))}${weekSummaryHtml(sm)}<h2>Ziele pro Tag</h2><div class="panel">${days}</div>
     <h2>Energiebilanz</h2><div class="panel">${deficitTable(sm.rows,true)}</div>
     <div class="rowflex"><button class="btn sm" data-a="weekNav" data-d="-7">‹ Vorwoche</button>${addDays(ws,7)<=new Date()?'<button class="btn sm" data-a="weekNav" data-d="7">Nächste Woche ›</button>':''}</div>`;
   return{title:weekLabel(ws),sub:weekRange(ws),html};
@@ -2138,40 +2182,40 @@ function checkRecap(){
   const sm=weekSummary(last);
   if(!(sm.defDays||weekCount(last)||sm.parts.some(p=>p.t!=='Krafttraining'&&p.ev>0))){S.recapSeen=k;save();return}
   $('#modal').innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rtitle"><div><span class="muted small">Wochenrückblick · ${weekRange(last)}</span><h3 id="rtitle">Deine Woche ${weekLabel(last)}</h3></div>
-    ${weekSummaryHtml(sm)}<div class="rowflex"><button class="btn" data-a="recapClose">Schließen</button><button class="btn primary" data-a="recapOpen" data-k="${k}">Woche im Detail</button></div></div>`;
+    ${checkinHtml(last)}${weekSummaryHtml(sm)}<div class="rowflex"><button class="btn" data-a="recapClose">Schließen</button><button class="btn primary" data-a="recapOpen" data-k="${k}">Woche im Detail</button></div></div>`;
   $('#modal').hidden=false;
 }
 function closeRecap(){S.recapSeen=ymd(addDays(weekStart(new Date()),-7));save();$('#modal').hidden=true}
 
 function GUIDE(){
-  const rows=[['Aktive Energie','aktiv'],['Ruheenergie','ruhe'],['Nahrungsenergie','kcal'],['Protein','protein'],['Fett gesamt','fett'],['Kohlenhydrate','kh'],['Ballaststoffe','ballaststoffe']];
-  return `<ol class="steps-guide small">
-    <li>App <b>Kurzbefehle</b> öffnen und mit <b>+</b> einen neuen Kurzbefehl anlegen. Nenne ihn <b>${esc(S.settings.shortcut)}</b>.</li>
-    <li><b>Schritte</b> (wichtig, sonst zählen iPhone und Uhr falsch zusammen): <b>Health-Samples suchen</b>, Typ <i>Schritte</i>, Filter <i>Startdatum ist heute</i>, <b>Gruppieren nach: Tag</b>. Dann <b>Statistik berechnen</b> → <i>Summe</i>, Variable <code>schritte</code>. Mit „Gruppieren nach Tag“ rechnet Apple Health iPhone und Uhr selbst richtig zusammen, genau wie in der Health-App.</li>
-    <li>Für jeden der übrigen Werte unten diese drei Aktionen hinzufügen:
-      <ul><li><b>Health-Samples suchen</b>: Typ wie in der Tabelle. Filter <i>Startdatum</i> <i>ist heute</i>.</li>
-      <li><b>Statistik berechnen</b>: <i>Summe</i> von <i>Health-Samples</i>.</li>
-      <li><b>Variable festlegen</b>: Name wie in der rechten Spalte.</li></ul>
-      <div style="overflow-x:auto"><table class="small" style="border-collapse:collapse;margin-top:6px">${rows.map(([a,b])=>`<tr><td style="padding:3px 12px 3px 0">${a}</td><td><code>${b}</code></td></tr>`).join('')}</table></div></li>
-    <li>Für dein <b>Gewicht</b> dasselbe mit Typ <i>Gewicht</i>, aber bei <b>Statistik berechnen</b> <i>Durchschnitt</i> statt Summe wählen. Variable: <code>gewicht</code>. Wenn du dich an dem Tag nicht gewogen hast, wird nichts übernommen.</li>
-    <li>Aktion <b>Text</b> hinzufügen und genau so füllen. Die Wörter hinter dem Doppelpunkt sind deine Variablen, die du antippst und einfügst:
-      <pre class="mono">FITDASH
-datum: [Aktuelles Datum]
-schritte: [schritte]
-aktiv: [aktiv]
-ruhe: [ruhe]
-kcal: [kcal]
-protein: [protein]
-fett: [fett]
-kh: [kh]
-ballaststoffe: [ballaststoffe]
-gewicht: [gewicht]</pre>
-      Beim aktuellen Datum ist jedes Format in Ordnung. Am sichersten ist das eigene Format <code>yyyy-MM-dd</code>.</li>
-    <li>Aktion <b>In Zwischenablage kopieren</b> hinzufügen.</li>
-    <li>Den Kurzbefehl einmal ausführen und den Zugriff auf Health erlauben.</li></ol>
-    <p class="muted small">Fehlt ein Wert in Health, bleibt die Zeile leer und zählt als 0. Synchronisiere am besten abends, dann ist der Tag vollständig. Ein früherer Tag wird ersetzt, wenn du dessen Datum erneut einfügst.</p>`;
+  const pre=t=>`<pre class="mono">${t}</pre>`,sc=esc(S.settings.shortcut);
+  return `<div class="small" style="display:flex;flex-direction:column;gap:10px">
+    <p style="margin:0"><b>Warum so?</b> iPhone und Apple Watch speichern vieles doppelt. Health rechnet das in der eigenen App heraus, ein Kurzbefehl aber nicht. Deshalb holt FitDash Schritte <b>pro Stunde und Gerät</b> und nimmt je Stunde den höheren Wert. Energie kommt nur von der Uhr.</p>
+    <b>Teil 1 · Grundgerüst</b>
+    <ol class="steps-guide"><li>App <b>Kurzbefehle</b> → <b>+</b> → Name <b>${sc}</b>.</li></ol>
+    <b>Teil 2 · Schritte der Uhr</b>
+    <ol class="steps-guide"><li><b>Health-Samples suchen</b>: Typ <i>Schritte</i>, Filter <i>Startdatum ist heute</i>, Filter <i>Quelle ist [deine Apple Watch]</i>, <b>Gruppieren nach: Stunde</b>, Einheit <i>Anzahl</i>.</li>
+      <li><b>Mit jedem Objekt wiederholen</b>, darin eine Aktion <b>Text</b>:${pre('FITDASH\ndatum: [Objekt wiederholen → Startdatum]\nstundenschritte: [Objekt wiederholen]')}Beim Startdatum auf die Variable tippen → Datumsformat <b>Benutzerdefiniert</b> <code>yyyy-MM-dd HH:mm</code>.</li>
+      <li>Nach <b>Ende der Wiederholung</b>: <b>Zu Variable hinzufügen</b> → <i>Wiederholungsergebnisse</i> zu Variable <code>daten</code>.</li></ol>
+    <b>Teil 3 · Schritte des iPhones</b>
+    <ol class="steps-guide"><li>Teil 2 komplett duplizieren (lange drücken → Duplizieren) und nur die Quelle auf <i>[dein iPhone]</i> ändern. Prüfen, dass die Variablen im Text zur neuen Schleife gehören. Auch hier zu <code>daten</code> hinzufügen.</li></ol>
+    <b>Teil 4 · Tageswerte</b>
+    <ol class="steps-guide"><li>Für jeden Wert: <b>Health-Samples suchen</b> (Filter <i>Startdatum ist heute</i>) → <b>Statistik berechnen</b> → <b>Variable festlegen</b>:
+      <div style="overflow-x:auto"><table class="tbl small"><thead><tr><th>Typ</th><th>Quelle</th><th>Statistik</th><th>Variable</th></tr></thead><tbody>
+      <tr><td>Aktive Energie</td><td>Apple Watch</td><td>Summe</td><td><code>aktiv</code></td></tr>
+      <tr><td>Ruheenergie</td><td>Apple Watch</td><td>Summe</td><td><code>ruhe</code></td></tr>
+      <tr><td>Nahrungsenergie</td><td>Ernährungs-App*</td><td>Summe</td><td><code>kcal</code></td></tr>
+      <tr><td>Protein</td><td>Ernährungs-App*</td><td>Summe</td><td><code>protein</code></td></tr>
+      <tr><td>Fett gesamt</td><td>Ernährungs-App*</td><td>Summe</td><td><code>fett</code></td></tr>
+      <tr><td>Kohlenhydrate</td><td>Ernährungs-App*</td><td>Summe</td><td><code>kh</code></td></tr>
+      <tr><td>Ballaststoffe</td><td>Ernährungs-App*</td><td>Summe</td><td><code>ballaststoffe</code></td></tr>
+      <tr><td>Gewicht</td><td>keine</td><td>Durchschnitt</td><td><code>gewicht</code></td></tr></tbody></table></div>
+      <span class="muted tiny">*Nur nötig, wenn mehrere Apps Ernährung in Health schreiben. Trackst du nur in FitDash, lass die Ernährungszeilen weg: FitDash nutzt dann dein Tagebuch.</span></li>
+      <li><b>Text</b>:${pre('FITDASH\ndatum: [Aktuelles Datum]\naktiv: [aktiv]\nruhe: [ruhe]\nkcal: [kcal]\nprotein: [protein]\nfett: [fett]\nkh: [kh]\nballaststoffe: [ballaststoffe]\ngewicht: [gewicht]')}Aktuelles Datum im Format <code>yyyy-MM-dd</code>. Danach <b>Zu Variable hinzufügen</b> → <i>Text</i> zu <code>daten</code>.</li></ol>
+    <b>Teil 5 · Abschluss</b>
+    <ol class="steps-guide"><li><b>Text kombinieren</b>: <code>daten</code> mit <i>Neue Zeile</i>.</li><li><b>In Zwischenablage kopieren</b>: <i>Kombinierter Text</i>.</li><li>Einmal ausführen und den Health-Zugriff erlauben.</li></ol>
+    <p class="muted" style="margin:0">Prüfen: Nach dem Sync unter „Schritte stimmen nicht?“ sollte „Stundenwerte“ stehen und der Wert nahe an der Health-App liegen (Health gleicht minutengenau ab, FitDash stundenweise, wenige Prozent Unterschied sind normal). Fehlt ein Wert in Health, bleibt die Zeile leer und zählt als 0.</p></div>`;
 }
-
 // Krafttraining-Kachel mit "ausgeklapptem" Bereich für das nächste Training
 function workoutGroup(tk,d){return card('workout',tk,d)}
 function card(k,tk,d){
@@ -2350,7 +2394,7 @@ function doImport(text){
 
 /* ---------- Aktionen ---------- */
 const A={
-  push:el=>push({v:el.dataset.v,id:el.dataset.id}),
+  push:el=>{if(el.closest&&el.closest('#modal')&&!$('#modal').hidden)closeRecap();push({v:el.dataset.v,id:el.dataset.id})},
   tab:el=>switchTab(el.dataset.t),
   clearDemo(){S=defaults();save();toast('Beispieldaten gelöscht');render()},
   toggleGoal(el){const k=el.dataset.k,a=S.settings.dashboard;S.settings.dashboard=a.includes(k)?a.filter(x=>x!==k):[...a,k];save();render()},
@@ -2382,7 +2426,8 @@ const A={
   tDel(){cur().confirmDel=true;render()},tDelNo(){cur().confirmDel=false;render()},
   tDelYes(){const id=cur().id;S.templates=S.templates.filter(t=>t.id!==id);save();stacks[tab]=stacks[tab].filter(x=>!(x.v==='template'&&x.id===id)&&!(x.v==='tedit'&&x.id===id));render();toast('Vorlage gelöscht')},
   startSession(el){const t=S.templates.find(x=>x.id===el.dataset.id);
-    push({v:'session',draft:{templateId:t.id,title:t.name,date:el.dataset.k||todayKey(),updT:false,ex:t.exercises.map(e=>({name:e.name,sets:Array.from({length:e.sets},()=>({w:'',r:''}))}))}})},
+    const d0={templateId:t.id,title:t.name,date:el.dataset.k||todayKey(),updT:false};d0.ex=t.exercises.map(e=>{const sg=suggestFor(d0,e.name);return{name:e.name,sets:Array.from({length:e.sets},()=>({w:sg&&sg.w>0?fmtRaw(sg.w):'',r:''}))}});
+    push({v:'session',draft:d0})},
   editSession(el){const s=S.sessions.find(x=>x.id===el.dataset.id);
     push({v:'session',draft:{id:s.id,templateId:s.templateId,title:s.title,date:s.date,updT:false,ex:s.exercises.map(e=>({name:e.name,sets:e.sets.map(x=>({w:fmtRaw(x.w),r:String(x.r)}))}))}})},
   sAddSet(el){const e=cur().draft.ex[Number(el.dataset.i)],l=e.sets[e.sets.length-1];e.sets.push({w:l?l.w:'',r:l?l.r:''});render()},
@@ -2752,7 +2797,7 @@ track(c){
         ${stat('Verbrannt'+(est?' (geschätzt)':''),burned?fmtInt(burned)+' kcal':'–')}
         ${stat(bal>=0?'Defizit':'Überschuss',T.kcal&&burned?fmtInt(Math.abs(bal))+' kcal':'–',T.kcal&&burned?(bal>=0?'pos':'neg'):'')}
         ${stat(left!=null?(left>=0?'Noch frei bis Ziel':'Über dem Ziel'):'Kalorienziel',left!=null?fmtInt(Math.abs(left))+' kcal':'nicht gesetzt',left!=null&&left<0?'neg':'')}</div></div>
-      <div class="mgrid">${macroBar('Eiweiß',T.protein,tg.protein,'g','k-nutrition')}${macroBar('Kohlenhydrate',T.carbs,tg.carbs,'g','k-nutrition')}${macroBar('Fett',T.fat,tg.fat,'g','k-nutrition')}${macroBar('Ballaststoffe',T.fiber,tg.fiber,'g','k-nutrition')}</div>
+      <div class="mgrid">${macroBar('Eiweiß',T.protein,tg.protein,'g','k-nutrition')}${macroBar('Kohlenhydrate',T.carbs,tg.carbs,'g','k-nutrition')}${macroBar('Fett',T.fat,tg.fat,'g','k-nutrition')}${macroBar('Ballaststoffe',T.fiber,tg.fiber,'g','k-nutrition')}</div>${protLeft(T,tg,k)}
       ${ext?'<span class="muted tiny">Werte aus dem Sync (FatSecret). Sobald du hier etwas einträgst, zählt dein Tagebuch.</span>':''}
       ${est?`<span class="muted tiny">Verbrannt = Grundumsatz. Mit Sync kommen aktive und Ruhe-kcal aus Apple Health dazu.</span>`:''}${bmrLine()}</div>`;
   const L=S.foodLog[k]||[];

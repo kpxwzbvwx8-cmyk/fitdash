@@ -1,0 +1,53 @@
+"""FitDash Testreihe: python3 tests/suite.py  (braucht playwright + chrome)
+Öffnet die App, rendert jede Ansicht und prüft die Kernrechnungen. Exit-Code 1 bei Fehler."""
+import asyncio,subprocess,time,sys,os,json
+from playwright.async_api import async_playwright
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PORT=8799
+CHECKS=[
+ ("Import: Stundenschritte je Stunde Maximum", """()=>{const k=todayKey();importText(`FITDASH\\ndatum: ${k} 09:00\\nstundenschritte: 1000\\nFITDASH\\ndatum: ${k} 09:00\\nstundenschritte: 800\\nFITDASH\\ndatum: ${k} 10:00\\nstundenschritte: 500`);return S.days[k].steps}""",1500),
+ ("Import: Komma ist Dezimal", "()=>parseImportNum('1.068,857')", 1068.857),
+ ("Grundumsatz automatisch", "()=>{S.profile={name:'T',sex:'m',height:185,birth:'1990-01-01'};S.body[todayKey()]={weight:138.5};return curBMR()>2000&&curBMR()<2700}", True),
+ ("Protein auf Bezugsgewicht (BMI 25)", "()=>{S.settings.macroOver={};S.goal={prio:'balanced',plan:newPlan({pace:0.6,type:'lose',prio:'balanced',targetW:110},null,'t')};S.profile.targetWeight=110;const M=macroCalc();return Math.abs(M.prot-Math.round(M.autoPpk*M.refW))<=1&&M.refW<100}", True),
+ ("effNutrition Protein = macroCalc", "()=>{applyMacros();return effNutrition().protein.min===macroCalc().prot}", True),
+ ("Protein 2 g/kg Körpergewicht", "()=>{const M=macroCalc({prot:2,protMode:'gkg',protBase:'body'});return M.prot===Math.round(2*M.kg)}", True),
+ ("Unmögliche Makros erkannt", "()=>macroCalc({prot:600,protMode:'g'}).ok", False),
+ ("Zieldatum zu knapp → nicht machbar", "()=>{S.profile.targetWeight=120;return goalCalc({type:'lose',byDate:ymd(addDays(new Date(),21))}).level}", "bad"),
+ ("Plan startet mit Wiegung", "()=>{S.goal.plan=newPlan({pace:0.5,type:'lose',prio:'balanced',targetW:110},null,'t');const st=planStatus();return [st.p.start===todayKey(),st.p.startW]}", [True,138.5]),
+ ("Ruheenergie gedeckelt", "()=>{for(let i=1;i<15;i++){const k=ymd(addDays(new Date(),-i));S.days[k]={resting:4000,active:1500,steps:6000}}_afT=0;const e=energyBase();return e.base<=Math.round(curBMR()*1.15)}", True),
+ ("Aktive Energie gewertet < 100 %", "()=>{S.settings.actMode='auto';_afT=0;return AF()<1}", True),
+ ("Split: Wochenziel = Einheiten im Split", "()=>{S.templates=[{id:'a',name:'A',exercises:[{name:'Bankdrücken',sets:3,repsMin:6,repsMax:8}]},{id:'b',name:'B',exercises:[]}];S.splits=[{id:'s',name:'S',ids:['a','b']}];S.settings.activeSplit='s';S.settings.weeklyMode='split';return wTarget()}", 2),
+ ("Progression: oberes Ende → +2,5 kg", "()=>{S.sessions=[{id:'x',date:ymd(addDays(new Date(),-3)),ts:Date.now(),title:'A',templateId:'a',exercises:[{name:'Bankdrücken',sets:[{w:80,r:8},{w:80,r:8},{w:80,r:9}]}]}];return suggestFor({templateId:'a'},'Bankdrücken').w}", 82.5),
+ ("Einheit Packung", "()=>{const f=offToFood({code:'9',product_name:'Skyr',nutriments:{'energy-kcal_100g':63},quantity:'500 g'});return f.portions[0].amt}", 500),
+]
+VIEWS_CTX={'template':"{id:'a'}",'tedit':"{draft:{name:'x',exercises:[]}}",'session':"{draft:{title:'A',templateId:'a',date:todayKey(),ex:[{name:'Bankdrücken',sets:[{w:'',r:''}]}]}}",
+ 'splitEdit':"{id:'s'}",'splitView':"{id:'s'}",'foodAmount':"{fid:'water',k:todayKey(),meal:'drinks'}",'foodEdit':"{draft:newFoodDraft()}",'week':"{k:ymd(weekStart(new Date()))}",
+ 'day':"{k:todayKey()}",'suppFix':"{src:'plan',base:S.supps,sel:[],result:null}",'suppPlan':"{step:'pick',sel:[]}",'suppEdit':"{draft:toDraft(S.supps[0])}",'supp':"{id:(S.supps[0]||{}).id}"}
+async def main():
+  srv=subprocess.Popen([sys.executable,'-m','http.server',str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1);fails=[]
+  try:
+    async with async_playwright() as p:
+      b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+      pg=await (await b.new_context(viewport={'width':390,'height':844},locale='de-DE')).new_page();errs=[];pg.on('pageerror',lambda e: errs.append(str(e)))
+      await pg.goto(f'http://localhost:{PORT}/index.html');await pg.wait_for_timeout(700)
+      # 1) jede Ansicht mit Beispieldaten
+      names=await pg.evaluate("()=>{closeRecap();return Object.keys(VIEWS)}")
+      for n in names:
+        ctx=VIEWS_CTX.get(n,'{}')
+        r=await pg.evaluate(f"()=>{{try{{tab='more';stacks.more=[stacks.more[0],Object.assign({{v:'{n}'}},{ctx})];render();return 'ok'}}catch(e){{return String(e)}}}}")
+        if r!='ok':fails.append(f'Ansicht {n}: {r}')
+      for t in ['home','track','cal','stats','more']:
+        await pg.evaluate(f"()=>{{tab='{t}';render()}}")
+      # 2) Rechnungen mit frischen Daten
+      await pg.evaluate("()=>{S=Object.assign(defaults(),{});S.demo=false;save();tab='home';render()}")
+      for name,js,exp in CHECKS:
+        try:r=await pg.evaluate(js)
+        except Exception as e:r='EXC '+str(e)[:120]
+        ok=(abs(r-exp)<1e-6) if isinstance(exp,(int,float)) and not isinstance(exp,bool) and isinstance(r,(int,float)) else r==exp
+        print(('✓ ' if ok else '✗ ')+name+('' if ok else f'  → {r!r}, erwartet {exp!r}'))
+        if not ok:fails.append(name)
+      for t in ['home','track','cal','stats','more']:
+        await pg.evaluate(f"()=>{{tab='{t}';render()}}")
+      fails+=['JS-Fehler: '+e for e in errs];await b.close()
+  finally:srv.terminate()
+  print('\n'+('ALLES OK' if not fails else 'FEHLER:\n  '+'\n  '.join(fails)));sys.exit(1 if fails else 0)
+asyncio.run(main())
