@@ -356,7 +356,7 @@ table.wkgrid{width:100%;border-collapse:collapse;font-size:13px}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.6";
+const APP_VERSION="2026-12-08.7";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -2146,10 +2146,11 @@ supps(c){
     ${A.issues.some(i=>i.fix)?`<button class="btn primary" data-a="fixStart" data-src="saved">Beheben (${A.issues.filter(i=>i.fix).length})</button>`:''}
     <div class="isslist">${show.map(issueHtml).join('')}</div>${all.length>4?`<button class="btn sm ghost" data-a="supAll">${c.all?'Weniger anzeigen':`Alle ${all.length} Hinweise anzeigen`}</button>`:''}
     <h2>Mengen vs. Empfehlung</h2><div class="panel">${Object.values(A.totals).filter(t=>!t.part).map(t=>totalRow(t)).join('')}${profileNote(P)}</div>
-    <h2>Tagesplan</h2><div class="panel">${timeline(S.supps)}</div>
+    <div class="rowflex" style="margin-top:14px;align-items:center"><h2 style="margin:0">Tagesplan</h2><button class="btn sm primary" data-a="planEdit">Plan bearbeiten</button></div><div class="panel">${timeline(S.supps)}</div>
     <h2>Woche</h2><div class="panel">${weekGrid(S.supps)}<span class="muted tiny">Zahl = Einnahmen an dem Tag.</span></div>
     <h2>Meine Supplements</h2><div class="list">${S.supps.map(p=>{const dl=stockDays(p);return `<button class="rowbtn" data-a="push" data-v="supp" data-id="${p.id}"><span class="ico ico-supps">${ICON.supps}</span><span class="grow"><b>${esc(p.name)}</b>${p.paused?' <span class="tag">pausiert</span>':cyclePause(p,tk)?' <span class="tag">Zykluspause</span>':''}<br><span class="muted small">${esc(daysTxt(p))} · ${(p.doses||[]).map(d=>fromMin(doseMin(d))).join(', ')}${dl!=null?` · ${dl<=5?'<span class="st-missed">':''}Vorrat ${dl} Tage${dl<=5?'</span>':''}`:''}</span></span><span class="muted">›</span></button>`}).join('')}</div>
-    <div class="rowflex"><button class="btn" data-a="planStart">Plan neu erstellen</button><button class="btn" data-a="push" data-v="suppAdd">+ Einzeln hinzufügen</button></div>
+    <button class="btn primary wide" data-a="planEdit">Plan bearbeiten</button>
+    <div class="rowflex"><button class="btn" data-a="planStart">Plan neu vorschlagen lassen</button><button class="btn" data-a="push" data-v="suppAdd">+ Einzeln hinzufügen</button></div>
     <h2>Verlauf · 14 Tage</h2><div class="panel chart">${bars(Array.from({length:14},(_,i)=>{const k=ymd(addDays(new Date(),i-13)),s=suppDay(k);const v=s.due?Math.round(s.taken/s.due*100):0;return{label:i%2?'':parseYmd(k).getDate()+'.',v,cls:!s.due?'b-off':v>=100?'b-met':'b-no',title:`${fmtDay(k)}: ${s.taken}/${s.due}`}}),[{v:100,label:'100 %',cls:'goal'}],'Einnahmetreue der letzten 14 Tage in Prozent')}
       <button class="btn sm" data-a="push" data-v="suppHistory">Ganzer Verlauf</button></div>
     <h2>Deine Tageszeiten</h2><div class="panel"><span class="muted small">Daran richten sich Einnahmen wie „Zum Frühstück“ oder „Vor dem Schlafen“ aus.</span>
@@ -2163,19 +2164,21 @@ suppPlan(c){
       <div class="list">${PRESET_ORDER.map(k=>presetRow(k,c.sel.includes(k),'planPick')).join('')}</div>
       ${S.supps.some(p=>p.preset&&!c.sel.includes(p.preset))?'<span class="muted tiny">Nicht ausgewählte, schon angelegte Supplements bleiben unverändert.</span>':''}
       <button class="btn primary wide" data-a="planNext" ${c.sel.length?'':'disabled'}>Weiter: Plan vorschlagen (${c.sel.length})</button>`;
-    return{title:'Plan erstellen',sub:'Schritt 1 von 2: Auswahl',html}}
+    return{title:c.keep?'Plan bearbeiten':'Plan erstellen',sub:c.keep?'Supplements auswählen':'Schritt 1 von 2: Auswahl',html}}
   const PS=c.list.map(fromDraft),PA=analyze(PS);
   const items=c.list.map((d,i)=>{const p=PS[i];return `<div class="panel pcard" id="pc-${i}" data-st="${worstSt(p,PA)}"><button class="rowflex dsum" data-a="dOpen" data-x="${i}" aria-expanded="${!!c.open[i]}"><span class="grow" style="text-align:left"><b>${esc(d.name)}</b><br><span class="muted small">${esc(daysTxt(p))} · ${p.doses.map(x=>`${fromMin(doseMin(x))} ${qtyTxt(p,x.qty)}`).join(', ')}</span></span><span class="muted">${c.open[i]?'▲':'▼'}</span></button>
     <div class="pbars" id="pb-${i}">${cardBars(p,PA)}</div>
     ${d.why&&d.why.length?`<ul class="why">${d.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
-    ${c.open[i]?`<div class="dbody">${productForm(d,'plan',i)}<h3 class="sh">Einnahme</h3>${doseForm(d,'plan',i)}</div>`:`<button class="btn sm" data-a="dOpen" data-x="${i}" style="align-self:flex-start">Packung & Einnahme anpassen</button>`}</div>`}).join('');
-  const html=`<div class="panel small"><span>Das ist der Vorschlag. Prüf bei jedem Supplement den <b>Gehalt laut Packung</b> und tippe danach auf „Neu berechnen“, wenn du etwas geändert hast. Uhrzeiten und Mengen kannst du frei anpassen.</span></div>
-    <div class="panel"><span class="small"><b>Einnahmezeiten</b></span><div class="seg">${[['spread','Über den Tag verteilt'],['bundle','Möglichst gebündelt']].map(([k,t])=>`<button class="${(S.settings.suppMode||'spread')===k?'on':''}" data-a="planMode" data-m="${k}">${t}</button>`).join('')}</div>
+    ${c.open[i]?`<div class="dbody">${productForm(d,'plan',i)}<h3 class="sh">Einnahme</h3>${doseForm(d,'plan',i)}</div>`:`<button class="btn sm" data-a="dOpen" data-x="${i}" style="align-self:flex-start">Packung & Einnahme anpassen</button>`}
+    <button class="link tiny danger" data-a="planRm" data-x="${i}" style="align-self:flex-start;color:var(--bad)">Aus dem Plan entfernen</button></div>`}).join('');
+  const intro=c.keep?`<div class="panel small"><span>Hier änderst du deinen Plan: Karte öffnen und Uhrzeit, Menge, Tage oder Packungsgehalt anpassen. Balken und Hinweise rechnen live mit. Über „‹ Auswahl“ fügst du Supplements hinzu. Gespeichert wird erst unten mit „Plan speichern“.</span></div>`:`<div class="panel small"><span>Das ist der Vorschlag. Prüf bei jedem Supplement den <b>Gehalt laut Packung</b> und tippe danach auf „Neu berechnen“, wenn du etwas geändert hast. Uhrzeiten und Mengen kannst du frei anpassen.</span></div>`;
+  const html=`${intro}${c.keep?'':`    <div class="panel"><span class="small"><b>Einnahmezeiten</b></span><div class="seg">${[['spread','Über den Tag verteilt'],['bundle','Möglichst gebündelt']].map(([k,t])=>`<button class="${(S.settings.suppMode||'spread')===k?'on':''}" data-a="planMode" data-m="${k}">${t}</button>`).join('')}</div>
       <span class="muted tiny">${(S.settings.suppMode||'spread')==='spread'?'Jedes Supplement kommt zu der Mahlzeit, zu der es am besten passt. So nimmst du nicht alles auf einmal.':'Möglichst wenige Zeitpunkte am Tag, vor allem Frühstück und Abendessen.'}</span></div>
-    ${items}<div class="rowflex"><button class="btn" data-a="planBack">‹ Auswahl</button><button class="btn" data-a="planRecalc">Neu berechnen</button></div>
+`}
+    ${items}<div class="rowflex"><button class="btn" data-a="planBack">‹ Auswahl</button>${c.keep?'':'<button class="btn" data-a="planRecalc">Neu berechnen</button>'}</div>
     <div id="dcheck">${planCheckHtml(c)}</div>
     <button class="btn primary wide" data-a="planSave">Plan speichern</button>`;
-  return{title:'Plan erstellen',sub:'Schritt 2 von 2: Vorschlag prüfen',html}},
+  return c.keep?{title:'Plan bearbeiten',html}:{title:'Plan erstellen',sub:'Schritt 2 von 2: Vorschlag prüfen',html}},
 suppAdd(){
   const have=S.supps.map(p=>p.preset),free=PRESET_ORDER.filter(k=>!have.includes(k));
   const html=`${free.length?`<div class="list">${free.map(k=>presetRow(k,false,'supAddPreset')).join('')}</div>`:'<div class="panel muted small">Alle Vorlagen sind schon angelegt.</div>'}
@@ -2261,12 +2264,18 @@ Object.assign(A,{
   planStart(){push({v:'suppPlan',step:'pick',sel:[...new Set(S.supps.map(p=>p.preset).filter(Boolean))]})},
   planPick(el){const c=cur(),k=el.dataset.k;c.sel=c.sel.includes(k)?c.sel.filter(x=>x!==k):[...c.sel,k];render()},
   planNext(){const c=cur();if(!c.sel.length)return;
+    if(c.keep){const have=(c.list||[]).map(fromDraft).filter(p=>!p.preset||c.sel.includes(p.preset)),hp=have.map(p=>p.preset),fresh=PRESET_ORDER.filter(k=>c.sel.includes(k)&&!hp.includes(k)).map(presetProduct);
+      runPlan(fresh,have);(c.list||[]).forEach(d=>{if(d.preset&&!c.sel.includes(d.preset)&&S.supps.some(p=>p.id===d.id))(c.removed=c.removed||[]).push(d.id)});
+      c.list=[...have,...fresh].map(toDraft);c.step='edit';c.open={};render();window.scrollTo(0,0);return}
     const list=PRESET_ORDER.filter(k=>c.sel.includes(k)).map(k=>{const ex=S.supps.find(p=>p.preset===k);return ex?JSON.parse(JSON.stringify(ex)):presetProduct(k)});
     c.list=runPlan(list).map(toDraft);c.step='edit';c.open={};render();window.scrollTo(0,0)},
   planBack(){cur().step='pick';render()},
+  planEdit(){push({v:'suppPlan',step:'edit',keep:true,sel:[...new Set(S.supps.map(p=>p.preset).filter(Boolean))],list:S.supps.map(p=>toDraft(JSON.parse(JSON.stringify(p)))),open:{},removed:[]})},
+  planRm(el){const c=cur(),i=Number(el.dataset.x),d=c.list[i];if(S.supps.some(p=>p.id===d.id))(c.removed=c.removed||[]).push(d.id);c.list.splice(i,1);if(d.preset)c.sel=c.sel.filter(k=>k!==d.preset);c.open={};render();toast(`${d.name} entfernt (wird beim Speichern gelöscht)`)},
   planMode(el){S.settings.suppMode=el.dataset.m;save();const c=cur();c.list=runPlan(c.list.map(fromDraft)).map(toDraft);render();toast(el.dataset.m==='spread'?'Über den Tag verteilt':'Gebündelt')},
   planRecalc(){const c=cur();c.list=runPlan(c.list.map(fromDraft)).map(toDraft);render();toast('Plan neu berechnet')},
-  planSave(){const ps=cur().list.map(fromDraft);if(!ps.every(validProd))return;
+  planSave(){const c=cur(),ps=c.list.map(fromDraft);if(!ps.every(validProd))return;
+    (c.removed||[]).forEach(id=>{S.supps=S.supps.filter(p=>p.id!==id);Object.keys(S.suppLog).forEach(k=>{S.suppLog[k]=S.suppLog[k].filter(e=>e.pid!==id);if(!S.suppLog[k].length)delete S.suppLog[k]})});
     ps.forEach(p=>{const i=S.supps.findIndex(x=>x.id===p.id);if(i>=0)S.supps[i]=Object.assign({},S.supps[i],p,{since:S.supps[i].since||p.since});else{p.createdMin=nowMin();S.supps.push(p)}});
     save();leaveEdit();toast(`Plan gespeichert: ${ps.length} Supplement${ps.length>1?'s':''}`)},
   dOpen(el){const c=cur(),x=el.dataset.x;c.open[x]=!c.open[x];render()},
