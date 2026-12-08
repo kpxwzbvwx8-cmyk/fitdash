@@ -311,6 +311,22 @@ table.wkgrid{width:100%;border-collapse:collapse;font-size:13px}
 .tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
 .nowlist .ico{width:30px;height:30px}
 .check .grow{display:block}
+.rbar2{display:flex;flex-direction:column;gap:2px;margin:4px 0 2px}
+.rtrack{position:relative;height:12px;border-radius:99px;overflow:visible;background:var(--surface-2)}
+.rtrack .z{position:absolute;top:0;bottom:0}
+.rtrack .z:first-child{border-radius:99px 0 0 99px}.rtrack .z:nth-last-child(2){border-radius:0 99px 99px 0}
+.rtrack .zg{background:var(--good)}.rtrack .zw{background:var(--warn)}.rtrack .zb{background:var(--bad)}
+.rtrack .z{opacity:.8}
+.rtrack .mk{position:absolute;top:-5px;width:6px;height:22px;border-radius:3px;background:var(--fg);transform:translateX(-50%);box-shadow:0 0 0 2.5px var(--surface),0 2px 6px rgba(0,0,0,.35)}
+.rticks{position:relative;height:14px;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.rlab{display:flex;justify-content:space-between;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.rlab span:first-child{color:var(--bad)}.rlab span:nth-child(2){color:var(--good)}.rlab span:last-child{color:var(--bad)}
+.st-vlow{color:var(--bad)}
+.pcard{border-left:5px solid var(--line)}
+.pcard[data-st="ok"]{border-left-color:var(--good)}.pcard[data-st="low"],.pcard[data-st="high"]{border-left-color:var(--warn)}.pcard[data-st="over"],.pcard[data-st="vlow"]{border-left-color:var(--bad)}
+.pbars{display:flex;flex-direction:column;gap:10px;background:var(--surface-2);border-radius:12px;padding:10px 12px}
+.pbars .trow{border-bottom-color:color-mix(in srgb,var(--line) 70%,transparent)}
 .grp{background:var(--surface-2)!important;padding:8px 16px!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -336,7 +352,7 @@ table.wkgrid{width:100%;border-collapse:collapse;font-size:13px}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.1";
+const APP_VERSION="2026-12-08.2";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -933,20 +949,20 @@ function spreadDays(n,offset=0){n=Math.max(1,Math.min(7,n));if(n===7)return[0,1,
   const out=[];for(let i=0;i<n;i++)out.push((Math.floor(i*7/n)+offset)%7);return [...new Set(out)].sort()}
 function mkDose(slot,qty,extra={}){const s=SLOTS[slot];return Object.assign({id:uid(),slot,time:fromMin(doseMin({slot})),qty,meal:s.meal||'egal',train:s.train||'egal'},extra)}
 // liefert {doses, days, cycle, why[]} für eine Vorlage, abhängig vom Packungsinhalt und den anderen gewählten Supplements
-function planFor(key,prod,sel,P){
+function planFor(key,prod,sel,P,mode='spread'){const SP=mode!=='bundle';
   const unit=g=>perUnit(prod,g),g0=prod.ings[0]||{},u0=unit(g0),why=[];const isCap=prod.form!=='pulver'&&prod.form!=='fluessig';
   const roundQ=q=>isCap||prod.form==='tropfen'?Math.max(1,Math.round(q)):prod.form==='pulver'?Math.max(0.5,r05(q)):Math.max(1,Math.round(q));
   let doses=[],days={mode:'daily',wd:[]},cycle=null;
   if(key==='creatine'){const t=ING.creatine.rec(P).target,q=roundQ(u0?t/u0:t);
-    doses=[mkDose('fruehstueck',q)];why.push(`${fmt1(t)} g täglich passend zu ${fmtInt(P.refW)} kg Körpergewicht (ISSN: 3–5 g).`,'Feste Uhrzeit zum Frühstück, damit du es nicht vergisst. Auch an Ruhetagen nehmen.')}
+    doses=[mkDose(SP?'mittag':'fruehstueck',q)];why.push(`${fmt1(t)} g täglich passend zu ${fmtInt(P.refW)} kg Körpergewicht (ISSN: 3–5 g).`,SP?'Zum Mittagessen: die Uhrzeit ist egal, so ist das Frühstück entlastet. Kohlenhydrate und Protein der Mahlzeit verbessern die Speicherung. Auch an Ruhetagen nehmen.':'Feste Uhrzeit zum Frühstück, damit du es nicht vergisst. Auch an Ruhetagen nehmen.')}
   else if(key==='omega3'){const q=roundQ(u0?1000/u0:2);
-    doses=q>=3?[mkDose('fruehstueck',Math.ceil(q/2)),mkDose('abend',Math.floor(q/2))]:[mkDose('fruehstueck',q)];
-    why.push(`Ziel ca. 1.000 mg EPA+DHA pro Tag = ${qtyTxt(prod,q)}.`,'Zur Mahlzeit, zusammen mit Vitamin D: das Fett verbessert dessen Aufnahme.'+(q>=3?' Auf 2 Mahlzeiten verteilt gegen Aufstoßen.':''))}
+    const split=SP?q>=2:q>=3;doses=split?[mkDose('fruehstueck',Math.ceil(q/2)),mkDose('abend',Math.floor(q/2))]:[mkDose('fruehstueck',q)];
+    why.push(`Ziel ca. 1.000 mg EPA+DHA pro Tag = ${qtyTxt(prod,q)}.`,'Zum Frühstück zusammen mit Vitamin D: das Öl verbessert dessen Aufnahme.'+(split?' Der Rest zum Abendessen, verteilt gibt es weniger Aufstoßen.':''))}
   else if(key==='d3k2'){const d=prod.ings.find(g=>g.key==='vitD')||g0,ud=unit(d),target=25;
     if(ud>50){const n=Math.max(1,Math.min(7,Math.round(target*7/ud)));days={mode:'days',wd:spreadDays(n)};doses=[mkDose('fruehstueck',1,{meal:'fett'})];
       why.push(`Eine Einheit enthält ${fmtA(ud,'µg','vitD')}. Deshalb nur an ${n} Tag${n>1?'en':''} pro Woche, das ergibt im Schnitt ca. ${fmtA(ud*n/7,'µg','vitD')} pro Tag.`)}
     else{const q=roundQ(ud?target/ud:1);doses=[mkDose('fruehstueck',q,{meal:'fett'})];why.push(`${qtyTxt(prod,q)} täglich = ${fmtA(ud*q,'µg','vitD')}. Das deckt die DGE-Empfehlung von 20 µg (800 IE).`)}
-    why.push('Fettlöslich: zum Frühstück mit etwas Fett'+(sel.includes('omega3')||sel.includes('nigella')?', zusammen mit '+[sel.includes('omega3')?'Omega-3':'',sel.includes('nigella')?'Schwarzkümmelöl':''].filter(Boolean).join(' und ')+'.':'.'),'Im Sommer (April–September) mit regelmäßig Sonne kannst du pausieren.')}
+    why.push('Fettlöslich: zum Frühstück mit etwas Fett'+(sel.includes('omega3')?', zusammen mit Omega-3.':sel.includes('nigella')?', zusammen mit Schwarzkümmelöl.':'.'),'Im Sommer (April–September) mit regelmäßig Sonne kannst du pausieren.')}
   else if(key==='b12'){const absorbed=x=>Math.min(x,1.5)+0.01*Math.max(0,x-1.5),n=Math.max(1,Math.min(7,Math.ceil(28/Math.max(0.1,absorbed(u0)))));
     days=n>=7?{mode:'daily',wd:[]}:{mode:'days',wd:spreadDays(n)};doses=[mkDose('fruehstueck',1,{meal:'egal'})];
     why.push(n>=7?'Täglich eine Einheit.':`Aus ${fmtA(u0,'µg')} nimmt der Körper nur ca. ${fmt1(absorbed(u0))} µg auf. ${n}× pro Woche deckt den Bedarf von 4 µg pro Tag.`,'Morgens, unabhängig vom Essen. Als Veganer lieber täglich.')}
@@ -965,24 +981,24 @@ function planFor(key,prod,sel,P){
       why.push(`${qtyTxt(prod,q)} = ${fmtA(u0*q,'mg')} Magnesium tagsüber.`,MG_VARIANT.citrat.tip)}
     if(both&&fits)why.push('Citrat mittags, Bisglycinat abends: zusammen bleibst du unter 250 mg aus Supplements.');
     if(alt)why.push(`Beide zusammen wären ${fmtInt(u0*qs+uo*qo)} mg am Tag, mehr als die empfohlenen 250 mg aus Supplements. Deshalb im Wechsel: Citrat Mo, Mi, Fr mittags, Bisglycinat Di, Do, Sa, So abends.`)}
-  else if(key==='ashwagandha'){const q=roundQ(u0?300/u0:1);doses=[mkDose('fruehstueck',q),mkDose('abend',q)];cycle={on:8,off:4};
-    why.push(`2 × ${fmtA(u0*q,'mg')} wie in den Kraftsport-Studien (2 × 300 mg über 8 Wochen).`,'Automatischer Zyklus: 8 Wochen nehmen, 4 Wochen Pause.','Das BfR rät zur Zurückhaltung (Leber, Schilddrüse). Bei Beschwerden absetzen.')}
-  else if(key==='nigella'){const q=roundQ(u0?1000/u0:2);doses=[mkDose('fruehstueck',q),mkDose('abend',q)];
-    why.push(`2 × ${fmtA(u0*q,'mg')} = ${fmtA(2*u0*q,'mg')} pro Tag (Studien: 1–3 g).`,'Zu den Mahlzeiten gegen Aufstoßen. Morgens liefert das Öl gleich das Fett für Vitamin D.')}
+  else if(key==='ashwagandha'){const q=roundQ(u0?300/u0:1);doses=[mkDose(SP?'mittag':'fruehstueck',q),mkDose('abend',q)];cycle={on:8,off:4};
+    why.push(`2 × ${fmtA(u0*q,'mg')} wie in den Kraftsport-Studien (2 × 300 mg über 8 Wochen).`,`${SP?'Mittags':'Morgens'} und abends zum Essen, so bleibt der Spiegel gleichmäßiger. Abends kann es beim Entspannen helfen.`,'Automatischer Zyklus: 8 Wochen nehmen, 4 Wochen Pause.','Das BfR rät zur Zurückhaltung (Leber, Schilddrüse). Bei Beschwerden absetzen.')}
+  else if(key==='nigella'){const q=roundQ(u0?1000/u0:2),first=SP&&sel.includes('omega3')?'mittag':'fruehstueck';doses=[mkDose(first,q),mkDose('abend',q)];
+    why.push(`2 × ${fmtA(u0*q,'mg')} = ${fmtA(2*u0*q,'mg')} pro Tag (Studien: 1–3 g).`,first==='mittag'?'Zum Mittag- und Abendessen gegen Aufstoßen. Das Frühstück übernimmt schon Omega-3 als Fett für Vitamin D.':'Zu den Mahlzeiten gegen Aufstoßen. Morgens liefert das Öl gleich das Fett für Vitamin D.')}
   else{doses=[mkDose('fruehstueck',1)]}
   return{doses,days,cycle,why}}
 function presetProduct(key){const t=SUPP_PRESETS[key];return{id:uid(),preset:key,name:t.n,variant:t.variant||null,form:t.form,per:t.per,
   ings:t.ings.map(([k,a,u])=>({key:k,amount:a,unit:u})),doses:[],days:{mode:'daily',wd:[]},cycle:null,remind:true,stock:null,pack:null,notes:'',paused:false,since:todayKey(),why:[]}}
-function runPlan(list,ctx=[]){const P=suppCtx(),all=[...list,...ctx.filter(x=>!x.paused)],sel=[...new Set(all.map(p=>p.preset).filter(Boolean))];
+function runPlan(list,ctx=[],mode=S.settings.suppMode||'spread'){const P=suppCtx(),all=[...list,...ctx.filter(x=>!x.paused)],sel=[...new Set(all.map(p=>p.preset).filter(Boolean))];
   list.forEach(p=>{if(!p.preset||!SUPP_PRESETS[p.preset])return;if(p.preset==='mgCitrat')p._other=all.find(x=>x.preset==='mgBis');if(p.preset==='mgBis')p._other=all.find(x=>x.preset==='mgCitrat');
-    const r=planFor(p.preset,p,sel,P);delete p._other;Object.assign(p,{doses:r.doses,days:r.days,cycle:r.cycle,why:r.why})});return list}
+    const r=planFor(p.preset,p,sel,P,mode);delete p._other;Object.assign(p,{doses:r.doses,days:r.days,cycle:r.cycle,why:r.why})});return list}
 
 /* ---------- Check: Mengen, Zeitpunkte, Wechselwirkungen ---------- */
 function rateVal(v,r,I,dose){if(!r)return{st:'info',msg:'Keine Referenzwerte hinterlegt.'};
   const f=x=>fmtA(x,I.u,dose?null:I.key),rng=r.lo!=null&&r.hi!=null?`${f(r.lo)}–${f(r.hi)}`:r.hi!=null?`bis ${f(r.hi)}`:r.lo!=null?`ab ${f(r.lo)}`:'';
-  let st='ok';if(r.over!=null&&v>r.over+1e-9)st='over';else if(r.hi!=null&&v>r.hi+1e-9)st='high';else if(r.lo!=null&&v<r.lo-1e-9)st='low';
-  const def={ok:dose?'':`Im empfohlenen Bereich (${rng})`,low:`Unter dem üblichen Bereich (${rng})`,high:`Über dem empfohlenen Bereich (${rng})`,over:`Über der sicheren Obergrenze (${f(r.over)})`}[st];
-  return{st,msg:(r.msg&&r.msg[st])||def,rng}}
+  let st='ok';if(r.over!=null&&v>r.over+1e-9)st='over';else if(r.hi!=null&&v>r.hi+1e-9)st='high';else if(r.lo!=null&&v<r.lo*0.5)st='vlow';else if(r.lo!=null&&v<r.lo-1e-9)st='low';
+  const def={ok:dose?'':`Im empfohlenen Bereich (${rng})`,vlow:`Deutlich unter dem üblichen Bereich (${rng})`,low:`Unter dem üblichen Bereich (${rng})`,high:`Über dem empfohlenen Bereich (${rng})`,over:`Über der sicheren Obergrenze (${f(r.over)})`}[st];
+  return{st,msg:(r.msg&&(r.msg[st]||(st==='vlow'&&r.msg.low)))||def,rng}}
 const IXN=[
   {a:'zinc',b:'magnesium',t:'hemmt',gap:120,txt:'Zink und Magnesium nutzen teils dieselben Aufnahmewege. Der Effekt ist eher klein, mit Abstand bist du auf der sicheren Seite.'},
   {a:'vitD',b:'vitK2',t:'kombi',txt:'Ergänzen sich: K2 hilft, das durch Vitamin D aufgenommene Calcium in die Knochen zu lenken.'},
@@ -1005,7 +1021,7 @@ function analyze(list){
     const I=ING[t.key];if(!I){t.st='info';t.msg='Keine Referenzwerte hinterlegt.';return}
     const r=t.r=I.rec(P),v=t.v=I.avg?t.avg:t.max;Object.assign(t,rateVal(v,r,I,false));
     const pids=Object.keys(t.parts);
-    if(t.st==='over'||t.st==='high'||t.st==='low')issues.push({sev:t.st==='over'?'bad':'warn',cat:'dose',key:t.key,pids,title:`${I.n}: ${fmtA(v,I.u,t.key)} ${I.avg&&t.days<7?'im Schnitt pro Tag':'pro Tag'}`,txt:t.msg});
+    if(['over','high','low','vlow'].includes(t.st))issues.push({sev:t.st==='over'?'bad':'warn',cat:'dose',key:t.key,pids,title:`${I.n}: ${fmtA(v,I.u,t.key)} ${I.avg&&t.days<7?'im Schnitt pro Tag':'pro Tag'}`,txt:t.msg});
     if(r.dose)events.filter(e=>e.am[t.key]).forEach(e=>{const rd=rateVal(e.am[t.key],r.dose,I,true);if(rd.st==='high'||rd.st==='over')issues.push({sev:'warn',cat:'dose',key:t.key,pids:[e.p.id],title:`${e.p.name} um ${fromMin(e.m)}: ${fmtA(e.am[t.key],I.u)} auf einmal`,txt:rd.msg})})});
   // Zeitpunkt und Bezug zum Essen
   const bed=toMin(ST().bed);
@@ -1062,17 +1078,23 @@ function doseRow(x,k){const tk=todayKey(),isT=k===tk,late=x.state==='open'&&(k<t
     <span class="grow"><b>${esc(x.p.name)}</b><span class="sub">${esc(sub)}</span>${st||x.state==='open'?`<span class="sub">${st?`<span class="${late?'st-missed':x.state==='taken'?'st-met':''}">${st}</span>`:''}${x.state!=='taken'?`${st?' · ':''}<button class="link tiny" data-a="supSkip" data-k="${k}" data-pid="${x.p.id}" data-did="${x.d.id}">${x.state==='skip'?'Rückgängig':'Auslassen'}</button>`:''}</span>`:''}</span>
     <button class="chk" data-a="supToggle" data-k="${k}" data-pid="${x.p.id}" data-did="${x.d.id}" aria-pressed="${x.state==='taken'}" aria-label="${esc(x.p.name)} ${x.state==='taken'?'nicht genommen':'als genommen markieren'}">${x.state==='taken'?CHECK_SVG:''}</button></div>`}
 function issueHtml(i){return `<div class="iss iss-${i.sev}"><i class="isd" aria-hidden="true"></i><span class="grow"><b>${esc(i.title)}</b><span class="small">${esc(i.txt)}</span></span></div>`}
-function rangeBar(v,r){if(!r)return '';const top=Math.max(v,r.over||0,r.hi||0,r.lo||0)*1.18||1,pc=x=>Math.max(0,Math.min(100,x/top*100));
-  let z='';const lo=r.lo||0,hi=r.hi!=null?r.hi:top;
-  if(r.lo)z+=`<i class="z zw" style="left:0;width:${pc(lo)}%"></i>`;
-  z+=`<i class="z zg" style="left:${pc(lo)}%;width:${pc(hi)-pc(lo)}%"></i>`;
-  if(r.hi!=null){const o=r.over!=null&&r.over>r.hi?r.over:top;z+=`<i class="z zw" style="left:${pc(hi)}%;width:${pc(o)-pc(hi)}%"></i>`;if(r.over!=null)z+=`<i class="z zb" style="left:${pc(Math.max(r.over,hi))}%;width:${100-pc(Math.max(r.over,hi))}%"></i>`}
-  return `<div class="rbar" aria-hidden="true">${z}<i class="mk" style="left:${pc(v)}%"></i></div>`}
-const ST_LABEL={low:'zu wenig',ok:'passt',high:'viel',over:'zu viel',info:'Info'};
+function rangeBar(v,r,u,key){if(!r||(r.lo==null&&r.hi==null))return '';
+  const lo=r.lo,hi=r.hi,ov=r.over!=null&&(hi==null||r.over>hi)?r.over:(r.over!=null?r.over:null);
+  const top=Math.max(v*1.12,(ov||hi||lo||1)*1.3,(hi||0)*1.3,(lo||0)*1.6)||1,pc=x=>Math.max(0,Math.min(100,x/top*100));
+  const Z=[];let x0=0;const add=(to,c)=>{if(to>x0){Z.push([x0,to,c]);x0=to}};
+  if(lo){add(lo*0.5,'zb');add(lo,'zw')}
+  if(hi!=null){add(hi,'zg');if(ov!=null&&ov>hi){add(ov,'zw');add(top,'zb')}else if(ov!=null)add(top,'zb');else add(top,'zw')}else add(top,'zg');
+  const f=x=>fmtA(x,u||'',null).trim();
+  const ticks=[lo,hi,ov&&ov!==hi?ov:null].filter(x=>x!=null&&x>0);
+  return `<div class="rbar2" aria-hidden="true"><div class="rtrack">${Z.map(([a,b,c])=>`<i class="z ${c}" style="left:${pc(a)}%;width:${pc(b)-pc(a)}%"></i>`).join('')}<i class="mk" style="left:${pc(v)}%"></i></div>
+    <div class="rticks">${ticks.map(t=>`<span style="left:${pc(t)}%">${f(t)}</span>`).join('')}</div>
+    <div class="rlab"><span>${lo?'zu wenig':''}</span><span>passt</span><span>zu viel</span></div></div>`}
+const ST_LABEL={vlow:'zu wenig',low:'knapp',ok:'passt',high:'viel',over:'zu viel',info:'Info'};
 const stChip=s=>`<span class="chip st-${s}">${ST_LABEL[s]||''}</span>`;
+const ST_RANK={over:4,vlow:3,high:2,low:2,ok:1,info:0};
 function totalRow(t,detail=true){const I=ING[t.key];const v=t.v!=null?t.v:t.max;
   return `<div class="trow"><div class="rowflex"><span><b>${esc(t.name)}</b> <span class="num">${fmtA(v,t.u,t.key)}</span> <span class="muted tiny">${I&&I.avg&&t.days<7?'Ø pro Tag':t.days<7?`pro Einnahmetag (${t.days}× pro Woche)`:'pro Tag'}</span></span>${stChip(t.st)}</div>
-    ${I&&t.r?rangeBar(v,t.r):''}${detail?`<span class="muted tiny">${esc(t.msg||'')}</span>`:''}</div>`}
+    ${I&&t.r?rangeBar(v,t.r,t.u,t.key):''}${detail?`<span class="muted tiny">${esc(t.msg||'')}</span>`:''}</div>`}
 function timeline(list){const ev=[];list.filter(p=>!p.paused).forEach(p=>(p.doses||[]).forEach(d=>ev.push({p,d,m:doseMin(d)})));ev.sort((a,b)=>a.m-b.m);
   const groups=[];ev.forEach(e=>{const g=groups[groups.length-1];if(g&&e.m-g.m<=15)g.items.push(e);else groups.push({m:e.m,items:[e]})});
   return groups.length?`<div class="tline">${groups.map(g=>`<div class="tl"><span class="tm num">${fromMin(g.m)}</span><span class="grow">${g.items.map(e=>`<span class="tli"><b>${esc(e.p.name)}</b> <span class="muted small">${esc([qtyTxt(e.p,e.d.qty),relTxt(e.d),(e.p.days&&e.p.days.mode!=='daily')?daysTxt(e.p):''].filter(Boolean).join(' · '))}</span></span>`).join('')}</span></div>`).join('')}</div>`:'<p class="muted small" style="margin:0">Noch keine Einnahmen geplant.</p>'}
@@ -1121,12 +1143,17 @@ function doseForm(d,prefix,idx){const a=`data-p="${prefix}" data-x="${idx}"`,uw=
       ${d.days.mode==='training'?'<span class="muted tiny">Trainingstage = Tage mit gebuchtem Training oder laut Wochentag in deinem Plan.</span>':''}</div>
     <label class="check small"><input type="checkbox" ${d.cycle?'checked':''} data-in="dCycle" ${a}> Im Zyklus nehmen${d.cycle?`: <input class="w60" type="text" inputmode="numeric" value="${d.cycle.on}" data-in="dCycleN" data-f="on" ${a} aria-label="Wochen nehmen"> Wochen nehmen, <input class="w60" type="text" inputmode="numeric" value="${d.cycle.off}" data-in="dCycleN" data-f="off" ${a} aria-label="Wochen Pause"> Wochen Pause`:''}</label>`}
 function draftRef(el){const c=cur();return el.dataset.p==='plan'?c.list[Number(el.dataset.x)]:c.draft}
-function refreshDraftCheck(){const c=cur(),box=$('#dcheck');if(!box)return;box.innerHTML=c.v==='suppPlan'?planCheckHtml(c):editCheckHtml(c)}
+function refreshDraftCheck(){const c=cur(),box=$('#dcheck');if(!box)return;box.innerHTML=c.v==='suppPlan'?planCheckHtml(c):editCheckHtml(c);
+  if(c.v==='suppPlan'){const ps=c.list.map(fromDraft),A=analyze(ps);ps.forEach((p,i)=>{const el=$('#pb-'+i);if(el)el.innerHTML=cardBars(p,A);const cd=$('#pc-'+i);if(cd)cd.dataset.st=worstSt(p,A)})}}
 function editCheckHtml(c){const p=fromDraft(c.draft),others=S.supps.filter(x=>x.id!==p.id),A=analyze([...others,p]);
   const keys=p.ings.map(g=>g.key),mine=A.issues.filter(i=>i.pids&&i.pids.includes(p.id)&&i.sev!=='good'),good=A.issues.filter(i=>i.pids&&i.pids.includes(p.id)&&i.sev==='good');
   return `<div class="panel">${keys.length?keys.map(k=>A.totals[k]?totalRow(A.totals[k]):'').join(''):'<span class="muted small">Trag oben den Wirkstoffgehalt ein.</span>'}
     ${others.length&&keys.some(k=>A.totals[k]&&Object.keys(A.totals[k].parts).length>1)?'<span class="muted tiny">Mengen inklusive deiner anderen Supplements.</span>':''}</div>
     ${mine.length||good.length?`<div class="isslist">${[...mine,...good].map(issueHtml).join('')}</div>`:''}`}
+function cardBars(p,A){const ks=[...new Set(p.ings.map(g=>g.key))];
+  return ks.map(k=>{const t=A.totals[k];if(!t)return '<span class="muted tiny">Menge oder Gehalt fehlt.</span>';const I=ING[k],v=t.v!=null?t.v:t.max;
+    return `<div class="trow"><div class="rowflex"><span class="small"><b>${esc(t.name)}</b> <span class="num">${fmtA(v,t.u,k)}</span> <span class="muted tiny">${I&&I.avg&&t.days<7?'Ø pro Tag':t.days<7?'pro Einnahmetag':'pro Tag'}${Object.keys(t.parts).length>1?' · alle Produkte':''}</span></span>${stChip(t.st)}</div>${I&&t.r?rangeBar(v,t.r,t.u,k):''}</div>`}).join('')}
+function worstSt(p,A){return p.ings.map(g=>A.totals[g.key]&&A.totals[g.key].st).filter(Boolean).sort((a,b)=>ST_RANK[b]-ST_RANK[a])[0]||'info'}
 function planCheckHtml(c){const A=analyze(c.list.map(fromDraft)),bad=A.issues.filter(i=>i.sev!=='good'),good=A.issues.filter(i=>i.sev==='good');
   return `<h2>Tagesplan</h2><div class="panel">${timeline(c.list.map(fromDraft))}</div>
     <h2>Woche</h2><div class="panel">${weekGrid(c.list.map(fromDraft))}</div>
@@ -2066,10 +2093,14 @@ suppPlan(c){
       ${S.supps.some(p=>p.preset&&!c.sel.includes(p.preset))?'<span class="muted tiny">Nicht ausgewählte, schon angelegte Supplements bleiben unverändert.</span>':''}
       <button class="btn primary wide" data-a="planNext" ${c.sel.length?'':'disabled'}>Weiter: Plan vorschlagen (${c.sel.length})</button>`;
     return{title:'Plan erstellen',sub:'Schritt 1 von 2: Auswahl',html}}
-  const items=c.list.map((d,i)=>{const p=fromDraft(d);return `<div class="panel pcard"><button class="rowflex dsum" data-a="dOpen" data-x="${i}" aria-expanded="${!!c.open[i]}"><span class="grow" style="text-align:left"><b>${esc(d.name)}</b><br><span class="muted small">${esc(daysTxt(p))} · ${p.doses.map(x=>`${fromMin(doseMin(x))} ${qtyTxt(p,x.qty)}`).join(', ')}</span></span><span class="muted">${c.open[i]?'▲':'▼'}</span></button>
+  const PS=c.list.map(fromDraft),PA=analyze(PS);
+  const items=c.list.map((d,i)=>{const p=PS[i];return `<div class="panel pcard" id="pc-${i}" data-st="${worstSt(p,PA)}"><button class="rowflex dsum" data-a="dOpen" data-x="${i}" aria-expanded="${!!c.open[i]}"><span class="grow" style="text-align:left"><b>${esc(d.name)}</b><br><span class="muted small">${esc(daysTxt(p))} · ${p.doses.map(x=>`${fromMin(doseMin(x))} ${qtyTxt(p,x.qty)}`).join(', ')}</span></span><span class="muted">${c.open[i]?'▲':'▼'}</span></button>
+    <div class="pbars" id="pb-${i}">${cardBars(p,PA)}</div>
     ${d.why&&d.why.length?`<ul class="why">${d.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
     ${c.open[i]?`<div class="dbody">${productForm(d,'plan',i)}<h3 class="sh">Einnahme</h3>${doseForm(d,'plan',i)}</div>`:`<button class="btn sm" data-a="dOpen" data-x="${i}" style="align-self:flex-start">Packung & Einnahme anpassen</button>`}</div>`}).join('');
   const html=`<div class="panel small"><span>Das ist der Vorschlag. Prüf bei jedem Supplement den <b>Gehalt laut Packung</b> und tippe danach auf „Neu berechnen“, wenn du etwas geändert hast. Uhrzeiten und Mengen kannst du frei anpassen.</span></div>
+    <div class="panel"><span class="small"><b>Einnahmezeiten</b></span><div class="seg">${[['spread','Über den Tag verteilt'],['bundle','Möglichst gebündelt']].map(([k,t])=>`<button class="${(S.settings.suppMode||'spread')===k?'on':''}" data-a="planMode" data-m="${k}">${t}</button>`).join('')}</div>
+      <span class="muted tiny">${(S.settings.suppMode||'spread')==='spread'?'Jedes Supplement kommt zu der Mahlzeit, zu der es am besten passt. So nimmst du nicht alles auf einmal.':'Möglichst wenige Zeitpunkte am Tag, vor allem Frühstück und Abendessen.'}</span></div>
     ${items}<div class="rowflex"><button class="btn" data-a="planBack">‹ Auswahl</button><button class="btn" data-a="planRecalc">Neu berechnen</button></div>
     <div id="dcheck">${planCheckHtml(c)}</div>
     <button class="btn primary wide" data-a="planSave">Plan speichern</button>`;
@@ -2162,6 +2193,7 @@ Object.assign(A,{
     const list=PRESET_ORDER.filter(k=>c.sel.includes(k)).map(k=>{const ex=S.supps.find(p=>p.preset===k);return ex?JSON.parse(JSON.stringify(ex)):presetProduct(k)});
     c.list=runPlan(list).map(toDraft);c.step='edit';c.open={};render();window.scrollTo(0,0)},
   planBack(){cur().step='pick';render()},
+  planMode(el){S.settings.suppMode=el.dataset.m;save();const c=cur();c.list=runPlan(c.list.map(fromDraft)).map(toDraft);render();toast(el.dataset.m==='spread'?'Über den Tag verteilt':'Gebündelt')},
   planRecalc(){const c=cur();c.list=runPlan(c.list.map(fromDraft)).map(toDraft);render();toast('Plan neu berechnet')},
   planSave(){const ps=cur().list.map(fromDraft);if(!ps.every(validProd))return;
     ps.forEach(p=>{const i=S.supps.findIndex(x=>x.id===p.id);if(i>=0)S.supps[i]=Object.assign({},S.supps[i],p,{since:S.supps[i].since||p.since});else{p.createdMin=nowMin();S.supps.push(p)}});
