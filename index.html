@@ -479,7 +479,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.24";
+const APP_VERSION="2026-12-08.26";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -2011,6 +2011,11 @@ sync(c){
       <li>FatSecret öffnen und zu <b>Ich</b> bzw. <b>Profil</b> gehen, dann <b>Einstellungen</b> öffnen.</li>
       <li><b>Apple Health</b> bzw. <b>Health-App</b> wählen und das Schreiben von Ernährungsdaten erlauben.</li>
       <li>Prüfen: In der Health-App unter <b>Ernährung → Protein</b> sollte FatSecret als Quelle stehen.</li></ol></div></details>
+    ${S.lastImport?fold('syDiag','Schritte stimmen nicht?',`Letzter Import ${new Date(S.lastImport.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}${S.lastImport.steps?` · ${fmtInt(S.lastImport.steps.v)} Schritte`:''}`,`<ol class="steps-guide small">
+      <li>Öffne die <b>Health-App → Schritte</b>. Steht dort derselbe Wert wie in FitDash, hat die Uhr ihre Schritte noch nicht ans iPhone übertragen. Uhr entsperrt in die Nähe des iPhones legen, kurz die Aktivität-App öffnen, ein paar Minuten warten, dann erneut synchronisieren.</li>
+      <li>Steht in Health mehr: Dann zählt der Kurzbefehl anders. ${S.lastImport.steps&&S.lastImport.steps.mode==='hour'?`Dein Kurzbefehl liefert <b>Stundenwerte</b> (${S.lastImport.steps.hours} Stunden). Laufen iPhone und Uhr in derselben Stunde, kann nur der höhere Wert gezählt werden, das ergibt zu wenig. `:''}Stell die Schritte-Aktion auf <b>Gruppieren nach: Tag</b> um (siehe Anleitung oben). Dann rechnet Apple Health iPhone und Uhr richtig zusammen.</li>
+      <li>Die Uhr-Anzeige (Aktivität) kann ein paar Minuten vor Health liegen, das gleicht sich aus.</li></ol>
+      <span class="muted tiny">Das kam beim letzten Mal an:</span><pre class="mono" style="max-height:220px;overflow:auto;font-size:11px">${esc(S.lastImport.raw)}</pre>`):''}
     ${fold('mShortcut','Kurzbefehl für den Sync',esc(S.settings.shortcut),`<label class="field" for="scname">Name deines Kurzbefehls<input id="scname" type="text" value="${esc(S.settings.shortcut)}" data-in="scname"></label><span class="muted tiny">Muss genau so heißen wie in der Kurzbefehle-App.</span>`)}`;
   return{title:'Synchronisieren',top,html};
 },
@@ -2056,10 +2061,11 @@ function checkRecap(){
 function closeRecap(){S.recapSeen=ymd(addDays(weekStart(new Date()),-7));save();$('#modal').hidden=true}
 
 function GUIDE(){
-  const rows=[['Schritte','schritte'],['Aktive Energie','aktiv'],['Ruheenergie','ruhe'],['Nahrungsenergie','kcal'],['Protein','protein'],['Fett gesamt','fett'],['Kohlenhydrate','kh'],['Ballaststoffe','ballaststoffe']];
+  const rows=[['Aktive Energie','aktiv'],['Ruheenergie','ruhe'],['Nahrungsenergie','kcal'],['Protein','protein'],['Fett gesamt','fett'],['Kohlenhydrate','kh'],['Ballaststoffe','ballaststoffe']];
   return `<ol class="steps-guide small">
     <li>App <b>Kurzbefehle</b> öffnen und mit <b>+</b> einen neuen Kurzbefehl anlegen. Nenne ihn <b>${esc(S.settings.shortcut)}</b>.</li>
-    <li>Für jeden der 8 Werte unten diese drei Aktionen hinzufügen:
+    <li><b>Schritte</b> (wichtig, sonst zählen iPhone und Uhr falsch zusammen): <b>Health-Samples suchen</b>, Typ <i>Schritte</i>, Filter <i>Startdatum ist heute</i>, <b>Gruppieren nach: Tag</b>. Dann <b>Statistik berechnen</b> → <i>Summe</i>, Variable <code>schritte</code>. Mit „Gruppieren nach Tag“ rechnet Apple Health iPhone und Uhr selbst richtig zusammen, genau wie in der Health-App.</li>
+    <li>Für jeden der übrigen Werte unten diese drei Aktionen hinzufügen:
       <ul><li><b>Health-Samples suchen</b>: Typ wie in der Tabelle. Filter <i>Startdatum</i> <i>ist heute</i>.</li>
       <li><b>Statistik berechnen</b>: <i>Summe</i> von <i>Health-Samples</i>.</li>
       <li><b>Variable festlegen</b>: Name wie in der rechten Spalte.</li></ul>
@@ -2198,6 +2204,7 @@ function parseDate(v){
   return null;
 }
 function importText(text){
+  try{S.lastImport={t:Date.now(),raw:String(text).slice(0,3000)}}catch(e){}
   const blocks=[];let cur=null;
   for(const line of String(text).split(/\r?\n/)){
     const m=line.match(/^\s*([A-Za-zÄÖÜäöüß]+)\s*[:=]\s*(.*)$/);
@@ -2226,7 +2233,7 @@ function importText(text){
   }
   new Set([...Object.keys(hourly),...Object.keys(daily)]).forEach(k=>{
     const v=hourly[k]?Object.values(hourly[k]).reduce((a,x)=>a+x,0):daily[k];
-    blocks.push({date:k,steps:Math.round(v)});
+    blocks.push({date:k,steps:Math.round(v)});if(S.lastImport&&k===todayKey())S.lastImport.steps={mode:hourly[k]?'hour':'day',v:Math.round(v),hours:hourly[k]?Object.keys(hourly[k]).length:0};
   });
   for(const b of blocks){
     if(b.badDate){importText.bad.push(b.badDate);continue}
@@ -2840,7 +2847,9 @@ function goalCalc(over={}){
   const kg=w.v,tw=P.targetWeight,age=ageYears(),h=P.height,bmi=h?kg/((h/100)**2):null,refW=bmi&&bmi>=30?Math.round(25*(h/100)**2):kg;
   const type=g.type||(!tw||Math.abs(tw-kg)<0.5?'keep':tw<kg?'lose':'gain');
   const L=rateLimits(type,g.prio),dir=type==='lose'?-1:type==='gain'?1:0;
-  const recPace=L?r05k(kg*L.rec/100):0,maxPace=L?r05k(kg*L.max/100):0,pace=type==='keep'?0:(g.pace!=null?g.pace:recPace),pct=kg?pace/kg*100:0;
+  const recPace=L?r05k(kg*L.rec/100):0,maxPace=L?r05k(kg*L.max/100):0;
+  const byW=g.byDate&&tw&&type!=='keep'?(parseYmd(g.byDate)-parseYmd(todayKey()))/864e5/7:null;
+  const pace=type==='keep'?0:byW!=null?(byW>0?Math.round(Math.abs(tw-kg)/byW*100)/100:99):(g.pace!=null?g.pace:recPace),pct=kg?pace/kg*100:0;
   let delta=dir*pace*KCAL_PER_KG/7;if(type==='keep')delta=g.prio==='fat'?-Math.round(e.tdee*0.1):0;
   // Schritte
   const health=age!=null&&age>=60?7000:8000,kps=0.5*kg/1000,cur=e.steps||null;
@@ -2850,17 +2859,25 @@ function goalCalc(over={}){
   const tdee=e.tdee+stepBonus,intake=Math.round((tdee+delta)/10)*10;
   const ppk=PROT_PER_KG[type][g.prio],prot=Math.round(ppk*refW),fat=Math.round(Math.max(0.8*kg,intake*0.25/9)),carbs=Math.max(0,Math.round((intake-prot*4-fat*9)/4));
   const floor=P.sex==='w'?1200:1500;
-  const weeks=tw&&pace>0&&type!=='keep'?Math.abs(tw-kg)/pace:null;
-  Object.assign(out,{kg,tw,type,L,pace,recPace,maxPace,pct,delta,tdee,baseTdee:e.tdee,intake,prot,ppk,fat,carbs,floor,weeks,e,refW,health,stepTarget,stepExtra,stepBonus,kps,cur,
+  const weeks=byW!=null?Math.max(0,byW):tw&&pace>0&&type!=='keep'?Math.abs(tw-kg)/pace:null;
+  // sicherstes schnellstes Tempo: Gesundheitsgrenze und Kalorien-Untergrenze
+  const hardPace=L?kg*L.hard/100:0,floorPace=type==='lose'?Math.max(0,(e.tdee+stepBonus-(P.sex==='w'?1200:1500))*7/KCAL_PER_KG):hardPace,safePace=Math.max(0.05,Math.min(hardPace,floorPace));
+  Object.assign(out,{byW,safePace,kg,tw,type,L,pace,recPace,maxPace,pct,delta,tdee,baseTdee:e.tdee,intake,prot,ppk,fat,carbs,floor,weeks,e,refW,health,stepTarget,stepExtra,stepBonus,kps,cur,
     date:weeks!=null?addDays(new Date(),Math.round(weeks*7)):null});
   // Machbarkeit
   const I=out.issues,fmtP=x=>x.toLocaleString('de-DE',{maximumFractionDigits:2});
+  if(byW!=null){const dist=Math.abs(tw-kg),dd=x=>addDays(new Date(),Math.ceil(x*7)).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
+    if(byW<=0)I.push(['bad','Datum liegt nicht in der Zukunft','Wähle ein späteres Datum.']);
+    else if(pct>L.hard||intake<floor){const reach=dist-safePace*byW;
+      I.push(['bad',`Bis ${fmtDay(g.byDate)} nicht gesund machbar`,`Dafür bräuchtest du ${fmtP(pace)} kg pro Woche (${fmt1(pct)} % deines Gewichts)${intake<floor?` und nur ${fmtInt(intake)} kcal am Tag`:''}. Frühestens machbar: ${dd(dist/safePace)}. Empfohlen für deine Priorität: ${dd(dist/Math.max(0.05,maxPace))}. Oder du nimmst dir bis ${fmtDay(g.byDate)} ${type==='lose'?'höchstens':'höchstens'} ${fmt1(dist-reach)} kg vor (Ziel ${fmt1(type==='lose'?kg-safePace*byW:kg+safePace*byW)} kg).`])}
+    else I.push(['info',`Tempo aus deinem Datum: ${fmtP(pace)} kg pro Woche`,`Für ${fmt1(dist)} kg bis ${fmtDay(g.byDate)} (${Math.round(byW)} Wochen).`])}
   if(tw&&type==='lose'&&tw>=kg)I.push(['bad','Zielgewicht passt nicht zu „Abnehmen“',`Dein Ziel (${fmt1(tw)} kg) liegt nicht unter deinem Gewicht (${fmt1(kg)} kg). Stell „Halten“ oder „Zunehmen“ ein oder ändere das Zielgewicht.`]);
   if(tw&&type==='gain'&&tw<=kg)I.push(['bad','Zielgewicht passt nicht zu „Zunehmen“',`Dein Ziel (${fmt1(tw)} kg) liegt nicht über deinem Gewicht (${fmt1(kg)} kg).`]);
-  if(L&&pct>L.hard)I.push(['bad','So nicht realisierbar',`${fmtP(pace)} kg pro Woche sind ${fmt1(pct)} % deines Gewichts. ${type==='lose'?'Über ca. 1–1,5 % pro Woche verlierst du deutlich Muskulatur, Leistung und Energie brechen ein, und durchhalten lässt sich das kaum.':'So schnell lässt sich keine Muskulatur aufbauen, es wäre fast nur Fett.'} Realistisch: bis ${fmtP(maxPace)} kg pro Woche.`]);
+  if(I.some(i=>i[0]==='bad'&&/nicht gesund machbar/.test(i[1]))){out.issues=I.filter(i=>i[0]==='bad');out.level='bad';return out}
+  if(L&&pct>L.hard&&byW==null)I.push(['bad','So nicht realisierbar',`${fmtP(pace)} kg pro Woche sind ${fmt1(pct)} % deines Gewichts. ${type==='lose'?'Über ca. 1–1,5 % pro Woche verlierst du deutlich Muskulatur, Leistung und Energie brechen ein, und durchhalten lässt sich das kaum.':'So schnell lässt sich keine Muskulatur aufbauen, es wäre fast nur Fett.'} Realistisch: bis ${fmtP(maxPace)} kg pro Woche.`]);
   else if(L&&pct>L.max+1e-9){const why=type==='lose'?(g.prio==='muscle'?'Mit „Muskeln zuerst“ ist das zu schnell: Ab etwa 0,5 % pro Woche steigt der Muskelverlust, Muskelaufbau ist im großen Defizit kaum möglich.':'Schneller als 1 % pro Woche kostet spürbar Muskulatur.'):(g.prio==='fat'?'Mit „Fettabbau zuerst“ ist das zu schnell: Ein großer Überschuss landet vor allem als Fett.':'Mehr als 0,5 % pro Woche bringt kaum mehr Muskeln, aber mehr Fett.');
     I.push(['warn','Ehrgeizig, nicht ideal für deine Priorität',`${why} Für deine Einstellung empfohlen: ${fmtP(recPace)} kg, höchstens ${fmtP(maxPace)} kg pro Woche.`])}
-  if(intake<floor)I.push(['bad','Kalorien zu niedrig',`Du müsstest ${fmtInt(intake)} kcal pro Tag essen, weniger als das sinnvolle Minimum von ${fmtInt(floor)} kcal. So bekommst du kaum genug Nährstoffe und Eiweiß, und es ist nicht gesund umsetzbar. Wähle ein langsameres Tempo${type==='lose'?' oder hol mehr über Bewegung':''}.`]);
+  if(intake<floor&&byW==null)I.push(['bad','Kalorien zu niedrig',`Du müsstest ${fmtInt(intake)} kcal pro Tag essen, weniger als das sinnvolle Minimum von ${fmtInt(floor)} kcal. So bekommst du kaum genug Nährstoffe und Eiweiß, und es ist nicht gesund umsetzbar. Wähle ein langsameres Tempo${type==='lose'?' oder hol mehr über Bewegung':''}.`]);
   else if(type==='lose'&&intake<e.bmr)I.push(['warn','Unter deinem Grundumsatz',`${fmtInt(intake)} kcal liegen unter deinem Grundumsatz (${fmtInt(e.bmr)} kcal). Machbar, aber Hunger und Leistungseinbruch werden wahrscheinlicher. Langsameres Tempo oder mehr Schritte machen es leichter.`]);
   if(stepTarget>15000)I.push(['warn','Sehr viele Schritte',`${fmtInt(stepTarget)} Schritte pro Tag sind über 2 Stunden Gehen. Wähle einen kleineren Anteil, wenn das im Alltag nicht passt.`]);
   if(type==='lose'&&g.prio==='muscle'&&!I.some(i=>i[0]==='bad'))I.push(['info','Muskeln aufbauen beim Abnehmen','Klappt vor allem bei Einsteigern, nach Pausen oder mit mehr Körperfett: kleines Defizit, viel Protein, schweres Krafttraining. Erwarte langsamere Fortschritte auf der Waage.']);
@@ -2892,10 +2909,12 @@ Object.assign(VIEWS,{goals(){
   const paces=R.L?[[r05k(R.recPace*0.6)||0.05,'Langsam'],[R.recPace,'Empfohlen'],[R.maxPace,'Schnell']]:[];
   const html=`<div class="panel"><div class="grid2"><div class="kpi"><b>${w?fmt1(w.v)+' kg':'–'}</b><span>aktuell${w?' · '+fmtDay(w.k):''}</span></div>
       <label class="field" for="gTW">Zielgewicht (kg)<input id="gTW" type="text" inputmode="decimal" value="${fmtRaw(P.targetWeight)}" placeholder="z. B. 78" data-in="goalTW"></label></div>
+    <label class="field" for="gDelta">oder: so viel ${type==='gain'?'zunehmen':'abnehmen'} (kg)<input id="gDelta" type="text" inputmode="decimal" value="${w&&P.targetWeight?fmtRaw(Math.round(Math.abs(P.targetWeight-w.v)*10)/10):''}" placeholder="z. B. 10" data-in="goalDelta"></label>
     <div class="field"><span>Ziel</span><div class="seg">${GOAL_TYPES.map(([k,t])=>`<button class="${type===k?'on':''}" data-a="goalSet" data-f="type" data-v="${k}">${t}</button>`).join('')}</div>${!g.type&&R.type?'<span class="muted tiny">Automatisch aus Zielgewicht abgeleitet.</span>':''}</div>
     <div class="field"><span>Priorität</span><div class="seg">${PRIOS.map(([k,t])=>`<button class="${g.prio===k?'on':''}" data-a="goalSet" data-f="prio" data-v="${k}">${t}</button>`).join('')}</div>
       <span class="muted tiny">${g.prio==='muscle'?'Muskeln erhalten und aufbauen ist wichtiger als Tempo. Kleineres Defizit bzw. Überschuss, mehr Protein.':g.prio==='fat'?(type==='gain'?'Möglichst wenig Fett zulegen: kleiner Überschuss, langsame Zunahme.':'Fett verlieren ist wichtiger. Etwas größeres Defizit, Muskeln werden mit Protein und Training geschützt.'):'Ausgewogen zwischen Tempo und Muskelerhalt.'}</span></div>
-    ${type!=='keep'&&R.L?`<div class="field"><span>Tempo pro Woche</span><div class="chips">${paces.map(([v,t])=>`<button class="${Math.abs((g.pace??R.recPace)-v)<0.001?'on':''}" data-a="goalSet" data-f="pace" data-v="${v}">${t} · ${v.toLocaleString('de-DE')} kg</button>`).join('')}</div>
+    ${type!=='keep'&&P.targetWeight?`<div class="field"><span>Bis wann? <span class="muted small">(optional)</span></span><div class="minmax" style="grid-template-columns:1fr auto"><input id="gBy" type="date" min="${ymd(addDays(new Date(),7))}" value="${g.byDate||''}" data-in="goalBy" aria-label="Zieldatum">${g.byDate?'<button class="btn sm" data-a="goalByClear">Ohne Datum</button>':''}</div><span class="muted tiny">${g.byDate?'Das Tempo ergibt sich aus dem Datum. Ist es ungesund, wird der Plan nicht angeboten.':'Leer lassen, dann wählst du das Tempo und das Zieldatum wird berechnet.'}</span></div>`:''}
+    ${type!=='keep'&&R.L&&!(g.byDate&&P.targetWeight)?`<div class="field"><span>Tempo pro Woche</span><div class="chips">${paces.map(([v,t])=>`<button class="${Math.abs((g.pace??R.recPace)-v)<0.001?'on':''}" data-a="goalSet" data-f="pace" data-v="${v}">${t} · ${v.toLocaleString('de-DE')} kg</button>`).join('')}</div>
       <div class="minmax" style="grid-template-columns:1fr auto"><input id="gPace" type="text" inputmode="decimal" placeholder="eigenes Tempo, z. B. 0,6" value="${g.pace!=null&&!paces.some(([v])=>Math.abs(v-g.pace)<0.001)?fmtRaw(g.pace):''}" data-in="goalPace" aria-label="Eigenes Tempo in kg pro Woche"><span class="muted small">kg/Woche</span></div></div>`:''}</div>
     ${activePlan()?`<h2>Laufender Plan</h2>${planCard(true)}<h2>Neu planen</h2>`:''}<div id="goalres">${goalResHtml(R)}</div>
     <h2>Schritte</h2><div id="goalsteps">${goalStepsHtml(R)}</div>
@@ -2911,20 +2930,24 @@ Object.assign(VIEWS,{goals(){
   return{title:'Ziele & Planung',html}}});
 function refreshGoal(){const R=goalCalc(),a=$('#goalres'),b=$('#goalsteps');if(a)a.innerHTML=goalResHtml(R);if(b)b.innerHTML=goalStepsHtml(R)}
 Object.assign(A,{
+  goalByClear(){const g=S.goal=Object.assign(G(),S.goal||{});g.byDate=null;save();render()},
   goalSet(el){const f=el.dataset.f,v=el.dataset.v,g=S.goal=Object.assign(G(),S.goal||{});
     if(f==='pace')g.pace=Number(v);else if(f==='stepShare')g.stepShare=Number(v);else{g[f]=v;if(f==='type'||f==='prio')g.pace=null}
     save();render()},
   goalApply(){const R=goalCalc();if(R.missing||R.level==='bad')return;
     S.settings.nutrition=S.settings.nutrition||{};
     S.profile.pace=R.pace||S.profile.pace;const tr=weightTrend(60),sw=tr.length?tr[tr.length-1].ema:R.kg;
-    {const old=G().plan;S.goal=Object.assign(G(),S.goal||{},{plan:newPlan({pace:R.pace,type:R.type,prio:R.g.prio,targetW:R.tw,intake:R.intake},old,'Neues Ziel übernommen')})};delete S.goal.corr;
+    {const old=G().plan;S.goal=Object.assign(G(),S.goal||{},{plan:newPlan({pace:R.pace,type:R.type,prio:R.g.prio,targetW:R.tw,intake:R.intake,byDate:R.byW!=null?R.g.byDate:null},old,R.byW!=null?`Neues Ziel: ${fmt1(R.tw)} kg bis ${fmtDay(R.g.byDate)}`:'Neues Ziel übernommen')})};delete S.goal.corr;
     if(R.tw)S.profile.goalStart={date:todayKey(),weight:Math.round(sw*10)/10};
     applyMacros();save();render();
     toast(`Übernommen: ${R.type==='lose'?'max. ':'ca. '}${fmtInt(R.intake)} kcal, ${fmtInt(R.prot)} g Eiweiß`)},
   goalSteps(){const R=goalCalc();if(R.missing)return;S.settings.stepGoal=R.stepTarget;S.settings.stepWeekAvg=R.stepTarget;upsertDay(todayKey(),{});save();render();toast(`Schrittziel: ${fmtInt(R.stepTarget)} pro Tag`)}
 });
 Object.assign(INPUTS,{
-  goalTW(el){const n=parseNum(el.value),p=S.profile,nv=n&&n>20?Math.round(n*10)/10:null;if(nv!==p.targetWeight){p.targetWeight=nv;const w=latestWeight();p.goalStart=nv&&w?{date:todayKey(),weight:w.v}:null}save();refreshGoal()},
+  goalTW(el){const n=parseNum(el.value),p=S.profile,nv=n&&n>20?Math.round(n*10)/10:null;if(nv!==p.targetWeight){p.targetWeight=nv;const w=latestWeight();p.goalStart=nv&&w?{date:todayKey(),weight:w.v}:null}save();refreshGoal();const w=latestWeight(),d=$('#gDelta');if(d&&w)d.value=nv?fmtRaw(Math.round(Math.abs(nv-w.v)*10)/10):''},
+  goalDelta(el){const n=parseNum(el.value),w=latestWeight(),p=S.profile;if(!w)return;const g=G(),t=g.type||(p.targetWeight&&p.targetWeight>w.v?'gain':'lose');
+    const nv=n&&n>0?Math.round((t==='gain'?w.v+n:w.v-n)*10)/10:null;p.targetWeight=nv;p.goalStart=nv?{date:todayKey(),weight:w.v}:null;save();refreshGoal();const i=$('#gTW');if(i)i.value=nv?fmtRaw(nv):''},
+  goalBy(el){const g=S.goal=Object.assign(G(),S.goal||{});g.byDate=el.value||null;save();render()},
   goalPace(el){const n=parseNum(el.value);const g=S.goal=Object.assign(G(),S.goal||{});g.pace=n&&n>0&&n<5?n:null;save();refreshGoal()}
 });
 
@@ -2979,7 +3002,7 @@ goalHub(){const R=goalCalc(),row=(v,t,sub)=>`<button class="rowbtn" data-a="push
    Schutz gegen Schönrechnen: Startgewicht = niedrigster Wert aus erster Wiegung und Wiegungen der 3 Tage davor.
    Neustarts werden protokolliert, der ursprüngliche Planbeginn bleibt sichtbar. */
 const weighIns=()=>Object.keys(S.body).filter(k=>S.body[k]&&S.body[k].weight>0).sort();
-function newPlan(o,old,why){const tk=todayKey();return{v:2,created:tk,start:null,startW:null,pace:o.pace,type:o.type,prio:o.prio,targetW:o.targetW,intake:o.intake,
+function newPlan(o,old,why){const tk=todayKey();return{v:2,created:tk,start:null,startW:null,byDate:o.byDate||null,pace:o.pace,type:o.type,prio:o.prio,targetW:o.targetW,intake:o.intake,
   origin:old&&old.origin?old.origin:{date:tk},log:[...(old&&old.log||[]).slice(-19),{d:tk,t:why||'Plan erstellt'}]}}
 function anchorPlan(p){if(p.start)return p;const ks=weighIns().filter(k=>k>=p.created);if(!ks.length)return p;const k=ks[0];
   const pre=weighIns().filter(x=>x<k&&x>=ymd(addDays(parseYmd(k),-3))).map(x=>S.body[x].weight);const w=Math.min(S.body[k].weight,...pre);
