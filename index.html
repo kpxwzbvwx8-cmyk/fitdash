@@ -409,6 +409,11 @@ details.fold>summary .ico{width:30px;height:30px}
 .g-bad .gbig b{text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)}
 .hstat{display:inline-flex;align-items:center;gap:5px;font-weight:600}.hstat::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
+.plancard{gap:10px;border-left:5px solid var(--good)}.plancard.pl-behind,.plancard.pl-fast{border-left-color:var(--warn)}.plancard.pl-danger{border-left-color:var(--bad);background:color-mix(in srgb,var(--bad) 6%,var(--surface))}
+.gbadge.pb-met{background:var(--good)}.gbadge.pb-pending{background:var(--warn)}.gbadge.pb-missed{background:var(--bad)}
+.chart .pband{fill:var(--good);opacity:.12}.chart .pline{fill:none;stroke:var(--good);stroke-width:2;stroke-dasharray:5 4}.chart .ptoday{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 3}
+.lg{display:inline-block;width:14px;height:3px;border-radius:2px}.lg-plan{background:var(--good)}.lg-band{height:8px;background:var(--good);opacity:.25}.lg-trend{background:var(--accent)}
+.adjopt{gap:8px}.adjopt.off{opacity:.6}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -434,7 +439,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.16";
+const APP_VERSION="2026-12-08.17";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -1765,7 +1770,7 @@ body(c){
       return `<div><span class="grow"><b>${fmtDayLong(k)}</b>${times.length?` <span class="muted small">· ${times.join(', ')} Uhr</span>`:''}<br><span class="muted tiny">${ms.filter(m=>b[m]!=null).map(m=>`${esc(m)} ${fmt1(b[m])}`).join(' · ')}</span></span><button class="xbtn" data-a="delBody" data-k="${k}" data-f="measures" aria-label="Messung löschen">×</button></div>`}).join(''):'<div class="muted">Noch keine Messungen.</div>'}</div>`)}
     ${fold('bdMs','Maße verwalten',`${ms.length} Maße`,`<div class="list flat">${ms.map(m=>`<div><span class="grow">${esc(m)} <span class="muted">(${mUnit(m)})</span></span><button class="xbtn" data-a="rmMeasure" data-m="${esc(m)}" aria-label="${esc(m)} entfernen">×</button></div>`).join('')}
       <div><input id="newMeasure" type="text" placeholder="Neues Maß, z. B. Unterarm" aria-label="Neues Maß"><button class="btn sm" data-a="addMeasure">Hinzufügen</button></div></div>`)}`;
-  return{title:'Körpermaße',top,html};
+  return{title:'Körpermaße',top:planCard(true)+top,html};
 },
 weekHistory(){
   const ws=allWeeks().map(w=>weekSummary(w)),scored=ws.filter(w=>w.score!=null);
@@ -1847,7 +1852,7 @@ profile(c){
       ${b?`<div class="bmiwrap" aria-label="BMI ${fmt1(b)} auf der Skala von 15 bis 35"><div class="bmi"><i class="z1"></i><i class="z2"></i><i class="z3"></i><i class="z4"></i></div><span class="bmimark" style="left:${Math.max(1,Math.min(99,(b-15)/20*100))}%"></span></div><div class="scale tiny muted"><span style="left:0">15</span><span style="left:17.5%">18,5</span><span style="left:50%">25</span><span style="left:75%">30</span><span style="left:100%">35</span></div>`:''}
       <span class="muted tiny">*Mifflin-St-Jeor-Formel. Wird für das Kaloriendefizit genutzt, wenn Apple Health keine Ruheenergie liefert.</span></div>
     ${(()=>{const t=weightTrend(60);return t.length>=2?`<div class="panel"><div class="rowflex"><span>Trendgewicht <span class="muted tiny">(geglättet)</span></span><b class="num">${fmt1(t[t.length-1].ema)} kg</b></div><span class="muted tiny">Tägliche Schwankungen durch Wasser und Essen werden herausgerechnet. Den Verlauf siehst du unter Statistik → Gewicht.</span></div>`:''})()}
-    <h2>Zielgewicht</h2><div class="btnrow"><button class="btn primary" data-a="push" data-v="goals">Ziele & Planung</button><button class="btn" data-a="push" data-v="goalHub">Alle Ziele</button></div>${goal||'<div class="panel muted small">Trag unten ein Zielgewicht ein, dann berechne ich, wann du es erreichst.</div>'}
+    <h2>Zielgewicht</h2>${planCard(true)}<div class="btnrow"><button class="btn primary" data-a="push" data-v="goals">Ziele & Planung</button><button class="btn" data-a="push" data-v="goalHub">Alle Ziele</button></div>${goal||'<div class="panel muted small">Trag unten ein Zielgewicht ein, dann berechne ich, wann du es erreichst.</div>'}
     <h2>Körperfett</h2><div class="list">${bf.length?bf.map((x,i)=>`<div><span class="grow"><b>${x.method}</b>${i===0?' <span class="chip st-met" style="padding:0 6px">Hauptwert</span>':''}<br><span class="muted tiny">${x.note}</span></span><b class="num">${fmt1(x.v)} %</b></div>`).join(''):'<div class="muted">Noch nicht berechenbar.</div>'}
       ${bfMissing().length?`<div class="small muted">Für die genaue Umfang-Methode fehlt: ${bfMissing().join(', ')}. Umfänge trägst du in der Kachel „Körpermaße“ auf dem Dashboard ein.</div>`:''}</div>`;
   const html=`<div class="list"><button class="rowbtn" data-a="push" data-v="photos"><span class="grow"><b>Fortschrittsfotos</b><br><span class="muted small">${PHOTOS.length?PHOTOS.length+' Fotos · zuletzt '+fmtDay(PHOTOS[0].date):'Fotos mit Datum ablegen und vergleichen'}</span></span><span class="muted">›</span></button></div>
@@ -1870,7 +1875,7 @@ stats(c){
   if(!['weight','sport'].includes(c.seg))c.seg='weight';
   if(c.seg==='weight'){
     const pts=series(bodyRows.filter(k=>S.body[k].weight).map(k=>({k,v:S.body[k].weight})),c.per);
-    html+=`<div class="panel chart"><b>Trend · letzte 120 Tage</b>${trendChart(weightTrend(120))}<span class="muted tiny">Punkte = einzelne Wiegungen, Linie = geglätteter Trend. Der Trend zeigt die echte Entwicklung ohne tägliche Wasserschwankungen.</span></div>`;
+    html+=planCard(false)+`<div class="panel chart"><b>Trend · letzte 120 Tage</b>${trendChart(weightTrend(120))}<span class="muted tiny">Punkte = einzelne Wiegungen, Linie = geglätteter Trend. Der Trend zeigt die echte Entwicklung ohne tägliche Wasserschwankungen.</span></div>`;
     html+=perSel+`<div class="panel chart">${trendKpis(pts,'kg',true)}${lineChart(pts,'kg')}<span class="muted tiny">Durchschnitt aller Wiegungen pro ${c.per==='week'?'Woche':c.per==='month'?'Monat':'Jahr'}.</span></div>
       <h2>Gewicht eintragen</h2><div class="panel"><div class="minmax" style="grid-template-columns:1fr 1fr"><label class="field" for="wDate">Datum<input id="wDate" type="date" value="${todayKey()}"></label>
       <label class="field" for="wVal">Gewicht (kg)<input id="wVal" type="text" inputmode="decimal" placeholder="82,4"></label></div>
@@ -2028,7 +2033,8 @@ function card(k,tk,d){
       det=goals.length?'Ziele erreicht':(days===0?'heute gemessen':`letzte Messung vor ${days} Tag${days===1?'':'en'}`);
       p=goals.length?goals.reduce((a,g)=>a+g.p,0)/goals.length:null;st=goals.length&&goals.every(g=>g.met)?'met':'pending';
       const show=S.settings.measures.filter(m=>m!=='Körperfett'&&mEntries(m).length>1).sort((a,b)=>(LOWER_BETTER.test(b)?1:0)-(LOWER_BETTER.test(a)?1:0)).slice(0,3);
-      if(show.length)extra=`<span class="mcard">${show.map(m=>{const e=mEntries(m),d=e[e.length-1].v-e[0].v;return `<span class="mchip">${esc(m)} <b class="num">${fmt1(e[e.length-1].v)}</b><span class="num ${dCls(d,mDir(m))}">${dTxt(d)}</span></span>`}).join('')}</span>`}
+      const pst=planStatus();if(pst&&!pst.noData){const lv=PLAN_LV[pst.level];extra+=`<span class="small">Plan: ${lv[0]}${pst.level==='on'?'':' ('+(pst.diff>0?'+':'−')+fmt1(Math.abs(pst.diff))+' kg)'}</span>`}
+      if(show.length)extra+=`<span class="mcard">${show.map(m=>{const e=mEntries(m),d=e[e.length-1].v-e[0].v;return `<span class="mchip">${esc(m)} <b class="num">${fmt1(e[e.length-1].v)}</b><span class="num ${dCls(d,mDir(m))}">${dTxt(d)}</span></span>`}).join('')}</span>`}
   }else if(k==='supps'){
     if(!S.supps.length){val='Noch keine';det='Antippen und Plan erstellen';p=null;st='nodata'}
     else{const s=suppDay(tk),iss=analyze(S.supps).issues.filter(i=>i.sev==='bad'||i.sev==='warn').length;
@@ -2800,7 +2806,7 @@ Object.assign(VIEWS,{goals(){
       <span class="muted tiny">${g.prio==='muscle'?'Muskeln erhalten und aufbauen ist wichtiger als Tempo. Kleineres Defizit bzw. Überschuss, mehr Protein.':g.prio==='fat'?(type==='gain'?'Möglichst wenig Fett zulegen: kleiner Überschuss, langsame Zunahme.':'Fett verlieren ist wichtiger. Etwas größeres Defizit, Muskeln werden mit Protein und Training geschützt.'):'Ausgewogen zwischen Tempo und Muskelerhalt.'}</span></div>
     ${type!=='keep'&&R.L?`<div class="field"><span>Tempo pro Woche</span><div class="chips">${paces.map(([v,t])=>`<button class="${Math.abs((g.pace??R.recPace)-v)<0.001?'on':''}" data-a="goalSet" data-f="pace" data-v="${v}">${t} · ${v.toLocaleString('de-DE')} kg</button>`).join('')}</div>
       <div class="minmax" style="grid-template-columns:1fr auto"><input id="gPace" type="text" inputmode="decimal" placeholder="eigenes Tempo, z. B. 0,6" value="${g.pace!=null&&!paces.some(([v])=>Math.abs(v-g.pace)<0.001)?fmtRaw(g.pace):''}" data-in="goalPace" aria-label="Eigenes Tempo in kg pro Woche"><span class="muted small">kg/Woche</span></div></div>`:''}</div>
-    <div id="goalres">${goalResHtml(R)}</div>
+    ${activePlan()?`<h2>Laufender Plan</h2>${planCard(true)}<h2>Neu planen</h2>`:''}<div id="goalres">${goalResHtml(R)}</div>
     <h2>Schritte</h2><div id="goalsteps">${goalStepsHtml(R)}</div>
     ${fold('gSrc','So wird gerechnet','Grundlagen und Quellen',`<ul class="steps-guide small" style="padding-left:18px;margin:0">
       <li><b>Verbrauch:</b> Ø Ruheenergie + Ø aktive Energie der letzten 14 Tage aus Apple Health, sonst Grundumsatz nach Mifflin-St Jeor.</li>
@@ -2822,7 +2828,10 @@ Object.assign(A,{
     S.settings.nutrition.kcal=R.type==='lose'?{min:null,max:R.intake}:{min:R.intake-100,max:R.intake+100};
     S.settings.proteinPerKg=R.ppk;S.settings.nutrition.protein={min:R.prot,max:null};
     if(!S.settings.nutrition.fiber)S.settings.nutrition.fiber={min:30,max:null};
-    S.profile.pace=R.pace||S.profile.pace;if(S.days[todayKey()])upsertDay(todayKey(),{});save();render();
+    S.profile.pace=R.pace||S.profile.pace;const tr=weightTrend(60),sw=tr.length?tr[tr.length-1].ema:R.kg;
+    S.goal=Object.assign(G(),S.goal||{},{plan:{start:todayKey(),startW:Math.round(sw*10)/10,pace:R.pace,type:R.type,prio:R.g.prio,targetW:R.tw,intake:R.intake}});delete S.goal.corr;
+    if(R.tw)S.profile.goalStart={date:todayKey(),weight:Math.round(sw*10)/10};
+    if(S.days[todayKey()])upsertDay(todayKey(),{});save();render();
     toast(`Übernommen: ${R.type==='lose'?'max. ':'ca. '}${fmtInt(R.intake)} kcal, ${fmtInt(R.prot)} g Eiweiß`)},
   goalSteps(){const R=goalCalc();if(R.missing)return;S.settings.stepGoal=R.stepTarget;S.settings.stepWeekAvg=R.stepTarget;upsertDay(todayKey(),{});save();render();toast(`Schrittziel: ${fmtInt(R.stepTarget)} pro Tag`)}
 });
@@ -2862,6 +2871,125 @@ goalHub(){const R=goalCalc(),row=(v,t,sub)=>`<button class="rowbtn" data-a="push
   return{title:'Ziele einstellen',html}}
 });
 
+/* ==========================================================================
+   Plan-Abgleich: Soll-Gewicht vs. Trend, Tempo, Umfänge, echter Verbrauch, Neujustierung
+   ========================================================================== */
+function activePlan(){const g=G();if(g.plan&&g.plan.start)return g.plan;const P=S.profile;
+  if(P.targetWeight&&P.goalStart&&P.goalStart.weight&&Math.abs(P.targetWeight-P.goalStart.weight)>=0.5)
+    return{start:P.goalStart.date,startW:P.goalStart.weight,pace:P.pace||0.5,type:P.targetWeight<P.goalStart.weight?'lose':'gain',targetW:P.targetWeight,prio:g.prio,implicit:true};
+  return null}
+const planDir=p=>p.type==='lose'?-1:p.type==='gain'?1:0;
+function planExpected(p,k){const d=planDir(p),wk=Math.max(0,(parseYmd(k)-parseYmd(p.start))/864e5/7);let w=p.startW+d*p.pace*wk;
+  if(p.targetW&&d)w=d<0?Math.max(w,p.targetW):Math.min(w,p.targetW);return w}
+function planEnd(p){const d=planDir(p);if(!d||!p.targetW||!p.pace)return null;return addDays(parseYmd(p.start),Math.round(Math.abs(p.targetW-p.startW)/p.pace*7))}
+function rateRecent(days=21){const from=ymd(addDays(new Date(),-days)),pts=Object.keys(S.body).filter(k=>k>=from&&S.body[k].weight).sort().map(k=>({x:(parseYmd(k)-parseYmd(from))/864e5,y:S.body[k].weight}));
+  if(pts.length<3||pts[pts.length-1].x-pts[0].x<10)return null;const n=pts.length,mx=pts.reduce((a,p)=>a+p.x,0)/n,my=pts.reduce((a,p)=>a+p.y,0)/n;
+  const den=pts.reduce((a,p)=>a+(p.x-mx)**2,0);return den?pts.reduce((a,p)=>a+(p.x-mx)*(p.y-my),0)/den*7:null}
+function mAt(name,k){const e=mEntries(name);if(!e.length)return null;const b=e.filter(x=>x.k<=k);return (b.length?b[b.length-1]:e[0])}
+function measureDelta(name,from){const e=mEntries(name);if(e.length<2)return null;const a=mAt(name,from),b=e[e.length-1];if(!a||a.k===b.k)return null;return{d:b.v-a.v,from:a,to:b}}
+function realTdee(days=21){const rate=rateRecent(days);if(rate==null)return null;const ks=Array.from({length:days},(_,i)=>ymd(addDays(new Date(),-1-i))).filter(k=>hasNutr(S.days[k])&&(S.days[k].kcal||0)>800);
+  if(ks.length<10)return null;const avg=ks.reduce((a,k)=>a+S.days[k].kcal,0)/ks.length;return{tdee:Math.round(avg-rate*KCAL_PER_KG/7),avgIntake:Math.round(avg),days:ks.length,rate}}
+function planStatus(){const p=activePlan();if(!p)return null;const tk=todayKey(),tr=weightTrend(400);if(tr.length<2)return{p,noData:true,msgs:[]};
+  const cur=tr[tr.length-1].ema,exp=planExpected(p,tk),d=planDir(p),diff=cur-exp,tol=Math.max(0.6,0.006*cur),weeks=(parseYmd(tk)-parseYmd(p.start))/864e5/7;
+  const L=rateLimits(p.type,p.prio||G().prio)||{rec:0,max:0.5,hard:1},rate=rateRecent(21),pct=rate!=null?rate/cur*100:null;
+  const st={p,cur,exp,diff,tol,weeks,rate,pct,L,d,msgs:[],level:'on',rec:'none',real:realTdee()};
+  const behindKg=d<0?diff:d>0?-diff:Math.abs(diff);   // > 0 = hinter dem Plan
+  if(d===0){st.level=Math.abs(diff)>tol*1.5?(diff>0?'behind':'ahead'):'on'}
+  else if(behindKg>tol)st.level='behind';else if(behindKg<-tol)st.level='ahead';
+  // Tempo-Prüfung (nur mit genug Wiegungen)
+  if(pct!=null&&d<0&&pct<-1.5&&weeks>=1.5){st.level='danger';st.msgs.push(['bad','Gesundheitsrisiko: du nimmst zu schnell ab',`In den letzten 3 Wochen ${fmt1(Math.abs(rate))} kg pro Woche (${fmt1(Math.abs(pct))} % deines Gewichts). Über 1,5 % pro Woche drohen Muskelabbau, Nährstoffmangel, Kreislaufprobleme und ein erhöhtes Gallensteinrisiko. Erhöhe deine Kalorien. Bei Schwindel, Herzrasen, starker Müdigkeit oder Haarausfall: bitte ärztlich abklären lassen. Ausnahme: Du nimmst ärztlich begleitet ab.`])}
+  else if(pct!=null&&d<0&&Math.abs(pct)>L.max&&rate<0){st.level=st.level==='behind'?'behind':'fast';st.msgs.push(['warn','Schneller als für deine Priorität sinnvoll',`${fmt1(Math.abs(rate))} kg pro Woche (${fmt1(Math.abs(pct))} %). Für „${PRIOS.find(x=>x[0]===(p.prio||G().prio))[1]}“ höchstens ca. ${fmt1(L.max)} %. Mehr Tempo kostet Muskulatur.`])}
+  if(pct!=null&&d>0&&pct>L.max){st.level='fast';st.msgs.push(['warn','Du nimmst schneller zu als geplant',`${fmt1(rate)} kg pro Woche (${fmt1(pct)} %). Über ca. ${fmt1(L.max)} % pro Woche landet der Überschuss vor allem als Fett.`])}
+  if(pct!=null&&d<0&&rate>0.15&&st.level==='behind')st.msgs.push(['warn','Gewicht steigt statt zu sinken',`Trend +${fmt1(rate)} kg pro Woche. Prüf, ob die Kalorienangaben vollständig sind (Öle, Getränke, Snacks).`]);
+  // Umfänge
+  const wn=['Bauch','Taille'].find(m=>S.settings.measures.includes(m)&&mEntries(m).length>1),dW=wn?measureDelta(wn,p.start):null,dA=measureDelta('Oberarm',p.start),dC=measureDelta('Brust',p.start);
+  const startT=(()=>{const t=tr.filter(x=>x.k<=p.start);return t.length?t[t.length-1].ema:p.startW})(),dKg=cur-startT;
+  st.m={wn,dW,dA,dC,dKg};
+  if(d<0&&st.level==='behind'&&dW&&dW.d<=-1){const mild=behindKg<=2*tol;if(mild)st.rec='observe';st.msgs.push(['tip',`Waage hinterher, aber ${wn} −${fmt1(Math.abs(dW.d))} cm`,mild?'Der Umfang sinkt, also geht Fett runter. Wahrscheinlich gleichen Muskelaufbau oder Wasser auf der Waage etwas aus. Beobachte erst 1–2 Wochen, bevor du Kalorien kürzt.':'Der Umfang sinkt, das ist gut. Der Rückstand auf der Waage ist trotzdem deutlich, eine moderate Neujustierung ist sinnvoll.'])}
+  if(d>0&&dW&&dKg>0.5){const r=dW.d/dKg;if(r>1)st.msgs.push(['warn',`${wn} wächst stark mit`,`+${fmt1(dW.d)} cm bei +${fmt1(dKg)} kg. Mehr als ca. 1 cm pro kg spricht für viel Fett. Überschuss etwas verkleinern.`]);else if(r<=0.5)st.msgs.push(['good','Zunahme sieht nach Muskeln aus',`${wn} nur ${dW.d>=0?'+':''}${fmt1(dW.d)} cm bei +${fmt1(dKg)} kg.`])}
+  if(dA&&dA.d>=0.5)st.msgs.push(['good',`Oberarm +${fmt1(dA.d)} cm seit Planstart`,d<0?'Trotz Defizit wächst der Arm: Muskeln bleiben erhalten oder wachsen.':'Spricht für Muskelzuwachs.']);
+  if(d<0&&dA&&dA.d<=-1&&dW&&dW.d>-1)st.msgs.push(['warn','Arm schrumpft, Bauch kaum','Hinweis auf Muskelverlust. Protein hoch halten, Defizit eher verkleinern, schwer trainieren.']);
+  // Empfehlung
+  if(st.level==='danger'||st.level==='fast')st.rec='slowdown';else if(st.level==='behind'&&st.rec!=='observe')st.rec='catchup';else if(st.level==='ahead')st.rec='observe';
+  if(st.level==='ahead')st.msgs.unshift(['tip','Vor dem Plan',`Du liegst ${fmt1(Math.abs(behindKg))} kg vor dem Soll. Erst einmal nichts ändern und beobachten. Wenn das Tempo dauerhaft über deiner Grenze liegt, Kalorien leicht erhöhen.`]);
+  if(st.level==='behind'&&st.rec==='catchup')st.msgs.unshift(['warn','Hinter dem Plan',`Du liegst ${fmt1(behindKg)} kg hinter dem Soll. Wasser schwankt um bis zu ±${fmt1(tol)} kg, das ist schon herausgerechnet. Du kannst neu justieren.`]);
+  return st}
+const PLAN_LV={on:['Im Plan','met','✓'],ahead:['Vor dem Plan','met','↗'],behind:['Hinter dem Plan','pending','!'],fast:['Zu schnell','pending','!'],danger:['Gesundheitsrisiko','missed','×']};
+function planCard(compact,inTrack){const st=planStatus();
+  if(!st)return compact?'':`<div class="panel small muted">Noch kein Plan. Unter <button class="link small" data-a="push" data-v="goals">Ziele & Planung</button> ein Ziel übernehmen, dann siehst du hier, ob du im Plan liegst.</div>`;
+  if(st.noData)return `<div class="panel small muted">Plan aktiv. Für den Abgleich braucht es mindestens 2 Wiegungen.</div>`;
+  const lv=PLAN_LV[st.level],sg=x=>(x>0?'+':x<0?'−':'±')+fmt1(Math.abs(x));
+  return `<div class="panel plancard pl-${st.level}"><div class="rowflex" style="align-items:center;flex-wrap:nowrap"><span class="grow"><span class="tiny muted">Plan-Abgleich${st.p.implicit?' (aus Zielgewicht)':''}</span><br><b class="gtitle">${lv[0]}</b></span><span class="gbadge pb-${lv[1]}">${lv[2]}</span></div>
+    <div class="kpis"><div class="kpi"><b>${fmt1(st.exp)}</b><span>Soll heute (kg)</span></div><div class="kpi"><b>${fmt1(st.cur)}</b><span>Trend (kg)</span></div><div class="kpi"><b class="${st.level==='on'||st.level==='ahead'?'pos':st.level==='danger'?'neg':''}">${sg(st.diff)}</b><span>kg Abweichung</span></div></div>
+    ${st.rate!=null?`<span class="small">Tempo 3 Wochen: <b>${sg(st.rate)} kg/Woche</b> · Plan: ${st.d?(st.d<0?'−':'+')+fmt1(st.p.pace):'±0'} kg/Woche</span>`:'<span class="muted tiny">Fürs Tempo braucht es mind. 3 Wiegungen über 10 Tage.</span>'}
+    ${!compact&&st.m&&(st.m.dW||st.m.dA||st.m.dC)?`<div class="mcard">${[[st.m.wn,st.m.dW,-1],['Brust',st.m.dC,1],['Oberarm',st.m.dA,1]].filter(x=>x[1]).map(([n,x,dir])=>`<span class="mchip">${esc(n)} <span class="num ${x.d*dir>0?'pos':x.d*dir<0?'neg':''}">${sg(x.d)} cm</span></span>`).join('')}<span class="mchip">Gewicht <span class="num">${sg(st.m.dKg)} kg</span></span></div><span class="muted tiny">Veränderung seit Planstart (${fmtDay(st.p.start)})</span>`:''}
+    ${(compact?st.msgs.filter(m=>m[0]==='bad'):st.msgs).map(([sv,t,x])=>`<div class="iss iss-${sv==='bad'?'bad':sv==='warn'?'warn':sv==='good'?'good':'tip'}"><i class="isd"></i><span class="grow"><b>${esc(t)}</b><span class="small">${esc(x)}</span></span></div>`).join('')}
+    ${G().corr?`<span class="small st-pending">Aufholphase aktiv bis ${fmtDay(G().corr.until)}: ${fmtInt(G().corr.kcal)} kcal, danach automatisch zurück auf ${fmtInt(G().corr.planKcal)} kcal.</span>`:''}
+    <div class="btnrow"><button class="btn ${st.rec!=='none'&&st.rec!=='observe'?'primary':''}" data-a="push" data-v="planAdjust">Neu justieren</button>${inTrack?'':'<button class="btn" data-a="push" data-v="planTrack">Verlauf</button>'}</div></div>`}
+function planChart(p){const tr=weightTrend(400).filter(x=>x.k>=ymd(addDays(parseYmd(p.start),-14)));const end=planEnd(p),today=new Date();
+  const last=end&&end>today?(end-today>182*864e5?addDays(today,84):end):addDays(today,14),t0=addDays(parseYmd(p.start),-7),span=Math.max(14,(last-t0)/864e5);
+  const exps=[];for(let i=0;i<=span;i+=Math.max(1,Math.round(span/40)))exps.push({k:ymd(addDays(t0,i)),v:planExpected(p,ymd(addDays(t0,i))<p.start?p.start:ymd(addDays(t0,i)))});
+  const tol=Math.max(0.6,0.006*p.startW),vals=[...tr.map(x=>x.raw),...tr.map(x=>x.ema),...exps.map(x=>x.v+tol),...exps.map(x=>x.v-tol)];
+  if(!vals.length)return '';let mn=Math.min(...vals),mx=Math.max(...vals);const pad=(mx-mn)*0.08||0.5;mn-=pad;mx+=pad;
+  const W=340,H=200,pl=36,pr=10,pt=14,pb=22,x=k=>pl+((parseYmd(k)-t0)/864e5)/span*(W-pl-pr),y=v=>pt+(H-pt-pb)*(1-(v-mn)/(mx-mn));
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Soll-Gewicht und Trend">`;
+  [mn+pad,(mn+mx)/2,mx-pad].forEach(v=>{s+=`<line class="grid" x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl-4}" y="${y(v)+3}" text-anchor="end">${fmt1(v)}</text>`});
+  s+=`<path class="pband" d="${exps.map((e,i)=>`${i?'L':'M'}${x(e.k)},${y(e.v+tol)}`).join('')}${[...exps].reverse().map(e=>`L${x(e.k)},${y(e.v-tol)}`).join('')}Z"/>`;
+  s+=`<path class="pline" d="${exps.map((e,i)=>`${i?'L':'M'}${x(e.k)},${y(e.v)}`).join('')}"/>`;
+  const tx=x(todayKey());s+=`<line class="ptoday" x1="${tx}" x2="${tx}" y1="${pt}" y2="${H-pb}"/>`;
+  tr.forEach(p2=>{s+=`<circle class="rawpt" cx="${x(p2.k)}" cy="${y(p2.raw)}" r="2.2"/>`});
+  if(tr.length>1)s+=`<path class="ln" d="${tr.map((p2,i)=>`${i?'L':'M'}${x(p2.k)},${y(p2.ema)}`).join('')}"/>`;
+  s+=`<text x="${pl}" y="${H-6}">${fmtDay(ymd(t0))}</text><text x="${W-pr}" y="${H-6}" text-anchor="end">${fmtDay(ymd(last))}</text></svg>`;
+  return s+`<div class="legend"><span><i class="lg lg-plan"></i>Soll-Kurve</span><span><i class="lg lg-band"></i>Toleranz ±${fmt1(tol)} kg</span><span><i class="lg lg-trend"></i>Trend</span><span><i class="dot nodata"></i>Wiegung</span></div>`}
+function adjustOptions(st){const p=st.p,d=planDir(p),e=energyBase();if(!e)return{missing:true};
+  const base=st.real?st.real.tdee:e.tdee,planIntake=Math.round((base+d*p.pace*KCAL_PER_KG/7)/10)*10,floor=S.profile.sex==='w'?1200:1500,maxPace=st.cur*st.L.max/100;
+  const behind=d<0?st.diff:-st.diff,opts=[];
+  if(st.level==='behind'&&behind>0)[2,4,6].forEach(n=>{const extra=behind*KCAL_PER_KG/(n*7),intake=Math.round((planIntake+d*extra)/10)*10,tot=p.pace+behind/n;
+    const ok=intake>=floor&&tot<=maxPace+0.001;opts.push({id:'c'+n,kind:'catchup',weeks:n,intake,tot,ok,why:ok?'':(intake<floor?`unter ${fmtInt(floor)} kcal`:`Tempo ${fmt1(tot)} kg/Woche über deiner Grenze von ${fmt1(maxPace)} kg`)})});
+  const tw=p.targetW,remain=tw?Math.abs(tw-st.cur):null;
+  if(d)opts.push({id:'ext',kind:'extend',intake:planIntake,ok:planIntake>=floor,weeks:remain!=null&&p.pace?remain/p.pace:null});
+  if(st.rec==='slowdown'){const safePace=Math.min(p.pace,st.cur*st.L.rec/100),intake=Math.round((base+d*safePace*KCAL_PER_KG/7)/10)*10;opts.unshift({id:'slow',kind:'slowdown',intake,pace:safePace,ok:true})}
+  return{base,planIntake,real:st.real,floor,opts,behind}}
+Object.assign(VIEWS,{
+planTrack(){const st=planStatus(),p=activePlan();if(!p)return{title:'Plan-Verlauf',html:planCard(false)};
+  const end=planEnd(p),rows=[];if(!st||st.noData)return{title:'Plan-Verlauf',html:planCard(false)};
+  const ws0=weekStart(parseYmd(p.start));for(let ws=ws0;ws<=new Date();ws=addDays(ws,7)){const we=ymd(addDays(ws,6)),k=we>todayKey()?todayKey():we,t=weightTrend(400).filter(x=>x.k<=k),tv=t.length?t[t.length-1].ema:null,ev=planExpected(p,k<p.start?p.start:k);
+    const wn=st.m.wn,mv=wn?mAt(wn,k):null;rows.push({ws,ev,tv,diff:tv!=null?tv-ev:null,m:mv&&mv.k>=ymd(ws)?mv.v:null})}
+  const html=`${planCard(false,true)}
+    <div class="panel chart"><b>Soll-Kurve und Trend</b>${planChart(p)}</div>
+    <div class="panel"><div class="kpis"><div class="kpi"><b>${fmt1(p.startW)}</b><span>Start ${fmtDay(p.start)}</span></div><div class="kpi"><b>${p.targetW?fmt1(p.targetW):'–'}</b><span>Ziel (kg)</span></div><div class="kpi"><b>${end?end.toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'2-digit'}):'–'}</b><span>laut Plan</span></div></div>
+      ${st.real?`<span class="small">Dein echter Verbrauch laut Waage und Tagebuch: <b>≈ ${fmtInt(st.real.tdee)} kcal</b> (Ø ${fmtInt(st.real.avgIntake)} kcal gegessen an ${st.real.days} Tagen, Trend ${st.real.rate>0?'+':''}${fmt1(st.real.rate)} kg/Woche).</span>`:'<span class="muted tiny">Mit mind. 10 getrackten Tagen in 3 Wochen berechne ich deinen echten Verbrauch aus Essen und Waage.</span>'}</div>
+    <h2>Woche für Woche</h2><div class="panel"><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Woche</th><th>Soll</th><th>Trend</th><th>Abw.</th>${st.m.wn?`<th>${esc(st.m.wn)}</th>`:''}</tr></thead><tbody>
+      ${rows.reverse().map(r=>`<tr><td>${weekLabel(r.ws)}</td><td>${fmt1(r.ev)}</td><td>${r.tv!=null?fmt1(r.tv):'–'}</td><td class="${r.diff==null?'':Math.abs(r.diff)<=st.tol?'pos':(planDir(p)*r.diff<0?'pos':'neg')}">${r.diff==null?'–':(r.diff>0?'+':'')+fmt1(r.diff)}</td>${st.m.wn?`<td>${r.m!=null?fmt1(r.m):'–'}</td>`:''}</tr>`).join('')}</tbody></table></div>
+      <span class="muted tiny">Grün = innerhalb ±${fmt1(st.tol)} kg oder vor dem Plan. Trend = geglättetes Gewicht am Wochenende.</span></div>
+    <div class="list"><button class="rowbtn" data-a="push" data-v="goals"><span class="grow">Ziel oder Tempo ändern</span><span class="muted">›</span></button></div>`;
+  return{title:'Plan-Verlauf',status:st.level==='on'||st.level==='ahead'?'met':st.level==='danger'?'missed':'pending',html}},
+planAdjust(){const st=planStatus();if(!st||st.noData)return{title:'Neu justieren',html:planCard(false)};
+  const O=adjustOptions(st);if(O.missing)return{title:'Neu justieren',html:'<div class="panel muted">Für die Berechnung fehlen Profilangaben.</div>'};
+  const d=planDir(st.p),lbl={catchup:o=>`In ${o.weeks} Wochen aufholen`,extend:()=>'Plan ab heute neu starten',slowdown:()=>'Tempo drosseln'};
+  const txt=o=>o.kind==='catchup'?`${fmtInt(o.intake)} kcal pro Tag für ${o.weeks} Wochen, danach zurück auf ${fmtInt(O.planIntake)} kcal. Tempo in der Zeit ca. ${fmt1(o.tot)} kg/Woche.`
+    :o.kind==='extend'?`Kalorien bleiben bei ${fmtInt(o.intake)} kcal${O.real?' (angepasst an deinen echten Verbrauch)':''}. Startpunkt wird dein aktuelles Trendgewicht${o.weeks!=null?`, Ziel dann in ca. ${Math.round(o.weeks)} Wochen`:''}.`
+    :`Kalorien auf ${fmtInt(o.intake)} kcal ${d<0?'erhöhen':'senken'}. Tempo ca. ${fmt1(o.pace)} kg/Woche.`;
+  const disc=o=>o.kind==='catchup'&&d<0?'In der Aufholphase ist das Defizit größer. Muskelaufbau fällt in der Zeit etwas schwächer aus, bis du wieder im Plan bist. Protein hoch halten und schwer weitertrainieren.':o.kind==='catchup'&&d>0?'In der Aufholphase ist der Überschuss größer. Etwas mehr Fettzunahme ist in der Zeit normal.':o.kind==='slowdown'&&st.level==='danger'?'Wichtig: Dein aktuelles Tempo ist gesundheitlich riskant. Erhöhe die Kalorien jetzt. Bei Beschwerden bitte ärztlich abklären.':'';
+  const html=`${planCard(true)}
+    <div class="panel small"><span>Grundlage: ${O.real?`dein echter Verbrauch laut Waage und Tagebuch ≈ <b>${fmtInt(O.base)} kcal</b>`:`geschätzter Verbrauch ≈ <b>${fmtInt(O.base)} kcal</b> (genauer, sobald du ein paar Wochen trackst)`}. Plan-Tempo ${fmt1(st.p.pace)} kg/Woche → <b>${fmtInt(O.planIntake)} kcal</b>.</span></div>
+    ${st.rec==='observe'?`<div class="iss iss-tip"><i class="isd"></i><span class="grow"><b>Empfehlung: erst beobachten</b><span class="small">${st.level==='ahead'?'Du liegst vor dem Plan. Ändere vorerst nichts.':'Die Umfänge zeigen Fortschritt, obwohl die Waage hinterherhängt.'} Schau in 1–2 Wochen wieder rein.</span></span></div>`:''}
+    ${O.opts.map(o=>`<div class="panel adjopt${o.ok?'':' off'}"><div class="rowflex" style="align-items:center"><b>${lbl[o.kind](o)}</b>${o.ok?'':'<span class="chip st-missed">nicht sinnvoll</span>'}</div>
+      <span class="small">${txt(o)}</span>${o.ok?'':`<span class="small st-missed">Geht nicht: ${esc(o.why||'unter dem Minimum')}.</span>`}
+      ${disc(o)?`<div class="iss iss-${o.kind==='slowdown'&&st.level==='danger'?'bad':'warn'}"><i class="isd"></i><span class="grow"><span class="small">${disc(o)}</span></span></div>`:''}
+      ${o.ok?`<button class="btn ${o===O.opts.find(x=>x.ok)?'primary':''}" data-a="adjApply" data-o="${o.id}">Übernehmen</button>`:''}</div>`).join('')}`;
+  return{title:'Neu justieren',html}}
+});
+function setKcal(type,intake){S.settings.nutrition=S.settings.nutrition||{};S.settings.nutrition.kcal=type==='lose'?{min:null,max:intake}:{min:intake-100,max:intake+100};if(S.days[todayKey()])upsertDay(todayKey(),{})}
+function checkCorrection(){const g=S.goal;if(!g||!g.corr)return;if(todayKey()>g.corr.until){const p=activePlan();setKcal(p?p.type:'lose',g.corr.planKcal);delete g.corr;save();setTimeout(()=>toast('Aufholphase beendet: Kalorienziel wieder auf Plan'),600)}}
+Object.assign(A,{
+  adjApply(el){const st=planStatus(),O=adjustOptions(st),o=O.opts.find(x=>x.id===el.dataset.o);if(!o||!o.ok)return;const g=S.goal=Object.assign(G(),S.goal||{}),p=activePlan();
+    if(o.kind==='catchup'){g.corr={until:ymd(addDays(new Date(),o.weeks*7)),kcal:o.intake,planKcal:O.planIntake};setKcal(p.type,o.intake)}
+    else if(o.kind==='extend'){g.plan={...p,implicit:undefined,start:todayKey(),startW:Math.round(st.cur*10)/10,intake:o.intake};delete g.corr;setKcal(p.type,o.intake)}
+    else{g.plan={...p,implicit:undefined,start:todayKey(),startW:Math.round(st.cur*10)/10,pace:Math.round(o.pace*20)/20,intake:o.intake};delete g.corr;setKcal(p.type,o.intake)}
+    save();back();toast(`Übernommen: ${p.type==='lose'?'max. ':'ca. '}${fmtInt(o.intake)} kcal`)}
+});
+
 /* ---------- Events ---------- */
 let pendingSync=false;
 document.addEventListener('pointerdown',()=>{if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()},{passive:true});
@@ -2898,6 +3026,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 applyTheme();
 if(S.demo&&!S.supps.length&&!S.suppSeeded){seedSupps(S);S.suppSeeded=true}
+checkCorrection();
 // Deep-Link aus einer Mitteilung, z. B. ./#supps
 function openGo(go){if(!go||!VIEWS[go])return;tab='home';stacks.home=[stacks.home[0]];if(go!=='dashboard')stacks.home.push({v:go});render();window.scrollTo(0,0)}
 render();
