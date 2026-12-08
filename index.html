@@ -434,7 +434,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.15";
+const APP_VERSION="2026-12-08.16";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -466,7 +466,8 @@ const $=s=>document.querySelector(s);
 
 // Werte aus dem Kurzbefehl: ohne Tausendertrennung, Komma oder Punkt = Dezimalzeichen (z. B. 285,956)
 function parseImportNum(s){
-  const m=String(s??'').replace(/[\u00a0\u202f' ]/g,'').match(/-?\d[\d.,]*/); if(!m) return null;
+  let str=String(s??'').trim();if(/^-?\d{1,3}([ \u00a0\u202f']\d{3})+([.,]\d+)?(\s|$)/.test(str))str=str.replace(/^(-?[\d \u00a0\u202f'.,]+)/,x=>x.replace(/[ \u00a0\u202f']/g,''));   // 1 068,5
+  const m=str.match(/-?\d[\d.,]*/); if(!m) return null;
   let t=m[0].replace(/[.,]$/,'');const lc=t.lastIndexOf(','),ld=t.lastIndexOf('.');
   if(lc>=0&&ld>=0){const dec=lc>ld?',':'.';t=t.split(dec==','?'.':',').join('').replace(dec,'.')}   // 1.068,857 / 1,068.857
   else if(lc>=0)t=(t.match(/,/g).length>1)?t.replace(/,/g,''):t.replace(',','.');                      // 1068,857 = Dezimalkomma
@@ -528,8 +529,8 @@ function parsePlan(text){
 function targetFor(d,name){const t=d.templateId&&S.templates.find(x=>x.id===d.templateId);return t&&t.exercises.find(e=>norm(e.name)===norm(name))}
 // Energie-Werte, die um den Faktor 1.000 zu groß sind (Komma als Tausender gelesen), zurückrechnen
 const KCAL_MAX={active:8000,resting:6000,kcal:15000};
-function fixScale(f,v){const mx=KCAL_MAX[f];if(mx&&v>mx*5){const r=v/1000;if(r<=mx)return Math.round(r*1000)/1000}return v}
-function repairDays(st){let n=0;Object.values(st.days||{}).forEach(d=>Object.keys(KCAL_MAX).forEach(f=>{if(d[f]!=null){const v=fixScale(f,d[f]);if(v!==d[f]){d[f]=v;n++}}}));return n}
+function fixScale(f,v){const mx=KCAL_MAX[f];if(!mx||v==null||!(v>mx*1.5))return v;let r=v;while(r>mx*1.5)r/=1000;return r>=(f==='resting'?500:10)?Math.round(r*1000)/1000:null}   // auch mehrfach falsch skaliert
+function repairDays(st){let n=0;Object.values(st.days||{}).forEach(d=>Object.keys(KCAL_MAX).forEach(f=>{if(d[f]!=null){const v=fixScale(f,+d[f]);if(v!==d[f]){if(v==null)delete d[f];else d[f]=v;n++}}}));return n}
 function load(){
   try{const raw=localStorage.getItem(KEY);
     if(raw){const s=Object.assign(defaults(),JSON.parse(raw));s.settings=Object.assign(defaults().settings,s.settings);s.profile=Object.assign(defaults().profile,s.profile||{});migrateTemplates(s);if(repairDays(s))try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}if(!s.settings.suppsCardAdded){if(!s.settings.dashboard.includes('supps')){const i=s.settings.dashboard.indexOf('workout');s.settings.dashboard.splice(i>=0?i+1:s.settings.dashboard.length,0,'supps')}s.settings.suppsCardAdded=true}s.supps=s.supps||[];s.suppLog=s.suppLog||{};s.foods=s.foods||{};s.foodLog=s.foodLog||{};if(!s.settings.bodyCardAdded){if(!s.settings.dashboard.includes('body'))s.settings.dashboard.push('body');s.settings.bodyCardAdded=true}s.settings.measureGoals=s.settings.measureGoals||{};if(!s.settings.halsAdded){if(!s.settings.measures.includes('Hals'))s.settings.measures.unshift('Hals');s.settings.halsAdded=true}return s}}catch(e){}
@@ -612,7 +613,8 @@ const setsSummary=sets=>sets.map(s=>`${fmt1(s.w)} kg × ${s.r}`).join(', ');
 /* ---------- Energiebilanz & Wochenbewertung ---------- */
 const KCAL_PER_KG=7700;
 const WD=['Mo','Di','Mi','Do','Fr','Sa','So'];
-function burnedFor(d){if(!d)return 0;const rest=d.resting>0?d.resting:(S.settings.bmr||estBMR()||0);return(d.active||0)+rest}
+const kc=(f,v)=>{v=+v||0;return v>KCAL_MAX[f]*1.5?0:v};
+function burnedFor(d){if(!d)return 0;const rest=kc('resting',d.resting)>0?kc('resting',d.resting):(S.settings.bmr||estBMR()||0);return kc('active',d.active)+rest}
 function restingMissing(keys){return !S.settings.bmr&&!estBMR()&&keys.some(k=>hasNutr(S.days[k])&&!(S.days[k].resting>0))}
 function deficitRows(ws){
   return Array.from({length:7},(_,i)=>{const k=ymd(addDays(ws,i)),d=S.days[k];
@@ -781,7 +783,7 @@ function goalPlan(){
   const t=S.profile.targetWeight,w=latestWeight();if(!t||!w)return null;
   const diff=t-w.v;if(Math.abs(diff)<0.2)return{reached:true};
   const keys=Array.from({length:14},(_,i)=>ymd(addDays(new Date(),-1-i)));
-  const rest=avgOf(keys,d=>d.resting||0),act=avgOf(keys,d=>d.active||0),bmr=estBMR()||S.settings.bmr;
+  const rest=avgOf(keys,d=>kc('resting',d.resting)),act=avgOf(keys,d=>kc('active',d.active)),bmr=estBMR()||S.settings.bmr;
   const base=rest?rest.v:bmr;if(!base)return{missing:true};
   const tdee=base+(act?act.v:300),pace=S.profile.pace||0.5,dir=Math.sign(diff);
   const intake=tdee+dir*pace*KCAL_PER_KG/7,weeks=Math.abs(diff)/pace;
@@ -1564,7 +1566,7 @@ steps(){
     <div class="ring"><svg viewBox="0 0 200 200"><circle class="trk" cx="100" cy="100" r="84"/><circle class="prg" cx="100" cy="100" r="84" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}"/></svg>
     <div class="c"><b>${fmtInt(st)}</b><span class="muted">von ${fmtInt(g)}</span></div></div>
     <div style="text-align:center;font-weight:600">${st>=g?'Tagesziel erreicht':'Noch '+fmtInt(g-st)+' Schritte heute'}</div>
-    <div style="text-align:center" class="muted small">${fmtInt(d.active)} kcal aktiv verbrannt</div></div>
+    <div style="text-align:center" class="muted small">${fmtInt(kc('active',d.active))} kcal aktiv verbrannt</div></div>
     ${wt?`<h2>Wochendurchschnitt · ${weekLabel(ws)}</h2><div class="panel">
       <div class="rowflex"><b style="font-family:var(--font-display);font-size:22px" class="num">Ø ${fmtInt(w.avg)}</b>${chip(wst)}</div>
       ${bar(w.avg/wt,wst==='met'?'good':'',true)}
@@ -1588,7 +1590,7 @@ nutrition(){
       ${ref?bar(v/ref,s==='met'?'good':s==='missed'?'bad':'warn'):''}<span class="muted tiny">${targetText(tt,u)}</span></div>`}).join('')}</div>
     <h2>Energiebilanz heute</h2><div class="list">
       <div><span class="grow">Gegessen</span><b class="num">${fmtInt(d.kcal)} kcal</b></div>
-      <div><span class="grow">Aktiv verbrannt</span><b class="num">${fmtInt(d.active)} kcal</b></div>
+      <div><span class="grow">Aktiv verbrannt</span><b class="num">${fmtInt(kc('active',d.active))} kcal</b></div>
       <div><span class="grow">Ruheenergie${d.resting>0?'':S.settings.bmr?' <span class="muted tiny">(Grundumsatz)</span>':''}</span><b class="num">${fmtInt(d.resting>0?d.resting:S.settings.bmr)} kcal</b></div>
       <div><span class="grow"><b>${burnedFor(d)-(d.kcal||0)>=0?'Defizit':'Überschuss'}</b></span><b class="num ${defCls(hasNutr(d)?burnedFor(d)-(d.kcal||0):null)}">${hasNutr(d)?fmtInt(Math.abs(burnedFor(d)-(d.kcal||0)))+' kcal':'–'}</b></div></div>
 `;
@@ -2732,7 +2734,7 @@ function rateLimits(type,prio){   // % Körpergewicht pro Woche: rec = empfohlen
   return null}
 const PROT_PER_KG={lose:{muscle:2.4,balanced:2.2,fat:2},keep:{muscle:2.2,balanced:2,fat:2},gain:{muscle:2,balanced:1.8,fat:1.8}};
 function energyBase(){const keys=Array.from({length:14},(_,i)=>ymd(addDays(new Date(),-1-i)));
-  const rest=avgOf(keys,d=>d.resting||0),act=avgOf(keys,d=>d.active||0),steps=avgOf(keys,d=>d.steps||0),bmr=estBMR()||S.settings.bmr;
+  const rest=avgOf(keys,d=>kc('resting',d.resting)),act=avgOf(keys,d=>kc('active',d.active)),steps=avgOf(keys,d=>d.steps||0),bmr=estBMR()||S.settings.bmr;
   const base=rest?rest.v:bmr;if(!base)return null;return{base,act:act?act.v:300,actEst:!act,tdee:base+(act?act.v:300),bmr:bmr||base,steps:steps?steps.v:null,restMeasured:!!rest}}
 const r05k=x=>Math.round(x*20)/20;   // auf 0,05 kg
 function goalCalc(over={}){
