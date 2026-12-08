@@ -383,7 +383,7 @@ nav.tabs button{font-size:10.5px;padding:4px 0}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.9";
+const APP_VERSION="2026-12-08.10";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -415,8 +415,12 @@ const $=s=>document.querySelector(s);
 
 // Werte aus dem Kurzbefehl: ohne Tausendertrennung, Komma oder Punkt = Dezimalzeichen (z. B. 285,956)
 function parseImportNum(s){
-  const m=String(s??'').match(/-?\d+(?:[.,]\d+)?/); if(!m) return null;
-  const n=parseFloat(m[0].replace(',','.')); return isFinite(n)?n:null;
+  const m=String(s??'').replace(/[\u00a0\u202f' ]/g,'').match(/-?\d[\d.,]*/); if(!m) return null;
+  let t=m[0].replace(/[.,]$/,'');const lc=t.lastIndexOf(','),ld=t.lastIndexOf('.');
+  if(lc>=0&&ld>=0){const dec=lc>ld?',':'.';t=t.split(dec==','?'.':',').join('').replace(dec,'.')}   // 1.068,857 / 1,068.857
+  else if(lc>=0)t=(t.match(/,/g).length>1)?t.replace(/,/g,''):t.replace(',','.');                      // 1068,857 = Dezimalkomma
+  else if(ld>=0&&(t.match(/\./g).length>1))t=t.replace(/\./g,'');
+  const n=parseFloat(t); return isFinite(n)?n:null;
 }
 function parseNum(s){
   const m=String(s??'').match(/-?[\d.,]+/); if(!m) return null;
@@ -424,7 +428,7 @@ function parseNum(s){
   if(t.includes('.')&&t.includes(',')){
     t=t.lastIndexOf(',')>t.lastIndexOf('.')?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'');
   }else if(t.includes(',')){
-    const p=t.split(','); t=(p.length===2&&p[1].length!==3)?t.replace(',','.'):t.replace(/,/g,'');
+    const p=t.split(','); t=p.length===2?t.replace(',','.'):t.replace(/,/g,'');
   }else if(t.includes('.')){
     const p=t.split('.'); if(p.length>2||p[1].length===3) t=t.replace(/\./g,'');
   }
@@ -471,9 +475,13 @@ function parsePlan(text){
   return out.filter(t=>t.exercises.length);
 }
 function targetFor(d,name){const t=d.templateId&&S.templates.find(x=>x.id===d.templateId);return t&&t.exercises.find(e=>norm(e.name)===norm(name))}
+// Energie-Werte, die um den Faktor 1.000 zu groß sind (Komma als Tausender gelesen), zurückrechnen
+const KCAL_MAX={active:8000,resting:6000,kcal:15000};
+function fixScale(f,v){const mx=KCAL_MAX[f];if(mx&&v>mx*5){const r=v/1000;if(r<=mx)return Math.round(r*1000)/1000}return v}
+function repairDays(st){let n=0;Object.values(st.days||{}).forEach(d=>Object.keys(KCAL_MAX).forEach(f=>{if(d[f]!=null){const v=fixScale(f,d[f]);if(v!==d[f]){d[f]=v;n++}}}));return n}
 function load(){
   try{const raw=localStorage.getItem(KEY);
-    if(raw){const s=Object.assign(defaults(),JSON.parse(raw));s.settings=Object.assign(defaults().settings,s.settings);s.profile=Object.assign(defaults().profile,s.profile||{});migrateTemplates(s);if(!s.settings.suppsCardAdded){if(!s.settings.dashboard.includes('supps')){const i=s.settings.dashboard.indexOf('workout');s.settings.dashboard.splice(i>=0?i+1:s.settings.dashboard.length,0,'supps')}s.settings.suppsCardAdded=true}s.supps=s.supps||[];s.suppLog=s.suppLog||{};s.foods=s.foods||{};s.foodLog=s.foodLog||{};if(!s.settings.bodyCardAdded){if(!s.settings.dashboard.includes('body'))s.settings.dashboard.push('body');s.settings.bodyCardAdded=true}s.settings.measureGoals=s.settings.measureGoals||{};if(!s.settings.halsAdded){if(!s.settings.measures.includes('Hals'))s.settings.measures.unshift('Hals');s.settings.halsAdded=true}return s}}catch(e){}
+    if(raw){const s=Object.assign(defaults(),JSON.parse(raw));s.settings=Object.assign(defaults().settings,s.settings);s.profile=Object.assign(defaults().profile,s.profile||{});migrateTemplates(s);if(repairDays(s))try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}if(!s.settings.suppsCardAdded){if(!s.settings.dashboard.includes('supps')){const i=s.settings.dashboard.indexOf('workout');s.settings.dashboard.splice(i>=0?i+1:s.settings.dashboard.length,0,'supps')}s.settings.suppsCardAdded=true}s.supps=s.supps||[];s.suppLog=s.suppLog||{};s.foods=s.foods||{};s.foodLog=s.foodLog||{};if(!s.settings.bodyCardAdded){if(!s.settings.dashboard.includes('body'))s.settings.dashboard.push('body');s.settings.bodyCardAdded=true}s.settings.measureGoals=s.settings.measureGoals||{};if(!s.settings.halsAdded){if(!s.settings.measures.includes('Hals'))s.settings.measures.unshift('Hals');s.settings.halsAdded=true}return s}}catch(e){}
   const d=defaults();seedDemo(d);return d;
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -2071,7 +2079,7 @@ function importText(text){
     cur=cur||{};
     if(f==='date'){if(cur.date||cur.badDate){blocks.push(cur);cur={}}const dk=parseDate(m[2]);if(dk){cur.date=dk;const hm=m[2].match(/T(\d{1,2}):|\s(\d{1,2}):\d{2}/);cur.hour=hm?+(hm[1]??hm[2]):null}else if(m[2].trim())cur.badDate=m[2].trim()}
     else if(f==='weight'){const w=parseImportNum(m[2]);if(w&&w>20)cur.weight=w}
-    else cur[f]=parseImportNum(m[2])??0;
+    else{const raw=String(m[2]).trim();let v=parseImportNum(raw)??0;if(/^-?\d{1,3}\.\d{3}$/.test(raw)&&['steps','stepsHour','kcal','active','resting'].includes(f))v=Math.round(v*1000);cur[f]=v}   // 8.193 Schritte = 8193
   }
   if(cur&&Object.keys(cur).length) blocks.push(cur);
   const done=[];importText.bad=[];
@@ -2096,7 +2104,7 @@ function importText(text){
   for(const b of blocks){
     if(b.badDate){importText.bad.push(b.badDate);continue}
     const k=b.date||todayKey(); const vals={};
-    ['steps','active','resting',...NUTR.map(n=>n[0])].forEach(f=>{if(b[f]!=null) vals[f]=b[f]});
+    ['steps','active','resting',...NUTR.map(n=>n[0])].forEach(f=>{if(b[f]!=null) vals[f]=fixScale(f,b[f])});
     if(b.weight){(S.body[k]=S.body[k]||{}).weight=Math.round(b.weight*10)/10}
     if(!Object.keys(vals).length){if(b.weight)done.push(k);continue}
     upsertDay(k,vals); done.push(k);
@@ -2253,7 +2261,7 @@ const INPUTS={
   exName(el){cur().draft.ex[Number(el.dataset.i)].name=el.value},
   set(el){cur().draft.ex[Number(el.dataset.i)].sets[Number(el.dataset.j)][el.dataset.f]=el.value},
   updT(el){cur().draft.updT=el.checked},
-  manual(el){const v=el.value.trim()===''?null:parseNum(el.value);upsertDay(el.dataset.k,{[el.dataset.f]:v??0});save();refreshLive()},
+  manual(el){const v0=el.value.trim()===''?null:parseNum(el.value),v=v0==null?null:fixScale(el.dataset.f,v0);upsertDay(el.dataset.k,{[el.dataset.f]:v??0});save();refreshLive()},
   scname(el){S.settings.shortcut=el.value.trim()||'FitDash Sync';save()},
   bmr(el){const v=parseNum(el.value);S.settings.bmr=v&&v>0?Math.round(v):null;save()},
   manualW(el){const k=el.dataset.k,v=parseNum(el.value),b=S.body[k]=S.body[k]||{};if(v&&v>20)b.weight=Math.round(v*10)/10;else delete b.weight;if(!Object.keys(b).length)delete S.body[k];save()}
