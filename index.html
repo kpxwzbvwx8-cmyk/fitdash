@@ -259,6 +259,59 @@ h2{margin-top:14px}
 .card.met .mchip .pos,.card.met .mchip .neg{color:#fff}
 .goalrow{display:grid;grid-template-columns:1fr auto 26px;gap:4px 10px;align-items:center}
 .goalrow .bar{grid-column:1/3}
+
+/* ---------- Supplements & Erinnerungen ---------- */
+:root{--c-supp:#c2367a;--c-supp-soft:#fbe3ef}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--c-supp:#ff7ab6;--c-supp-soft:#3a1a2b}}
+:root[data-theme="dark"]{--c-supp:#ff7ab6;--c-supp-soft:#3a1a2b}
+.ico-supps{background:var(--c-supp-soft);color:var(--c-supp)} .bar i.k-supps{background:var(--c-supp)}
+select{font:inherit;color:var(--fg);background:var(--surface-2);border:1px solid transparent;border-radius:10px;padding:9px 8px;width:100%;min-width:0}
+select:focus{border-color:var(--accent);outline:none}
+.sdose{display:grid!important;grid-template-columns:44px minmax(0,1fr) 38px;gap:10px;align-items:center}
+.sdose .tm{font:600 14px var(--font-display);color:var(--muted)}
+.sdose b{display:block;font-weight:600} .sdose .sub{display:block;font-size:13px;color:var(--muted)}
+.sdose.skip{opacity:.55} .sdose.late .tm{color:var(--bad)}
+.chk{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);background:none;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;transition:background .15s}
+.sdose.taken .chk{background:var(--good);border-color:var(--good)} .sdose.late .chk{border-color:var(--bad)}
+.isslist{display:flex;flex-direction:column;gap:8px}
+.iss{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+.iss .isd{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none;background:var(--muted)}
+.iss .grow{display:flex;flex-direction:column;gap:2px}
+.iss-bad{background:color-mix(in srgb,var(--bad) 12%,var(--surface))} .iss-bad .isd{background:var(--bad)}
+.iss-warn{background:color-mix(in srgb,var(--warn) 13%,var(--surface))} .iss-warn .isd{background:var(--warn)}
+.iss-tip{background:color-mix(in srgb,var(--accent) 10%,var(--surface))} .iss-tip .isd{background:var(--accent)}
+.iss-good{background:color-mix(in srgb,var(--good) 10%,var(--surface))} .iss-good .isd{background:var(--good)}
+.trow{display:flex;flex-direction:column;gap:5px;padding-bottom:8px;border-bottom:1px solid var(--line)} .trow:last-of-type{border-bottom:0;padding-bottom:0}
+.rbar{position:relative;height:10px;border-radius:99px;background:var(--surface-2);margin:3px 0}
+.rbar .z{position:absolute;top:0;bottom:0} .rbar .z:first-child{border-radius:99px 0 0 99px}
+.rbar .zg{background:color-mix(in srgb,var(--good) 55%,transparent)} .rbar .zw{background:color-mix(in srgb,var(--warn) 40%,transparent)} .rbar .zb{background:color-mix(in srgb,var(--bad) 45%,transparent);border-radius:0 99px 99px 0}
+.rbar .mk{position:absolute;top:-4px;width:4px;height:18px;border-radius:2px;background:var(--fg);transform:translateX(-50%);box-shadow:0 0 0 2px var(--surface)}
+.st-low,.st-high{color:var(--warn)} .st-ok{color:var(--good)} .st-over{color:var(--bad)} .st-info{color:var(--muted)}
+.bigval{font-family:var(--font-display);font-size:26px}
+.ingrow{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) 70px 28px;gap:6px;align-items:center}
+.perline{display:flex;align-items:center;gap:6px;flex-wrap:wrap} .w60{width:64px!important;text-align:center;padding:6px!important}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.doseblk{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.field>span{font-size:13px;color:var(--muted)} div.field{display:flex;flex-direction:column;gap:6px}
+.pick .pickbox{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:#fff}
+.pick.on .pickbox{background:var(--c-supp);border-color:var(--c-supp)}
+.pcard{gap:8px} .dsum{border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;width:100%;align-items:center;flex-wrap:nowrap}
+.dbody{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:10px}
+h3.sh{font:600 13px var(--font-display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:6px 0 0}
+ul.why{margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.tline{display:flex;flex-direction:column}
+.tl{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)} .tl:last-child{border-bottom:0}
+.tl .tm{font:600 14px var(--font-display);color:var(--c-supp)} .tl .grow{display:flex;flex-direction:column;gap:3px} .tli{font-size:14px}
+table.wkgrid{width:100%;border-collapse:collapse;font-size:13px}
+.wkgrid th{font-size:11px;color:var(--muted);font-weight:600;padding:4px 2px} .wkgrid td{padding:5px 2px;text-align:center;border-top:1px solid var(--line)} .wkgrid td:first-child{text-align:left;max-width:9.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wd{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--surface-2);font-style:normal;font-size:10px;font-weight:700;color:#fff}
+.wd-on{background:var(--c-supp)} .wd-q{color:var(--muted)}
+.adh{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:2px} .adh i{aspect-ratio:1;border-radius:3px;background:var(--surface-2)}
+.adh i.met{background:var(--good)} .adh i.part{background:var(--warn)} .adh i.miss{background:var(--bad);opacity:.75} .adh i.open{background:var(--nodata)}
+.tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
+.nowlist .ico{width:30px;height:30px}
+.check .grow{display:block}
+.grp{background:var(--surface-2)!important;padding:8px 16px!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -283,15 +336,16 @@ h2{margin-top:14px}
 
 <script>
 "use strict";
-const APP_VERSION="2026-11-17.4";
+const APP_VERSION="2026-12-08.1";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
   nutrition:'<svg class="i" viewBox="0 0 24 24"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 0-3 3-3 7h3v11"/></svg>',
   workout:'<svg class="i" viewBox="0 0 24 24"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></svg>',
-  body:'<svg class="i" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="5"/><path d="M8 7v3M12 7v4M16 7v3"/><circle cx="12" cy="13.5" r="0.6"/></svg>'
+  body:'<svg class="i" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="5"/><path d="M8 7v3M12 7v4M16 7v3"/><circle cx="12" cy="13.5" r="0.6"/></svg>',
+  supps:'<svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-40 12 12)"/><path d="M9.6 9.1l5 5.6"/></svg>'
 };
-const GOALS={steps:{t:'Schritte'},nutrition:{t:'Ernährung'},workout:{t:'Krafttraining'},body:{t:'Körpermaße'}};
+const GOALS={steps:{t:'Schritte'},nutrition:{t:'Ernährung'},workout:{t:'Krafttraining'},body:{t:'Körpermaße'},supps:{t:'Supplements'}};
 const NUTR=[['kcal','Kalorien','kcal'],['protein','Protein','g'],['fat','Fett','g'],['carbs','Kohlenhydrate','g'],['fiber','Ballaststoffe','g']];
 const STATUS={met:'erreicht',missed:'verfehlt',pending:'läuft noch',nodata:'keine Daten'};
 const KEY='fitdash.v1';
@@ -346,7 +400,7 @@ const MEASURE_HOWTO={
   'Körperfett':'Kein Maßband: Wert von Körperfettwaage oder Messung eintragen. Immer gleiche Tageszeit, z. B. morgens nüchtern.'
 };
 const howto=n=>MEASURE_HOWTO[n]||'Eigenes Maß: Merk dir die Stelle genau (z. B. Abstand zu einem Knochen) und miss immer gleich.';
-function defaults(){return{settings:{dashboard:['steps','nutrition','workout','body'],measureGoals:{},stepGoal:10000,stepWeekAvg:10000,nutrition:{},weekly:4,shortcut:'FitDash Sync',bmr:null,theme:'system',proteinPerKg:null,measures:[...MEASURES_DEFAULT]},days:{},body:{},templates:[],sessions:[],demo:false,lastSync:null,recapSeen:null,profile:{name:'',sex:null,height:null,birth:null,targetWeight:null,goalStart:null,pace:0.5},lastBackup:null}}
+function defaults(){return{settings:{dashboard:['steps','nutrition','workout','supps','body'],measureGoals:{},stepGoal:10000,stepWeekAvg:10000,nutrition:{},weekly:4,shortcut:'FitDash Sync',bmr:null,theme:'system',proteinPerKg:null,measures:[...MEASURES_DEFAULT]},days:{},body:{},templates:[],sessions:[],supps:[],suppLog:{},notifSent:{},demo:false,lastSync:null,recapSeen:null,profile:{name:'',sex:null,height:null,birth:null,targetWeight:null,goalStart:null,pace:0.5},lastBackup:null}}
 // Wiederholungen als Bereich, z. B. 6–10
 function repRange(e){if(!e)return '';if(e.repsMin!=null)return e.repsMin===e.repsMax?String(e.repsMin):`${e.repsMin}–${e.repsMax}`;return e.reps!=null?String(e.reps):''}
 function parseRange(v){const m=String(v??'').match(/(\d+)\s*(?:[-–—\/]|bis|\s)\s*(\d+)/i);
@@ -372,7 +426,7 @@ function parsePlan(text){
 function targetFor(d,name){const t=d.templateId&&S.templates.find(x=>x.id===d.templateId);return t&&t.exercises.find(e=>norm(e.name)===norm(name))}
 function load(){
   try{const raw=localStorage.getItem(KEY);
-    if(raw){const s=Object.assign(defaults(),JSON.parse(raw));s.settings=Object.assign(defaults().settings,s.settings);s.profile=Object.assign(defaults().profile,s.profile||{});migrateTemplates(s);if(!s.settings.bodyCardAdded){if(!s.settings.dashboard.includes('body'))s.settings.dashboard.push('body');s.settings.bodyCardAdded=true}s.settings.measureGoals=s.settings.measureGoals||{};if(!s.settings.halsAdded){if(!s.settings.measures.includes('Hals'))s.settings.measures.unshift('Hals');s.settings.halsAdded=true}return s}}catch(e){}
+    if(raw){const s=Object.assign(defaults(),JSON.parse(raw));s.settings=Object.assign(defaults().settings,s.settings);s.profile=Object.assign(defaults().profile,s.profile||{});migrateTemplates(s);if(!s.settings.suppsCardAdded){if(!s.settings.dashboard.includes('supps')){const i=s.settings.dashboard.indexOf('workout');s.settings.dashboard.splice(i>=0?i+1:s.settings.dashboard.length,0,'supps')}s.settings.suppsCardAdded=true}s.supps=s.supps||[];s.suppLog=s.suppLog||{};if(!s.settings.bodyCardAdded){if(!s.settings.dashboard.includes('body'))s.settings.dashboard.push('body');s.settings.bodyCardAdded=true}s.settings.measureGoals=s.settings.measureGoals||{};if(!s.settings.halsAdded){if(!s.settings.measures.includes('Hals'))s.settings.measures.unshift('Hals');s.settings.halsAdded=true}return s}}catch(e){}
   const d=defaults();seedDemo(d);return d;
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -732,6 +786,423 @@ function spark(vals,dir){if(vals.length<2)return '';const W=40,H=20,mn=Math.min(
 function lastBodyEntry(){const ks=Object.keys(S.body).filter(k=>S.settings.measures.some(m=>S.body[k][m]!=null)).sort();return ks.length?ks[ks.length-1]:null}
 function nowLocal(){const d=new Date();return `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`}
 
+/* ==========================================================================
+   Supplements: Wirkstoffe, Plan-Generator, Check, Einnahme-Protokoll
+   Quellen (Stand 2024–2026): ISSN Position Stand Kreatin (2017), EFSA UL-Übersicht
+   (2024), BfR-Höchstmengenvorschläge für NEM (2021/2024), DGE-Referenzwerte,
+   BfR-Mitteilung Ashwagandha (39/2024), Meta-Analysen zu Nigella sativa.
+   Allgemeine Richtwerte, keine ärztliche Beratung.
+   ========================================================================== */
+const SUPP_TIMES={wake:'07:00',breakfast:'07:30',lunch:'12:30',train:'18:00',dinner:'19:30',bed:'23:00'};
+const ST=()=>Object.assign({},SUPP_TIMES,S.settings.suppTimes||{});
+const toMin=t=>{const m=String(t||'').match(/(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):0};
+const fromMin=m=>{m=((Math.round(m)%1440)+1440)%1440;return `${pad(Math.floor(m/60))}:${pad(m%60)}`};
+const nowMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
+const fmt2=n=>(Math.round((n||0)*100)/100).toLocaleString('de-DE',{maximumFractionDigits:2});
+const r05=x=>Math.round(x*2)/2;
+const WD_SHORT=['Mo','Di','Mi','Do','Fr','Sa','So'];
+const wdIdx=k=>(parseYmd(k).getDay()+6)%7;   // Mo=0 … So=6
+const gapTxt=m=>m>=60?`${fmt1(m/60)} h`:`${Math.round(m)} min`;
+
+const MEALS={egal:['Unabhängig vom Essen',''],nuechtern:['Nüchtern (ca. 30 min vor dem Essen)','nüchtern'],vor:['Kurz vor dem Essen','vor dem Essen'],zu:['Zum Essen','zum Essen'],nach:['Nach dem Essen','nach dem Essen'],fett:['Zu einer Mahlzeit mit Fett','mit fetthaltigem Essen']};
+const TRAINREL={egal:['Unabhängig vom Training',''],vor:['Vor dem Training','vor dem Training'],nach:['Nach dem Training','nach dem Training']};
+const SLOTS={
+  morgens:{t:'Morgens nüchtern',ref:'wake',off:0,meal:'nuechtern'},
+  fruehstueck:{t:'Zum Frühstück',ref:'breakfast',off:0,meal:'zu'},
+  mittag:{t:'Zum Mittagessen',ref:'lunch',off:0,meal:'zu'},
+  vorTraining:{t:'Vor dem Training',ref:'train',off:-45,meal:'egal',train:'vor'},
+  nachTraining:{t:'Nach dem Training',ref:'train',off:75,meal:'egal',train:'nach'},
+  abend:{t:'Zum Abendessen',ref:'dinner',off:0,meal:'zu'},
+  schlafen:{t:'Vor dem Schlafen',ref:'bed',off:-45,meal:'egal'},
+  frei:{t:'Eigene Uhrzeit',ref:null,off:0}};
+function doseMin(d){const s=SLOTS[d.slot]||SLOTS.frei;return s.ref?(toMin(ST()[s.ref])+s.off+1440)%1440:toMin(d.time||'08:00')}
+const FORMS={pulver:{t:'Pulver',one:'g',many:'g'},kapsel:{t:'Kapsel',one:'Kapsel',many:'Kapseln'},tablette:{t:'Tablette',one:'Tablette',many:'Tabletten'},softgel:{t:'Softgel',one:'Softgel',many:'Softgels'},tropfen:{t:'Tropfen',one:'Tropfen',many:'Tropfen'},fluessig:{t:'Öl/Flüssig',one:'ml',many:'ml'}};
+const qtyTxt=(p,q)=>{const f=FORMS[p.form]||FORMS.kapsel;return `${fmt2(q)} ${q===1?f.one:f.many}`};
+const unitWord=p=>(FORMS[p.form]||FORMS.kapsel).many;
+const MASS={g:1e6,mg:1e3,'µg':1};
+function convAmt(v,from,to,key){if(v==null||!isFinite(v))return 0;if(from===to)return v;
+  const ug=from==='IE'?(key==='vitD'?v/40:v):v*(MASS[from]||1);       // Vitamin D: 1 µg = 40 IE
+  return to==='IE'?(key==='vitD'?ug*40:ug):ug/(MASS[to]||1)}
+
+/* ---------- Wirkstoffe ---------- */
+// rec(P) liefert Richtwerte in der Einheit u: lo/hi = sinnvoller Bereich pro Tag, over = sichere Obergrenze.
+// avg: Bewertung über den Wochendurchschnitt (Speicher im Körper), sonst über den Tag mit der höchsten Menge.
+const ING={
+creatine:{n:'Kreatin',u:'g',ev:'A',
+  what:'Füllt die Kreatinspeicher im Muskel. Mehr Kraft und Wiederholungen pro Satz, dadurch mehr Muskelaufbau. Das am besten untersuchte Supplement für Kraftsport.',
+  timing:'Jeden Tag, auch an Ruhetagen. Die Uhrzeit ist zweitrangig, wichtig ist die Regelmäßigkeit. Zu einer Mahlzeit mit Kohlenhydraten und Protein wird es etwas besser gespeichert. Ohne Ladephase sind die Speicher nach etwa 3–4 Wochen voll.',
+  rec:P=>{const hi=Math.min(10,Math.max(5,r05(0.06*P.refW)));const t=Math.min(hi,Math.max(3,r05(0.06*P.refW)));
+    return{lo:3,hi,target:t,basis:`ISSN: 3–5 g pro Tag, schwerere Personen bis 5–10 g. Für ${fmtInt(P.refW)} kg: ${fmt1(t)} g.`,
+      msg:{high:`Mehr als ${fmt1(hi)} g bringt nach voller Sättigung keinen Zusatznutzen. Ausnahme Ladephase: ca. 0,3 g/kg (≈ ${fmtInt(0.3*P.refW)} g) für 5–7 Tage.`},
+      dose:{hi:10,msg:{high:'Mehr als 10 g auf einmal kann den Magen belasten. Auf mehrere Portionen verteilen.'}}}}},
+omega3:{n:'Omega-3 (EPA + DHA)',u:'mg',ev:'C',fat:true,fatSource:true,
+  what:'Regulieren Entzündungen, gut für Herz und Gefäße. Für den Muskelaufbau selbst sind die Effekte klein und uneinheitlich, sinnvoll vor allem bei wenig Fisch im Speiseplan.',
+  timing:'Zu einer Mahlzeit, dann wird mehr aufgenommen und es gibt weniger Aufstoßen. Passt gut zur selben Mahlzeit wie Vitamin D.',
+  rec:()=>({lo:250,hi:3000,over:5000,target:1000,basis:'EFSA: 250 mg EPA+DHA pro Tag als Grundbedarf, bis 5 g pro Tag unbedenklich. Sportstudien meist 1–3 g. Zählen nur EPA + DHA laut Etikett, nicht die Fischöl-Menge.'})},
+vitD:{n:'Vitamin D3',u:'µg',units:['µg','IE'],ev:'M',fat:true,avg:true,
+  what:'Wichtig für Knochen, Muskelfunktion und Immunsystem. Im Winter bildet die Haut in Deutschland kaum Vitamin D, viele haben dann zu niedrige Werte.',
+  timing:'Zur größten Mahlzeit mit etwas Fett (z. B. Frühstück mit Ei, Käse oder Nüssen). Fettlöslich: ohne Fett wird deutlich weniger aufgenommen. Wird im Körper gespeichert, daher zählt der Wochendurchschnitt.',
+  rec:()=>({lo:20,hi:50,over:100,target:25,basis:'DGE: 20 µg (800 IE) pro Tag, wenn die Haut kaum selbst bildet (ca. Oktober–März). EFSA-Obergrenze: 100 µg (4.000 IE) pro Tag.',
+    msg:{high:'Über 50 µg (2.000 IE) pro Tag nur, wenn ein Bluttest einen Mangel zeigt.'}})},
+vitK2:{n:'Vitamin K2',u:'µg',ev:'M',fat:true,avg:true,
+  what:'Hilft, Calcium in die Knochen statt in die Gefäße zu lenken. Wird oft mit Vitamin D kombiniert. Für den Muskelaufbau ohne direkten Effekt.',
+  timing:'Zusammen mit Vitamin D zu einer Mahlzeit mit Fett.',
+  rec:P=>({hi:200,basis:`DGE-Schätzwert Vitamin K gesamt: ${P.sex==='w'?'60–65':'70–80'} µg pro Tag. Kein festgelegter Höchstwert. Wer Blutverdünner wie Marcumar nimmt, darf Vitamin K nur nach Rücksprache ergänzen.`})},
+b12:{n:'Vitamin B12',u:'µg',ev:'M',avg:true,
+  what:'Wichtig für Blutbildung und Nerven. Für Veganer unverzichtbar, wer regelmäßig Fleisch, Fisch, Eier oder Milchprodukte isst, ist meist versorgt.',
+  timing:'Unabhängig vom Essen, am besten morgens. Aus hoch dosierten Tabletten nimmt der Körper nur ca. 1 % auf, deshalb reichen 1.000 µg an wenigen Tagen pro Woche.',
+  rec:()=>({lo:4,hi:1000,basis:'DGE: 4 µg pro Tag. Kein festgelegter Höchstwert, mehr als ca. 1.000 µg im Wochenschnitt bringt keinen Zusatznutzen.',msg:{low:'Unter dem Tagesbedarf von 4 µg. Für Veganer zu wenig.'}})},
+zinc:{n:'Zink',u:'mg',ev:'M',avg:true,
+  what:'Wichtig für Immunsystem, Wundheilung und Hormonhaushalt. Bei ausgewogener Ernährung mit Fleisch meist gedeckt, bei viel Schweiß und pflanzlicher Kost eher knapp.',
+  timing:'Am besten mit Abstand zum Essen. Wenn dir nüchtern übel wird, zu einer leichten Mahlzeit ohne Vollkorn, Haferflocken oder Hülsenfrüchte (deren Phytat bindet Zink). Mit etwas Abstand zu Magnesium.',
+  rec:P=>({hi:10,over:15,basis:`DGE: ${P.sex==='w'?'7–10':'11–16'} mg pro Tag aus allen Quellen (meist schon übers Essen). BfR: max. 6,5 mg pro Tag aus Nahrungsergänzung. EFSA-Obergrenze: 25 mg pro Tag inkl. Essen (ca. 8–12 mg). Bewertet wird der Wochenschnitt.`,
+    msg:{ok:'Im Wochenschnitt passend. Zusammen mit dem Essen bleibst du unter der Obergrenze von 25 mg.',high:'Im Wochenschnitt etwas viel. Mit Essen dauerhaft nahe an 25 mg, dauerhaft viel Zink kann einen Kupfermangel auslösen. Seltener nehmen.',over:'Im Wochenschnitt zu viel: mit Essen dauerhaft über der EFSA-Obergrenze von 25 mg. Risiko für Kupfermangel. Deutlich seltener nehmen.'}})},
+magnesium:{n:'Magnesium',u:'mg',ev:'M',
+  what:'Wichtig für Muskeln, Nerven und Energiestoffwechsel. Bei viel Schweiß steigt der Bedarf leicht. Wadenkrämpfe sind kein sicheres Zeichen für einen Mangel.',
+  timing:'Citrat tagsüber zu einer Mahlzeit, Bisglycinat abends vor dem Schlafen. Die Tagesmenge lieber auf 2 Portionen verteilen. Mit etwas Abstand zu Zink.',
+  rec:P=>({hi:250,basis:`Gemeint ist reines (elementares) Magnesium, nicht das Gewicht der Verbindung. DGE gesamt: ${P.sex==='w'?'300':'350'} mg pro Tag (Essen + Supplement). EFSA/BfR: max. 250 mg pro Tag aus Nahrungsergänzung.`,
+    msg:{high:'Mehr als 250 mg pro Tag aus Supplements (EFSA-Obergrenze, wegen Durchfallrisiko). Wenn du es gut verträgst, ist das nicht gefährlich, nötig ist es aber selten.'},
+    dose:{hi:200,msg:{high:'Mehr als 200 mg auf einmal lockert oft den Darm. Auf 2 Portionen verteilen.'}}})},
+ashwagandha:{n:'Ashwagandha (Wurzelextrakt)',u:'mg',ev:'C',
+  what:'Pflanzenextrakt gegen Stress. Kleine Studien mit Kraftsportlern fanden mehr Kraft und Muskelzuwachs (2 × 300 mg Extrakt über 8 Wochen). Die Studienlage ist dünn.',
+  timing:'Zu einer Mahlzeit. Viele nehmen es abends, weil es entspannen kann. Studien liefen 8–12 Wochen, danach ist eine Pause sinnvoll.',
+  rec:()=>({lo:300,hi:600,over:null,basis:'Studien: 300–600 mg standardisierter Wurzelextrakt (z. B. KSM-66) pro Tag. Das BfR rät zur Zurückhaltung: mögliche Wirkungen auf Leber, Schilddrüse und Hormone. Nicht bei Lebererkrankungen, Schilddrüsenmedikamenten, Schwangerschaft.'})},
+nigella:{n:'Schwarzkümmelöl',u:'mg',ev:'C',fatSource:true,
+  what:'Öl aus Nigella sativa. Studien zeigen leichte Senkungen von Blutzucker, Blutdruck und Blutfetten. Für den Muskelaufbau gibt es keine belastbaren Belege.',
+  timing:'Zu den Mahlzeiten, gegen Aufstoßen und Magendruck. Als Fett passt es gut zur Mahlzeit mit Vitamin D.',
+  rec:()=>({lo:1000,hi:3000,over:null,target:2000,basis:'Studien meist 1–3 g Öl pro Tag. Wer Blutzucker-, Blutdruck- oder Blutverdünner-Medikamente nimmt: vorher ärztlich abklären.',msg:{high:'Mehr als 3 g pro Tag ist kaum untersucht.'}})}
+};
+Object.keys(ING).forEach(k=>ING[k].key=k);
+const EVID={A:['Gut belegt','met'],B:['Teilweise belegt','pending'],C:['Schwach belegt','nodata'],M:['Nur bei Bedarf/Mangel','nodata']};
+const ingUnits=k=>ING[k]?(ING[k].units||['g','mg','µg']):['g','mg','µg','IE','ml'];
+
+/* ---------- Deine Supplements (Vorlagen) ---------- */
+const SUPP_PRESETS={
+  creatine:{n:'Kreatin-Monohydrat',form:'pulver',per:1,ings:[['creatine',1,'g']],hint:'Reines Pulver: 1 g Pulver = 1 g Kreatin.'},
+  omega3:{n:'Omega-3',form:'softgel',per:1,ings:[['omega3',500,'mg']],hint:'Nur EPA + DHA zählen. Steht auf dem Etikett, z. B. „1 Kapsel: 300 mg EPA, 200 mg DHA“ = 500 mg.'},
+  d3k2:{n:'Vitamin D3 + K2',form:'tropfen',per:1,ings:[['vitD',1000,'IE'],['vitK2',20,'µg']],hint:'Häufig: 1 Tropfen = 1.000 IE D3 + 20 µg K2. Bei Kapseln Darreichungsform ändern.'},
+  b12:{n:'Vitamin B12',form:'tablette',per:1,ings:[['b12',1000,'µg']]},
+  zinc:{n:'Zink',form:'tablette',per:1,ings:[['zinc',25,'mg']]},
+  mgCitrat:{n:'Magnesiumcitrat',form:'kapsel',per:1,ings:[['magnesium',150,'mg']],variant:'citrat',hint:'Reines Magnesium eintragen, nicht das Gewicht des Citrats (1 g Magnesiumcitrat ≈ 160 mg Magnesium).'},
+  mgBis:{n:'Magnesium-Bisglycinat',form:'kapsel',per:1,ings:[['magnesium',150,'mg']],variant:'bisglycinat',hint:'Reines Magnesium eintragen, nicht das Gewicht der Verbindung (1 g Bisglycinat ≈ 140 mg Magnesium).'},
+  ashwagandha:{n:'Ashwagandha',form:'kapsel',per:1,ings:[['ashwagandha',300,'mg']],hint:'Menge des Wurzelextrakts, z. B. KSM-66.'},
+  nigella:{n:'Schwarzkümmelöl',form:'kapsel',per:1,ings:[['nigella',500,'mg']],hint:'Bei Öl aus der Flasche: Darreichungsform „Öl/Flüssig“, 1 ml ≈ 920 mg.'}
+};
+const PRESET_ORDER=['creatine','omega3','d3k2','b12','zinc','mgCitrat','mgBis','ashwagandha','nigella'];
+const MG_VARIANT={citrat:{t:'Citrat',tip:'Magnesiumcitrat wird sehr gut aufgenommen, regt aber in höherer Menge den Darm an. Daher tagsüber zu einer Mahlzeit und nicht kurz vor dem Schlafen.'},
+  bisglycinat:{t:'Bisglycinat',tip:'Bisglycinat ist besonders magenfreundlich. Das gebundene Glycin wirkt leicht beruhigend, deshalb passt es abends vor dem Schlafen.'}};
+
+/* ---------- Profil für die Berechnung ---------- */
+function suppCtx(){const p=S.profile||{},lw=latestWeight(),a=ageYears(),h=p.height,miss=[];
+  if(!lw)miss.push('Gewicht');if(!p.sex)miss.push('Geschlecht');if(a==null)miss.push('Geburtsdatum');if(!h)miss.push('Größe');
+  const w=lw?lw.v:75,bmi=lw&&h?w/((h/100)**2):null;let refW=w,refNote='';
+  if(bmi&&bmi>=30){refW=Math.round(25*(h/100)**2);refNote=`Bei BMI ${fmt1(bmi)} rechne ich mit ${refW} kg (Gewicht bei BMI 25 für ${h} cm), weil Fettgewebe kaum Kreatin speichert.`}
+  return{w,refW,refNote,est:!lw,sex:p.sex||null,age:a,h,bmi,miss}}
+
+/* ---------- Mengen ---------- */
+const ingKey=g=>g.key;
+const ingName=g=>ING[g.key]?ING[g.key].n:(g.name||'Wirkstoff');
+const ingU=g=>ING[g.key]?ING[g.key].u:(g.unit||'mg');
+function perUnit(p,g){return convAmt(+g.amount||0,g.unit,ingU(g),g.key)/(+p.per||1)}
+function fmtA(v,u,key){const s=v>=100?fmtInt(v):v>=10?fmt1(v):fmt2(v);return `${s} ${u}`+(key==='vitD'?` (${fmtInt(v*40)} IE)`:'')}
+function doseAmtTxt(p,d){const gs=(p.ings||[]).filter(g=>+g.amount>0);if(!gs.length)return '';
+  if(gs.length>2)return `${gs.length} Wirkstoffe`;
+  return gs.map(g=>{const v=perUnit(p,g)*(d.qty||0);if(p.form==='pulver'&&ingU(g)==='g'&&Math.abs(v-(d.qty||0))<1e-6)return '';return fmtA(v,ingU(g),g.key)}).filter(Boolean).join(' + ')}
+function relTxt(d){const s=SLOTS[d.slot]||SLOTS.frei,parts=[];if(s.ref)parts.push(s.t.replace(/^Z/,'z').replace(/^V/,'v').replace(/^N/,'n').replace(/^M/,'m'));
+  if(d.meal&&d.meal!=='egal'&&d.meal!==s.meal)parts.push(MEALS[d.meal][1]);if(d.train&&d.train!=='egal'&&d.train!==s.train)parts.push(TRAINREL[d.train][1]);return parts.join(', ')}
+function daysTxt(p){const m=p.days||{mode:'daily'};let t=m.mode==='days'?((m.wd||[]).length===7?'täglich':(m.wd||[]).sort().map(i=>WD_SHORT[i]).join(', ')):m.mode==='training'?'an Trainingstagen':'täglich';
+  if(p.cycle)t+=` · ${p.cycle.on} Wo. nehmen, ${p.cycle.off} Wo. Pause`;return t}
+
+/* ---------- Fälligkeit ---------- */
+function planWeekdays(){return [...new Set(S.templates.map(t=>WEEKDAYS_DE.findIndex(w=>norm(t.name).startsWith(w))).filter(i=>i>=0))]}
+function isTrainingDay(k){if(S.sessions.some(s=>s.date===k))return true;return planWeekdays().includes(parseYmd(k).getDay())}
+function cyclePause(p,k){if(!p.cycle||!p.since)return false;const wk=Math.floor((parseYmd(k)-parseYmd(p.since))/864e5/7);return wk>=0&&wk%(p.cycle.on+p.cycle.off)>=p.cycle.on}
+function supDue(p,k){if(p.paused)return false;if(p.since&&k<p.since)return false;if(cyclePause(p,k))return false;const m=p.days||{mode:'daily'};
+  if(m.mode==='days')return (m.wd||[]).includes(wdIdx(k));if(m.mode==='training')return isTrainingDay(k);return true}
+function dayDoses(k){const log=S.suppLog[k]||[],out=[];
+  S.supps.forEach(p=>{if(!supDue(p,k))return;(p.doses||[]).forEach(d=>{const e=log.find(x=>x.pid===p.id&&x.did===d.id);if(!e&&p.createdMin!=null&&k===p.since&&doseMin(d)<p.createdMin)return;out.push({p,d,m:doseMin(d),e,state:e?(e.skip?'skip':'taken'):'open'})})});
+  return out.sort((a,b)=>a.m-b.m||a.p.name.localeCompare(b.p.name))}
+function suppDay(k){const dd=dayDoses(k),isT=k===todayKey(),nm=nowMin();const r={due:dd.length,taken:0,skip:0,open:0,late:0,next:null,list:dd};
+  dd.forEach(x=>{if(x.state==='taken')r.taken++;else if(x.state==='skip')r.skip++;else{r.open++;if(!isT||nm>x.m+30)r.late++;else if(!r.next)r.next=x}});
+  if(!r.next)r.next=dd.find(x=>x.state==='open')||null;return r}
+function suppStatus(k){const s=suppDay(k);if(!s.due)return 'none';if(!s.open)return s.taken?'met':'missed';return k===todayKey()?'pending':'missed'}
+
+/* ---------- Plan-Generator ---------- */
+// Verteilt Einnahmetage gleichmäßig über die Woche (Mo=0)
+function spreadDays(n,offset=0){n=Math.max(1,Math.min(7,n));if(n===7)return[0,1,2,3,4,5,6];
+  const out=[];for(let i=0;i<n;i++)out.push((Math.floor(i*7/n)+offset)%7);return [...new Set(out)].sort()}
+function mkDose(slot,qty,extra={}){const s=SLOTS[slot];return Object.assign({id:uid(),slot,time:fromMin(doseMin({slot})),qty,meal:s.meal||'egal',train:s.train||'egal'},extra)}
+// liefert {doses, days, cycle, why[]} für eine Vorlage, abhängig vom Packungsinhalt und den anderen gewählten Supplements
+function planFor(key,prod,sel,P){
+  const unit=g=>perUnit(prod,g),g0=prod.ings[0]||{},u0=unit(g0),why=[];const isCap=prod.form!=='pulver'&&prod.form!=='fluessig';
+  const roundQ=q=>isCap||prod.form==='tropfen'?Math.max(1,Math.round(q)):prod.form==='pulver'?Math.max(0.5,r05(q)):Math.max(1,Math.round(q));
+  let doses=[],days={mode:'daily',wd:[]},cycle=null;
+  if(key==='creatine'){const t=ING.creatine.rec(P).target,q=roundQ(u0?t/u0:t);
+    doses=[mkDose('fruehstueck',q)];why.push(`${fmt1(t)} g täglich passend zu ${fmtInt(P.refW)} kg Körpergewicht (ISSN: 3–5 g).`,'Feste Uhrzeit zum Frühstück, damit du es nicht vergisst. Auch an Ruhetagen nehmen.')}
+  else if(key==='omega3'){const q=roundQ(u0?1000/u0:2);
+    doses=q>=3?[mkDose('fruehstueck',Math.ceil(q/2)),mkDose('abend',Math.floor(q/2))]:[mkDose('fruehstueck',q)];
+    why.push(`Ziel ca. 1.000 mg EPA+DHA pro Tag = ${qtyTxt(prod,q)}.`,'Zur Mahlzeit, zusammen mit Vitamin D: das Fett verbessert dessen Aufnahme.'+(q>=3?' Auf 2 Mahlzeiten verteilt gegen Aufstoßen.':''))}
+  else if(key==='d3k2'){const d=prod.ings.find(g=>g.key==='vitD')||g0,ud=unit(d),target=25;
+    if(ud>50){const n=Math.max(1,Math.min(7,Math.round(target*7/ud)));days={mode:'days',wd:spreadDays(n)};doses=[mkDose('fruehstueck',1,{meal:'fett'})];
+      why.push(`Eine Einheit enthält ${fmtA(ud,'µg','vitD')}. Deshalb nur an ${n} Tag${n>1?'en':''} pro Woche, das ergibt im Schnitt ca. ${fmtA(ud*n/7,'µg','vitD')} pro Tag.`)}
+    else{const q=roundQ(ud?target/ud:1);doses=[mkDose('fruehstueck',q,{meal:'fett'})];why.push(`${qtyTxt(prod,q)} täglich = ${fmtA(ud*q,'µg','vitD')}. Das deckt die DGE-Empfehlung von 20 µg (800 IE).`)}
+    why.push('Fettlöslich: zum Frühstück mit etwas Fett'+(sel.includes('omega3')||sel.includes('nigella')?', zusammen mit '+[sel.includes('omega3')?'Omega-3':'',sel.includes('nigella')?'Schwarzkümmelöl':''].filter(Boolean).join(' und ')+'.':'.'),'Im Sommer (April–September) mit regelmäßig Sonne kannst du pausieren.')}
+  else if(key==='b12'){const absorbed=x=>Math.min(x,1.5)+0.01*Math.max(0,x-1.5),n=Math.max(1,Math.min(7,Math.ceil(28/Math.max(0.1,absorbed(u0)))));
+    days=n>=7?{mode:'daily',wd:[]}:{mode:'days',wd:spreadDays(n)};doses=[mkDose('fruehstueck',1,{meal:'egal'})];
+    why.push(n>=7?'Täglich eine Einheit.':`Aus ${fmtA(u0,'µg')} nimmt der Körper nur ca. ${fmt1(absorbed(u0))} µg auf. ${n}× pro Woche deckt den Bedarf von 4 µg pro Tag.`,'Morgens, unabhängig vom Essen. Als Veganer lieber täglich.')}
+  else if(key==='zinc'){const n=u0>7?Math.max(1,Math.min(7,Math.round(7*7/u0))):7;
+    days=n>=7?{mode:'daily',wd:[]}:{mode:'days',wd:spreadDays(n,1)};doses=[mkDose('fruehstueck',1,{meal:'zu'})];
+    why.push(n>=7?`${fmtA(u0,'mg')} täglich liegt im Rahmen.`:`${fmtA(u0,'mg')} pro Tablette ist viel: zusammen mit dem Zink aus dem Essen (ca. 8–12 mg) wäre das täglich über der EFSA-Obergrenze von 25 mg. Daher an ${n} Tagen pro Woche, im Schnitt ca. ${fmt1(u0*n/7)} mg pro Tag.`,
+      'Zum Frühstück, weil Zink nüchtern oft Übelkeit macht. Dazu kein Vollkorn und keine Haferflocken (Phytat bindet Zink).'+(sel.some(k=>k==='mgCitrat'||k==='mgBis')?' Mit Abstand zu Magnesium (mittags/abends).':''))}
+  else if(key==='mgCitrat'||key==='mgBis'){const limit=250,o=prod._other,both=!!o;
+    const qFor=u=>Math.max(1,Math.min(Math.round(150/(u||150))||1,Math.floor(limit/(u||1))||1));
+    const uo=o?perUnit(o,o.ings[0]||{}):0,qs=qFor(u0),qo=o?qFor(uo):0,fits=!both||u0*qs+uo*qo<=limit;
+    const alt=both&&!fits,myWd=key==='mgCitrat'?[0,2,4]:[1,3,5,6];
+    if(alt)days={mode:'days',wd:myWd};
+    if(key==='mgBis'){doses=[mkDose('schlafen',qs)];why.push(`${qtyTxt(prod,qs)} = ${fmtA(u0*qs,'mg')} Magnesium vor dem Schlafen.`,MG_VARIANT.bisglycinat.tip)}
+    else{const q=both?qs:Math.max(1,Math.min(Math.round(250/(u0||150))||1,Math.floor(limit/(u0||1))||1));
+      doses=q>=2&&u0*q>200?[mkDose('mittag',Math.ceil(q/2)),mkDose('abend',Math.floor(q/2))]:[mkDose('mittag',q)];
+      why.push(`${qtyTxt(prod,q)} = ${fmtA(u0*q,'mg')} Magnesium tagsüber.`,MG_VARIANT.citrat.tip)}
+    if(both&&fits)why.push('Citrat mittags, Bisglycinat abends: zusammen bleibst du unter 250 mg aus Supplements.');
+    if(alt)why.push(`Beide zusammen wären ${fmtInt(u0*qs+uo*qo)} mg am Tag, mehr als die empfohlenen 250 mg aus Supplements. Deshalb im Wechsel: Citrat Mo, Mi, Fr mittags, Bisglycinat Di, Do, Sa, So abends.`)}
+  else if(key==='ashwagandha'){const q=roundQ(u0?300/u0:1);doses=[mkDose('fruehstueck',q),mkDose('abend',q)];cycle={on:8,off:4};
+    why.push(`2 × ${fmtA(u0*q,'mg')} wie in den Kraftsport-Studien (2 × 300 mg über 8 Wochen).`,'Automatischer Zyklus: 8 Wochen nehmen, 4 Wochen Pause.','Das BfR rät zur Zurückhaltung (Leber, Schilddrüse). Bei Beschwerden absetzen.')}
+  else if(key==='nigella'){const q=roundQ(u0?1000/u0:2);doses=[mkDose('fruehstueck',q),mkDose('abend',q)];
+    why.push(`2 × ${fmtA(u0*q,'mg')} = ${fmtA(2*u0*q,'mg')} pro Tag (Studien: 1–3 g).`,'Zu den Mahlzeiten gegen Aufstoßen. Morgens liefert das Öl gleich das Fett für Vitamin D.')}
+  else{doses=[mkDose('fruehstueck',1)]}
+  return{doses,days,cycle,why}}
+function presetProduct(key){const t=SUPP_PRESETS[key];return{id:uid(),preset:key,name:t.n,variant:t.variant||null,form:t.form,per:t.per,
+  ings:t.ings.map(([k,a,u])=>({key:k,amount:a,unit:u})),doses:[],days:{mode:'daily',wd:[]},cycle:null,remind:true,stock:null,pack:null,notes:'',paused:false,since:todayKey(),why:[]}}
+function runPlan(list,ctx=[]){const P=suppCtx(),all=[...list,...ctx.filter(x=>!x.paused)],sel=[...new Set(all.map(p=>p.preset).filter(Boolean))];
+  list.forEach(p=>{if(!p.preset||!SUPP_PRESETS[p.preset])return;if(p.preset==='mgCitrat')p._other=all.find(x=>x.preset==='mgBis');if(p.preset==='mgBis')p._other=all.find(x=>x.preset==='mgCitrat');
+    const r=planFor(p.preset,p,sel,P);delete p._other;Object.assign(p,{doses:r.doses,days:r.days,cycle:r.cycle,why:r.why})});return list}
+
+/* ---------- Check: Mengen, Zeitpunkte, Wechselwirkungen ---------- */
+function rateVal(v,r,I,dose){if(!r)return{st:'info',msg:'Keine Referenzwerte hinterlegt.'};
+  const f=x=>fmtA(x,I.u,dose?null:I.key),rng=r.lo!=null&&r.hi!=null?`${f(r.lo)}–${f(r.hi)}`:r.hi!=null?`bis ${f(r.hi)}`:r.lo!=null?`ab ${f(r.lo)}`:'';
+  let st='ok';if(r.over!=null&&v>r.over+1e-9)st='over';else if(r.hi!=null&&v>r.hi+1e-9)st='high';else if(r.lo!=null&&v<r.lo-1e-9)st='low';
+  const def={ok:dose?'':`Im empfohlenen Bereich (${rng})`,low:`Unter dem üblichen Bereich (${rng})`,high:`Über dem empfohlenen Bereich (${rng})`,over:`Über der sicheren Obergrenze (${f(r.over)})`}[st];
+  return{st,msg:(r.msg&&r.msg[st])||def,rng}}
+const IXN=[
+  {a:'zinc',b:'magnesium',t:'hemmt',gap:120,txt:'Zink und Magnesium nutzen teils dieselben Aufnahmewege. Der Effekt ist eher klein, mit Abstand bist du auf der sicheren Seite.'},
+  {a:'vitD',b:'vitK2',t:'kombi',txt:'Ergänzen sich: K2 hilft, das durch Vitamin D aufgenommene Calcium in die Knochen zu lenken.'},
+  {a:'vitD',b:'magnesium',t:'foerdert',loose:true,txt:'Magnesium wird gebraucht, um Vitamin D im Körper zu aktivieren. Gleichzeitig nehmen muss nicht sein.'},
+  {a:'vitD',b:'omega3',t:'foerdert',txt:'Vitamin D ist fettlöslich. Das Öl der Omega-3-Kapseln verbessert die Aufnahme, wenn beides zur selben Mahlzeit kommt.'},
+  {a:'vitD',b:'nigella',t:'foerdert',txt:'Schwarzkümmelöl liefert Fett, das die Aufnahme von Vitamin D verbessert, wenn beides zur selben Mahlzeit kommt.'},
+  {a:'ashwagandha',b:'nigella',t:'hinweis',txt:'Beide können Blutzucker und Blutdruck leicht senken. Für Gesunde meist unkritisch. Wer Medikamente dafür nimmt, sollte das ärztlich abklären.'},
+  {a:'omega3',b:'nigella',t:'hinweis',txt:'Beide können in hohen Mengen die Blutgerinnung leicht beeinflussen. Nur relevant bei Blutverdünnern oder vor Operationen.'}
+];
+const SEV_ORDER={bad:0,warn:1,tip:2,info:3,good:4};
+function analyze(list){
+  const P=suppCtx(),prods=list.filter(p=>!p.paused),issues=[],events=[],totals={};
+  // pro Wochentag die Tagesmengen berechnen (Mo–So)
+  const applies=(p,wd)=>{const m=p.days||{mode:'daily'};if(m.mode==='days')return (m.wd||[]).includes(wd);if(m.mode==='training'){const pw=planWeekdays().map(i=>(i+6)%7);return pw.length?pw.includes(wd):true}return true};
+  prods.forEach(p=>(p.doses||[]).forEach(d=>{const am={};(p.ings||[]).forEach(g=>{const v=perUnit(p,g)*(+d.qty||0);if(v>0)am[g.key]=(am[g.key]||0)+v});
+    const wds=[0,1,2,3,4,5,6].filter(w=>applies(p,w));events.push({p,d,m:doseMin(d),am,wds});
+    Object.entries(am).forEach(([k,v])=>{const g=p.ings.find(x=>x.key===k),t=totals[k]=totals[k]||{key:k,name:ingName(g),u:ingU(g),day:[0,0,0,0,0,0,0],parts:{}};
+      wds.forEach(w=>t.day[w]+=v);t.parts[p.id]=(t.parts[p.id]||0)+v*wds.length/7})}));
+  Object.values(totals).forEach(t=>{t.max=Math.max(...t.day);t.avg=t.day.reduce((a,b)=>a+b,0)/7;t.days=t.day.filter(x=>x>0).length;
+    const I=ING[t.key];if(!I){t.st='info';t.msg='Keine Referenzwerte hinterlegt.';return}
+    const r=t.r=I.rec(P),v=t.v=I.avg?t.avg:t.max;Object.assign(t,rateVal(v,r,I,false));
+    const pids=Object.keys(t.parts);
+    if(t.st==='over'||t.st==='high'||t.st==='low')issues.push({sev:t.st==='over'?'bad':'warn',cat:'dose',key:t.key,pids,title:`${I.n}: ${fmtA(v,I.u,t.key)} ${I.avg&&t.days<7?'im Schnitt pro Tag':'pro Tag'}`,txt:t.msg});
+    if(r.dose)events.filter(e=>e.am[t.key]).forEach(e=>{const rd=rateVal(e.am[t.key],r.dose,I,true);if(rd.st==='high'||rd.st==='over')issues.push({sev:'warn',cat:'dose',key:t.key,pids:[e.p.id],title:`${e.p.name} um ${fromMin(e.m)}: ${fmtA(e.am[t.key],I.u)} auf einmal`,txt:rd.msg})})});
+  // Zeitpunkt und Bezug zum Essen
+  const bed=toMin(ST().bed);
+  events.forEach(e=>{const meal=e.d.meal||'egal',nm=`${e.p.name} (${fromMin(e.m)})`,ks=Object.keys(e.am),pid=[e.p.id];
+    const fatHere=events.some(o=>o!==e&&Math.abs(o.m-e.m)<=30&&Object.keys(o.am).some(k=>ING[k]&&ING[k].fatSource)&&o.wds.some(w=>e.wds.includes(w)));
+    if(ks.some(k=>ING[k]&&ING[k].fat&&!ING[k].fatSource)&&['egal','nuechtern','vor'].includes(meal)&&!fatHere)issues.push({sev:'tip',cat:'timing',pids:pid,title:`${nm}: mit Fett nehmen`,txt:'Fettlösliche Vitamine werden zu einer Mahlzeit mit etwas Fett deutlich besser aufgenommen. Stell den Bezug auf „Zu einer Mahlzeit mit Fett“.'});
+    if(ks.includes('magnesium')&&e.p.variant==='citrat'&&(e.d.slot==='schlafen'||(bed-e.m+1440)%1440<120))issues.push({sev:'tip',cat:'timing',pids:pid,title:`${nm}: Citrat lieber tagsüber`,txt:MG_VARIANT.citrat.tip});
+    if(ks.includes('magnesium')&&e.p.variant==='bisglycinat'&&e.m<toMin('14:00'))issues.push({sev:'tip',cat:'timing',pids:pid,title:`${nm}: Bisglycinat passt abends`,txt:MG_VARIANT.bisglycinat.tip});
+    if(ks.includes('zinc')&&meal==='nuechtern')issues.push({sev:'info',cat:'timing',pids:pid,title:`${nm}: nüchtern`,txt:'Nüchtern wird Zink am besten aufgenommen. Wenn dir davon übel wird, nimm es zu einer leichten Mahlzeit ohne Vollkorn.'});
+    if((ks.includes('nigella')||ks.includes('omega3'))&&['egal','nuechtern'].includes(meal))issues.push({sev:'tip',cat:'timing',pids:pid,title:`${nm}: zum Essen`,txt:'Öle nüchtern machen oft Aufstoßen oder Magendruck. Zu einer Mahlzeit verträgst du sie besser.'});
+    if(ks.includes('creatine')&&meal==='nuechtern')issues.push({sev:'info',cat:'timing',pids:pid,title:`${nm}: nüchtern`,txt:'Funktioniert auch nüchtern. Zu einer Mahlzeit mit Kohlenhydraten und Protein wird Kreatin etwas besser gespeichert.'})});
+  // Wirkstoff-Hinweise
+  if(totals.vitK2)issues.push({sev:'info',cat:'info',key:'vitK2',pids:Object.keys(totals.vitK2.parts),title:'Vitamin K2 und Blutverdünner',txt:'Wer gerinnungshemmende Medikamente wie Marcumar nimmt, darf Vitamin K nur nach ärztlicher Rücksprache ergänzen.'});
+  if(totals.ashwagandha)issues.push({sev:'warn',cat:'info',key:'ashwagandha',pids:Object.keys(totals.ashwagandha.parts),title:'Ashwagandha: BfR rät zur Zurückhaltung',txt:'Mögliche Wirkungen auf Leber, Schilddrüse und Hormone sind kaum untersucht. Nicht bei Leber- oder Schilddrüsenerkrankungen. Bei Bauchschmerzen, dunklem Urin oder Gelbfärbung sofort absetzen.'});
+  if(totals.vitD){const mo=new Date().getMonth();if(mo>=3&&mo<=8)issues.push({sev:'info',cat:'info',key:'vitD',pids:Object.keys(totals.vitD.parts),title:'Vitamin D im Sommer',txt:'Von April bis September bildet die Haut bei regelmäßigem Aufenthalt in der Sonne meist genug. Viele pausieren dann.'})}
+  // Wechselwirkungen
+  IXN.forEach(r=>{const A=events.filter(e=>e.am[r.a]),B=events.filter(e=>e.am[r.b]);if(!A.length||!B.length)return;
+    const na=ING[r.a].n,nb=ING[r.b].n,pids=[...new Set([...A,...B].map(e=>e.p.id))];let gap=Infinity,same=false,pair=null;
+    A.forEach(a=>B.forEach(b=>{if(!a.wds.some(w=>b.wds.includes(w)))return;if(a===b){same=true;return}const g=Math.min(Math.abs(a.m-b.m),1440-Math.abs(a.m-b.m));if(g<gap){gap=g;pair=[a,b]}}));
+    const shareDay=same||pair;const title=`${na} + ${nb}`;
+    if(r.t==='hemmt'){
+      if(!shareDay)issues.push({sev:'good',cat:'ixn',pids,title:`${title}: nie am selben Tag`,txt:r.txt});
+      else if(pair&&gap<r.gap)issues.push({sev:'warn',cat:'ixn',pids,title:`${title}: zu nah beieinander`,txt:`${r.txt} ${pair[0].p.name} (${fromMin(pair[0].m)}) und ${pair[1].p.name} (${fromMin(pair[1].m)}) liegen nur ${gapTxt(gap)} auseinander. Besser mind. ${gapTxt(r.gap)} Abstand.`});
+      else if(same&&!pair)issues.push({sev:'info',cat:'ixn',pids,title:`${title}: im selben Produkt`,txt:r.txt+' Bei Kombipräparaten lässt sich das nicht trennen.'});
+      else issues.push({sev:'good',cat:'ixn',pids,title:`${title}: Abstand passt`,txt:`${r.txt} Dein Plan hält mind. ${gapTxt(r.gap)} Abstand ein.`})}
+    else if(r.t==='foerdert'){const tog=same||(pair&&gap<=45);
+      issues.push(tog?{sev:'good',cat:'ixn',pids,title:`${title}: zusammen ✓`,txt:r.txt}:{sev:r.loose?'good':'tip',cat:'ixn',pids,title:`${title}: ${r.loose?'ergänzen sich':'am besten zusammen'}`,txt:r.txt})}
+    else if(r.t==='kombi')issues.push({sev:'good',cat:'ixn',pids,title:`${title}: ergänzen sich`,txt:r.txt});
+    else issues.push({sev:'info',cat:'ixn',pids,title,txt:r.txt})});
+  issues.sort((a,b)=>SEV_ORDER[a.sev]-SEV_ORDER[b.sev]);
+  return{P,totals,issues,events}}
+
+/* ---------- Protokoll ---------- */
+function supLogSet(k,pid,did,mode){const L=S.suppLog[k]=S.suppLog[k]||[],p=S.supps.find(x=>x.id===pid),d=p&&p.doses.find(x=>x.id===did);if(!p||!d)return;
+  const i=L.findIndex(x=>x.pid===pid&&x.did===did),old=i>=0?L[i]:null;
+  if(old){L.splice(i,1);if(!old.skip&&p.stock!=null)p.stock=Math.round((p.stock+old.qty)*100)/100}
+  if(mode==='take'&&!(old&&!old.skip)){const t=k===todayKey()?fromMin(nowMin()):fromMin(doseMin(d));L.push({pid,did,qty:+d.qty||0,t});if(p.stock!=null)p.stock=Math.max(0,Math.round((p.stock-(+d.qty||0))*100)/100)}
+  if(mode==='skip'&&!(old&&old.skip))L.push({pid,did,qty:0,skip:true,t:fromMin(nowMin())});
+  if(!L.length)delete S.suppLog[k];save()}
+function dailyQty(p){const n=(p.days&&p.days.mode==='days')?(p.days.wd||[]).length/7:1;return (p.doses||[]).reduce((a,d)=>a+(+d.qty||0),0)*n}
+function stockDays(p){if(p.stock==null)return null;const q=dailyQty(p);return q>0?Math.floor(p.stock/q):null}
+function istAmounts(p,days=7){const tk=todayKey(),out={};let n=0;
+  for(let i=0;i<days;i++){const k=ymd(addDays(new Date(),-i));if(k<(p.since||k))continue;n++;
+    (S.suppLog[k]||[]).filter(e=>e.pid===p.id&&!e.skip).forEach(e=>p.ings.forEach(g=>out[g.key]=(out[g.key]||0)+perUnit(p,g)*e.qty))}
+  Object.keys(out).forEach(k=>out[k]/=Math.max(1,n));return{amounts:out,n}}
+
+/* ---------- Bausteine ---------- */
+const CHECK_SVG='<svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px;stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const BELL_SVG='<svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+function doseRow(x,k){const tk=todayKey(),isT=k===tk,late=x.state==='open'&&(k<tk||(isT&&nowMin()>x.m+30));
+  const st=x.state==='taken'?`genommen ${x.e.t||''}`:x.state==='skip'?'ausgelassen':late?(k<tk?'nicht genommen':'überfällig'):'';
+  const sub=[qtyTxt(x.p,x.d.qty),doseAmtTxt(x.p,x.d),relTxt(x.d)].filter(Boolean).join(' · ');
+  return `<div class="sdose ${x.state}${late?' late':''}"><span class="tm num">${fromMin(x.m)}</span>
+    <span class="grow"><b>${esc(x.p.name)}</b><span class="sub">${esc(sub)}</span>${st||x.state==='open'?`<span class="sub">${st?`<span class="${late?'st-missed':x.state==='taken'?'st-met':''}">${st}</span>`:''}${x.state!=='taken'?`${st?' · ':''}<button class="link tiny" data-a="supSkip" data-k="${k}" data-pid="${x.p.id}" data-did="${x.d.id}">${x.state==='skip'?'Rückgängig':'Auslassen'}</button>`:''}</span>`:''}</span>
+    <button class="chk" data-a="supToggle" data-k="${k}" data-pid="${x.p.id}" data-did="${x.d.id}" aria-pressed="${x.state==='taken'}" aria-label="${esc(x.p.name)} ${x.state==='taken'?'nicht genommen':'als genommen markieren'}">${x.state==='taken'?CHECK_SVG:''}</button></div>`}
+function issueHtml(i){return `<div class="iss iss-${i.sev}"><i class="isd" aria-hidden="true"></i><span class="grow"><b>${esc(i.title)}</b><span class="small">${esc(i.txt)}</span></span></div>`}
+function rangeBar(v,r){if(!r)return '';const top=Math.max(v,r.over||0,r.hi||0,r.lo||0)*1.18||1,pc=x=>Math.max(0,Math.min(100,x/top*100));
+  let z='';const lo=r.lo||0,hi=r.hi!=null?r.hi:top;
+  if(r.lo)z+=`<i class="z zw" style="left:0;width:${pc(lo)}%"></i>`;
+  z+=`<i class="z zg" style="left:${pc(lo)}%;width:${pc(hi)-pc(lo)}%"></i>`;
+  if(r.hi!=null){const o=r.over!=null&&r.over>r.hi?r.over:top;z+=`<i class="z zw" style="left:${pc(hi)}%;width:${pc(o)-pc(hi)}%"></i>`;if(r.over!=null)z+=`<i class="z zb" style="left:${pc(Math.max(r.over,hi))}%;width:${100-pc(Math.max(r.over,hi))}%"></i>`}
+  return `<div class="rbar" aria-hidden="true">${z}<i class="mk" style="left:${pc(v)}%"></i></div>`}
+const ST_LABEL={low:'zu wenig',ok:'passt',high:'viel',over:'zu viel',info:'Info'};
+const stChip=s=>`<span class="chip st-${s}">${ST_LABEL[s]||''}</span>`;
+function totalRow(t,detail=true){const I=ING[t.key];const v=t.v!=null?t.v:t.max;
+  return `<div class="trow"><div class="rowflex"><span><b>${esc(t.name)}</b> <span class="num">${fmtA(v,t.u,t.key)}</span> <span class="muted tiny">${I&&I.avg&&t.days<7?'Ø pro Tag':t.days<7?`pro Einnahmetag (${t.days}× pro Woche)`:'pro Tag'}</span></span>${stChip(t.st)}</div>
+    ${I&&t.r?rangeBar(v,t.r):''}${detail?`<span class="muted tiny">${esc(t.msg||'')}</span>`:''}</div>`}
+function timeline(list){const ev=[];list.filter(p=>!p.paused).forEach(p=>(p.doses||[]).forEach(d=>ev.push({p,d,m:doseMin(d)})));ev.sort((a,b)=>a.m-b.m);
+  const groups=[];ev.forEach(e=>{const g=groups[groups.length-1];if(g&&e.m-g.m<=15)g.items.push(e);else groups.push({m:e.m,items:[e]})});
+  return groups.length?`<div class="tline">${groups.map(g=>`<div class="tl"><span class="tm num">${fromMin(g.m)}</span><span class="grow">${g.items.map(e=>`<span class="tli"><b>${esc(e.p.name)}</b> <span class="muted small">${esc([qtyTxt(e.p,e.d.qty),relTxt(e.d),(e.p.days&&e.p.days.mode!=='daily')?daysTxt(e.p):''].filter(Boolean).join(' · '))}</span></span>`).join('')}</span></div>`).join('')}</div>`:'<p class="muted small" style="margin:0">Noch keine Einnahmen geplant.</p>'}
+function weekGrid(list){const ps=list.filter(p=>!p.paused);if(!ps.length)return '';
+  const applies=(p,w)=>{const m=p.days||{mode:'daily'};if(m.mode==='days')return (m.wd||[]).includes(w);if(m.mode==='training'){const pw=planWeekdays().map(i=>(i+6)%7);return pw.length?pw.includes(w):null}return true};
+  return `<div style="overflow-x:auto"><table class="wkgrid"><thead><tr><th></th>${WD_SHORT.map(w=>`<th>${w}</th>`).join('')}</tr></thead><tbody>${ps.map(p=>`<tr><td>${esc(p.name)}</td>${[0,1,2,3,4,5,6].map(w=>{const a=applies(p,w);return `<td>${a===null?'<i class="wd wd-q">?</i>':a?`<i class="wd wd-on">${(p.doses||[]).length>1?(p.doses||[]).length+'×':''}</i>`:'<i class="wd"></i>'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`}
+function adhGrid(pid,days=30){let s='';for(let i=days-1;i>=0;i--){const k=ymd(addDays(new Date(),-i)),p=S.supps.find(x=>x.id===pid);
+  if(!p||!supDue(p,k)||k>todayKey()){s+=`<i class="none" title="${fmtDay(k)}"></i>`;continue}
+  const L=(S.suppLog[k]||[]).filter(e=>e.pid===pid),tk=L.filter(e=>!e.skip).length,n=p.doses.length;
+  s+=`<i class="${tk>=n?'met':tk?'part':k===todayKey()?'open':'miss'}" title="${fmtDay(k)}: ${tk}/${n}"></i>`}return `<div class="adh">${s}</div>`}
+
+/* ---------- Entwurf (Bearbeiten) ---------- */
+function toDraft(p){return{id:p.id,preset:p.preset||null,variant:p.variant||null,name:p.name,form:p.form,per:fmtRaw(p.per),
+  ings:p.ings.map(g=>({key:ING[g.key]?g.key:'custom',name:g.name||'',amount:fmtRaw(g.amount),unit:g.unit})),
+  doses:p.doses.map(d=>({...d,qty:fmtRaw(d.qty)})),days:{mode:(p.days||{}).mode||'daily',wd:[...((p.days||{}).wd||[])]},cycle:p.cycle?{...p.cycle}:null,
+  remind:p.remind!==false,stock:p.stock!=null?fmtRaw(p.stock):'',pack:p.pack!=null?fmtRaw(p.pack):'',notes:p.notes||'',paused:!!p.paused,since:p.since,why:p.why||[],createdMin:p.createdMin}}
+function fromDraft(d){return{id:d.id||uid(),preset:d.preset||null,variant:d.variant||null,name:(d.name||'').trim()||'Supplement',form:d.form,per:parseNum(d.per)||1,
+  ings:d.ings.filter(g=>parseNum(g.amount)>0&&(g.key!=='custom'||g.name.trim())).map(g=>g.key==='custom'?{key:'x:'+norm(g.name),name:g.name.trim(),amount:parseNum(g.amount),unit:g.unit}:{key:g.key,amount:parseNum(g.amount),unit:g.unit}),
+  doses:d.doses.map(x=>({id:x.id||uid(),slot:x.slot,time:x.slot==='frei'?(x.time||'08:00'):fromMin(doseMin(x)),qty:parseNum(x.qty)||0,meal:x.meal||'egal',train:x.train||'egal'})).filter(x=>x.qty>0),
+  days:{mode:d.days.mode,wd:d.days.mode==='days'?[...d.days.wd].sort():[]},cycle:d.cycle&&d.cycle.on>0?{on:+d.cycle.on,off:+d.cycle.off||0}:null,
+  remind:d.remind!==false,stock:d.stock===''?null:parseNum(d.stock),pack:d.pack===''?null:parseNum(d.pack),notes:d.notes||'',paused:!!d.paused,since:d.since||todayKey(),why:d.why||[],...(d.createdMin!=null?{createdMin:d.createdMin}:{})}}
+function ingOptions(sel){const ks=Object.keys(ING);return ks.map(k=>`<option value="${k}" ${sel===k?'selected':''}>${esc(ING[k].n)}</option>`).join('')+`<option value="custom" ${sel==='custom'?'selected':''}>Anderer Wirkstoff …</option>`}
+function productForm(d,prefix,idx){   // prefix/idx: welcher Entwurf (Einzel-Bearbeitung oder Plan-Assistent)
+  const a=`data-p="${prefix}" data-x="${idx}"`,uw=FORMS[d.form]||FORMS.kapsel;
+  return `<label class="field">Name<input type="text" value="${esc(d.name)}" data-in="dN" ${a}></label>
+    <div class="field"><span>Darreichungsform</span><div class="chips">${Object.entries(FORMS).map(([k,f])=>`<button class="${d.form===k?'on':''}" data-a="dForm" data-f="${k}" ${a}>${f.t}</button>`).join('')}</div></div>
+    <div class="field"><span>Wirkstoffgehalt laut Packung</span>
+      <div class="perline small">Angaben pro <input class="w60" type="text" inputmode="decimal" value="${esc(d.per)}" data-in="dPer" ${a} aria-label="Bezugsmenge"> ${uw.many}</div>
+      ${d.ings.map((g,i)=>`<div class="ingrow"><select data-in="dIng" data-i="${i}" data-f="key" ${a} aria-label="Wirkstoff">${ingOptions(g.key)}</select>
+        <input type="text" inputmode="decimal" value="${esc(g.amount)}" placeholder="Menge" data-in="dIng" data-i="${i}" data-f="amount" ${a} aria-label="Menge">
+        <select data-in="dIng" data-i="${i}" data-f="unit" ${a} aria-label="Einheit">${ingUnits(g.key==='custom'?null:g.key).map(u=>`<option ${g.unit===u?'selected':''}>${u}</option>`).join('')}</select>
+        <button class="xbtn" data-a="dIngRm" data-i="${i}" ${a} aria-label="Wirkstoff entfernen">×</button>
+        ${g.key==='custom'?`<input type="text" value="${esc(g.name)}" placeholder="Name des Wirkstoffs" data-in="dIng" data-i="${i}" data-f="name" ${a} style="grid-column:1/-1">`:''}</div>`).join('')}
+      <button class="btn sm" data-a="dIngAdd" ${a} style="align-self:flex-start">+ Wirkstoff</button>
+      ${d.preset&&SUPP_PRESETS[d.preset]&&SUPP_PRESETS[d.preset].hint?`<span class="muted tiny">${esc(SUPP_PRESETS[d.preset].hint)}</span>`:''}</div>`}
+function doseForm(d,prefix,idx){const a=`data-p="${prefix}" data-x="${idx}"`,uw=FORMS[d.form]||FORMS.kapsel;
+  return `${d.doses.map((x,i)=>`<div class="doseblk"><div class="rowflex"><b class="small">Einnahme ${i+1}</b>${d.doses.length>1?`<button class="xbtn" data-a="dDoseRm" data-i="${i}" ${a} aria-label="Einnahme entfernen">×</button>`:''}</div>
+      <div class="grid2"><label class="field">Wann<select data-in="dDose" data-i="${i}" data-f="slot" ${a}>${Object.entries(SLOTS).map(([k,s])=>`<option value="${k}" ${x.slot===k?'selected':''}>${s.t}</option>`).join('')}</select></label>
+        <label class="field">Uhrzeit<input type="time" value="${fromMin(doseMin(x))}" data-in="dDose" data-i="${i}" data-f="time" ${a}></label></div>
+      <div class="grid2"><label class="field">Menge (${uw.many})<input type="text" inputmode="decimal" value="${esc(x.qty)}" data-in="dDose" data-i="${i}" data-f="qty" ${a}></label>
+        <label class="field">Essen<select data-in="dDose" data-i="${i}" data-f="meal" ${a}>${Object.entries(MEALS).map(([k,m])=>`<option value="${k}" ${x.meal===k?'selected':''}>${m[0]}</option>`).join('')}</select></label></div>
+      <label class="field">Training<select data-in="dDose" data-i="${i}" data-f="train" ${a}>${Object.entries(TRAINREL).map(([k,m])=>`<option value="${k}" ${x.train===k?'selected':''}>${m[0]}</option>`).join('')}</select></label></div>`).join('')}
+    <button class="btn sm" data-a="dDoseAdd" ${a} style="align-self:flex-start">+ Einnahme</button>
+    <div class="field"><span>An welchen Tagen</span><div class="seg">${[['daily','Täglich'],['days','Wochentage'],['training','Trainingstage']].map(([k,t])=>`<button class="${d.days.mode===k?'on':''}" data-a="dDays" data-m="${k}" ${a}>${t}</button>`).join('')}</div>
+      ${d.days.mode==='days'?`<div class="chips" style="margin-top:6px">${WD_SHORT.map((w,i)=>`<button class="${d.days.wd.includes(i)?'on':''}" data-a="dWd" data-i="${i}" ${a}>${w}</button>`).join('')}</div>`:''}
+      ${d.days.mode==='training'?'<span class="muted tiny">Trainingstage = Tage mit gebuchtem Training oder laut Wochentag in deinem Plan.</span>':''}</div>
+    <label class="check small"><input type="checkbox" ${d.cycle?'checked':''} data-in="dCycle" ${a}> Im Zyklus nehmen${d.cycle?`: <input class="w60" type="text" inputmode="numeric" value="${d.cycle.on}" data-in="dCycleN" data-f="on" ${a} aria-label="Wochen nehmen"> Wochen nehmen, <input class="w60" type="text" inputmode="numeric" value="${d.cycle.off}" data-in="dCycleN" data-f="off" ${a} aria-label="Wochen Pause"> Wochen Pause`:''}</label>`}
+function draftRef(el){const c=cur();return el.dataset.p==='plan'?c.list[Number(el.dataset.x)]:c.draft}
+function refreshDraftCheck(){const c=cur(),box=$('#dcheck');if(!box)return;box.innerHTML=c.v==='suppPlan'?planCheckHtml(c):editCheckHtml(c)}
+function editCheckHtml(c){const p=fromDraft(c.draft),others=S.supps.filter(x=>x.id!==p.id),A=analyze([...others,p]);
+  const keys=p.ings.map(g=>g.key),mine=A.issues.filter(i=>i.pids&&i.pids.includes(p.id)&&i.sev!=='good'),good=A.issues.filter(i=>i.pids&&i.pids.includes(p.id)&&i.sev==='good');
+  return `<div class="panel">${keys.length?keys.map(k=>A.totals[k]?totalRow(A.totals[k]):'').join(''):'<span class="muted small">Trag oben den Wirkstoffgehalt ein.</span>'}
+    ${others.length&&keys.some(k=>A.totals[k]&&Object.keys(A.totals[k].parts).length>1)?'<span class="muted tiny">Mengen inklusive deiner anderen Supplements.</span>':''}</div>
+    ${mine.length||good.length?`<div class="isslist">${[...mine,...good].map(issueHtml).join('')}</div>`:''}`}
+function planCheckHtml(c){const A=analyze(c.list.map(fromDraft)),bad=A.issues.filter(i=>i.sev!=='good'),good=A.issues.filter(i=>i.sev==='good');
+  return `<h2>Tagesplan</h2><div class="panel">${timeline(c.list.map(fromDraft))}</div>
+    <h2>Woche</h2><div class="panel">${weekGrid(c.list.map(fromDraft))}</div>
+    <h2>Mengen-Check</h2><div class="panel">${Object.values(A.totals).map(t=>totalRow(t)).join('')||'<span class="muted small">Noch keine Mengen.</span>'}</div>
+    <h2>Hinweise</h2><div class="isslist">${[...bad,...good].map(issueHtml).join('')||'<div class="panel muted small">Keine Hinweise.</div>'}</div>`}
+
+/* ---------- Benachrichtigungen ---------- */
+const NOTIFY_DEF={enabled:false,supps:true,lead:0,follow:30,steps:true,stepsAt:'18:00',nutr:true,nutrAt:'20:00',workout:true,workoutAt:'09:00',week:true,sync:true,syncAt:'21:00',stock:true,body:true,quiet:true,quietFrom:'23:30',quietTo:'06:30'};
+const NS=()=>Object.assign({},NOTIFY_DEF,S.settings.notify||{});
+const notifSupported=()=>'Notification' in window;
+const isStandalone=()=>!!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
+function inQuiet(N,m){if(!N.quiet)return false;const a=toMin(N.quietFrom),b=toMin(N.quietTo);return a<b?(m>=a&&m<b):(m>=a||m<b)}
+function syncedToday(){return S.lastSync&&ymd(new Date(S.lastSync))===todayKey()}
+function nudges(now=new Date()){
+  const N=NS(),tk=todayKey(),mins=now.getHours()*60+now.getMinutes(),out=[],en=S.settings.dashboard;
+  const grp={};dayDoses(tk).filter(x=>x.state==='open'&&x.p.remind!==false).forEach(x=>(grp[x.m]=grp[x.m]||[]).push(x));
+  Object.keys(grp).map(Number).sort((a,b)=>a-b).forEach(m=>{const xs=grp[m],at=m-(+N.lead||0),late=mins>m+30,one=xs.length===1,sl=SLOTS[xs[0].d.slot];
+    if(mins<at)return;const when=sl&&sl.ref?sl.t:fromMin(m);
+    out.push({id:`s:${tk}:${m}`,kind:'supp',at,m,late,items:xs.map(x=>({pid:x.p.id,did:x.d.id})),go:'supps',
+      title:one?`${late?'Noch offen':'Zeit für'}: ${xs[0].p.name}`:`${late?'Noch offen':'Jetzt'}: ${xs.length} Supplements ${when.toLowerCase().startsWith('zum')||when.toLowerCase().startsWith('vor')||when.toLowerCase().startsWith('nach')||when.toLowerCase().startsWith('morgens')?when.charAt(0).toLowerCase()+when.slice(1):'um '+when}`,
+      body:one?[qtyTxt(xs[0].p,xs[0].d.qty),relTxt(xs[0].d)||fromMin(m)].filter(Boolean).join(' · '):xs.map(x=>`${x.p.name} (${qtyTxt(x.p,x.d.qty)})`).join(', ')});
+    if(N.follow>0&&mins>=m+(+N.follow))out.push({id:`s2:${tk}:${m}`,kind:'supp2',at:m+(+N.follow),go:'supps',hidden:true,title:`Noch nicht abgehakt (${fromMin(m)})`,body:xs.map(x=>x.p.name).join(', ')})});
+  const d=S.days[tk]||{};
+  if(en.includes('steps')&&mins>=toMin(N.stepsAt)){const g=S.settings.stepGoal,st=d.steps||0;
+    if(st<g)out.push({id:`g:steps:${tk}`,kind:'steps',at:toMin(N.stepsAt),go:'steps',title:`Noch ${fmtInt(g-st)} Schritte bis zum Ziel`,body:`${fmtInt(st)} von ${fmtInt(g)}${syncedToday()?'':' (Stand vom letzten Sync)'}. Ca. ${Math.max(5,Math.round((g-st)/110))} Minuten zügig gehen.`})}
+  if(en.includes('nutrition')&&mins>=toMin(N.nutrAt)&&hasNutr(d)){const tg=effNutrition(),miss=NUTR.filter(([k])=>tg[k]&&tg[k].min!=null&&(d[k]||0)<tg[k].min).map(([k,t,u])=>`${t} ${fmtInt(tg[k].min-(d[k]||0))} ${u}`);
+    if(miss.length)out.push({id:`g:nutr:${tk}`,kind:'nutr',at:toMin(N.nutrAt),go:'nutrition',title:'Ernährungsziel noch offen',body:'Es fehlen noch: '+miss.join(', ')+'.'})}
+  if(en.includes('workout')&&mins>=toMin(N.workoutAt)){const n=nextTraining();
+    if(n&&n.today&&!n.doneToday.length)out.push({id:`g:wo:${tk}`,kind:'workout',at:toMin(N.workoutAt),go:'workout',title:`Heute steht ${n.today.name} an`,body:n.today.exercises.slice(0,3).map(e=>e.name).join(' · ')+(n.today.exercises.length>3?' …':'')});
+    const ws=weekStart(new Date()),c=weekCount(ws),left=S.settings.weekly-c,daysLeft=7-wdIdx(tk);
+    if(left>0&&left>=daysLeft)out.push({id:`g:week:${tk}`,kind:'week',at:toMin(N.workoutAt),go:'workout',title:`Noch ${left} Einheit${left>1?'en':''} diese Woche`,body:`Nur noch ${daysLeft} Tag${daysLeft>1?'e':''} bis Sonntag. ${c} von ${S.settings.weekly} geschafft.`})}
+  if(mins>=toMin(N.syncAt)&&!syncedToday()&&!S.demo)out.push({id:`g:sync:${tk}`,kind:'sync',at:toMin(N.syncAt),go:'sync',title:'Heute noch nicht synchronisiert',body:'Hol deine Schritte und Nährwerte, damit deine Ziele stimmen.'});
+  S.supps.filter(p=>!p.paused).forEach(p=>{const dl=stockDays(p);if(dl!=null&&dl<=5&&mins>=toMin('10:00'))out.push({id:`st:${tk}:${p.id}`,kind:'stock',at:toMin('10:00'),pid:p.id,go:'supps',title:`${p.name}: Vorrat fast leer`,body:dl<=0?'Nichts mehr da laut Vorrat.':`Reicht noch ca. ${dl} Tag${dl===1?'':'e'}.`})});
+  if(en.includes('body')&&mins>=toMin(N.workoutAt)){const lk=lastBodyEntry();if(lk&&(parseYmd(tk)-parseYmd(lk))/864e5>=14&&wdIdx(tk)===6)out.push({id:`g:body:${tk}`,kind:'body',at:toMin(N.workoutAt),go:'body',title:'Zeit für neue Körpermaße',body:'Die letzte Messung ist über 2 Wochen her.'})}
+  return out}
+const KIND_FLAG={supp:'supps',supp2:'supps',steps:'steps',nutr:'nutr',workout:'workout',week:'week',sync:'sync',stock:'stock',body:'body'};
+async function showNotif(n){try{if(!notifSupported()||Notification.permission!=='granted')return false;
+  const opt={body:n.body,tag:n.id,icon:'icon-512.png',badge:'icon-180.png',data:{go:n.go||''}};
+  const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
+  if(reg&&reg.showNotification){await reg.showNotification(n.title,opt);return true}new Notification(n.title,opt);return true}catch(e){return false}}
+function updateBadge(list){try{const n=list.filter(x=>x.kind==='supp').reduce((a,x)=>a+x.items.length,0);if(navigator.setAppBadge){n?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch(e){}}
+let notifyBusy=false;
+async function runNotify(){if(notifyBusy)return;notifyBusy=true;try{
+  const N=NS(),now=new Date(),m=now.getHours()*60+now.getMinutes(),list=nudges(now);updateBadge(list);
+  const sent=S.notifSent=S.notifSent||{};let ch=false;const cut=Date.now()-3*864e5;Object.keys(sent).forEach(k=>{if(sent[k]<cut){delete sent[k];ch=true}});
+  for(const n of list){if(sent[n.id])continue;sent[n.id]=Date.now();ch=true;
+    if(!N.enabled||!N[KIND_FLAG[n.kind]]||inQuiet(N,m))continue;if(n.kind==='supp2'&&!(N.follow>0))continue;
+    if(m-n.at>90)continue;   // zu alt: nur in der App anzeigen
+    const ok=await showNotif(n);if(!ok&&document.visibilityState==='visible'&&!n.hidden)toast(n.title)}
+  if(ch)save()}finally{notifyBusy=false}}
+function buildIcs(){const now=new Date(),day=ymd(now).replace(/-/g,''),stamp=now.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),N=NS();
+  const E=s=>String(s).replace(/\\/g,'\\\\').replace(/[;,]/g,m=>'\\'+m).replace(/\n/g,'\\n'),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//FitDash//Erinnerungen//DE','CALSCALE:GREGORIAN','X-WR-CALNAME:FitDash'];
+  const BY=['MO','TU','WE','TH','FR','SA','SU'];
+  const ev=(id,title,desc,min,rr)=>{min=Math.min(min,1434);const t=m=>`${day}T${pad(Math.floor(m/60))}${pad(m%60)}00`;
+    L.push('BEGIN:VEVENT',`UID:${id}@fitdash`,`DTSTAMP:${stamp}`,`DTSTART:${t(min)}`,`DTEND:${t(min+5)}`,`RRULE:${rr}`,`SUMMARY:${E(title)}`,`DESCRIPTION:${E(desc)}`,'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${E(title)}`,'TRIGGER:PT0M','END:VALARM','END:VEVENT')};
+  let n=0;
+  S.supps.filter(p=>!p.paused&&p.remind!==false).forEach(p=>(p.doses||[]).forEach(d=>{const m=p.days||{mode:'daily'};let rr='FREQ=DAILY';
+    if(m.mode==='days')rr='FREQ=WEEKLY;BYDAY='+(m.wd||[]).map(i=>BY[i]).join(',');
+    else if(m.mode==='training'){const pw=planWeekdays().map(i=>(i+6)%7);if(pw.length)rr='FREQ=WEEKLY;BYDAY='+pw.sort().map(i=>BY[i]).join(',')}
+    ev(`sup-${p.id}-${d.id}`,`FitDash: ${p.name}`,[qtyTxt(p,d.qty),relTxt(d)].filter(Boolean).join(' · '),doseMin(d),rr);n++}));
+  if(N.steps&&S.settings.dashboard.includes('steps')){ev('goal-steps','FitDash: Schritte checken','Schau, wie viele Schritte noch fehlen.',toMin(N.stepsAt),'FREQ=DAILY');n++}
+  if(N.nutr&&S.settings.dashboard.includes('nutrition')){ev('goal-nutr','FitDash: Ernährungsziel checken','Protein und Ballaststoffe noch offen?',toMin(N.nutrAt),'FREQ=DAILY');n++}
+  if(N.sync){ev('goal-sync','FitDash: Synchronisieren','Kurzbefehl starten und Daten einfügen.',toMin(N.syncAt),'FREQ=DAILY');n++}
+  L.push('END:VCALENDAR');return{ics:L.join('\r\n'),n}}
+
+/* ---------- Beispieldaten ---------- */
+function seedSupps(d){const t=new Date(),since=ymd(addDays(t,-24));const id=()=>Math.random().toString(36).slice(2,10);
+  const mk=(name,preset,form,ings,doses,days,extra={})=>Object.assign({id:id(),preset,name,variant:null,form,per:1,ings,doses:doses.map(([slot,qty,meal])=>({id:id(),slot,time:'08:00',qty,meal:meal||'zu',train:'egal'})),days:days||{mode:'daily',wd:[]},cycle:null,remind:true,stock:null,pack:null,notes:'',paused:false,since,why:[]},extra);
+  d.supps=[mk('Kreatin-Monohydrat','creatine','pulver',[{key:'creatine',amount:1,unit:'g'}],[['fruehstueck',5]],null,{stock:118}),
+    mk('Vitamin D3 + K2','d3k2','tropfen',[{key:'vitD',amount:1000,unit:'IE'},{key:'vitK2',amount:20,unit:'µg'}],[['fruehstueck',1,'fett']]),
+    mk('Omega-3','omega3','softgel',[{key:'omega3',amount:500,unit:'mg'}],[['fruehstueck',2]],null,{stock:9}),
+    mk('Zink','zinc','tablette',[{key:'zinc',amount:25,unit:'mg'}],[['fruehstueck',1]],{mode:'days',wd:[1,4]}),
+    mk('Magnesium-Bisglycinat','mgBis','kapsel',[{key:'magnesium',amount:150,unit:'mg'}],[['schlafen',1,'egal']],null,{variant:'bisglycinat'})];
+  d.suppLog={};   // wird erst nach dem Laden aufgerufen (d === S)
+  for(let i=24;i>=0;i--){const k=ymd(addDays(t,-i));dayDoses(k).forEach((x,j)=>{if(i===0&&x.m>nowMin())return;if((i*7+j*3)%11===0)return;(d.suppLog[k]=d.suppLog[k]||[]).push({pid:x.p.id,did:x.d.id,qty:x.d.qty,t:fromMin(x.m+((i+j)%4)*4)})})}}
+
 /* ---------- Navigation ---------- */
 let tab='home';
 const stacks={home:[{v:'dashboard'}],cal:[{v:'calendar',month:null}],stats:[{v:'stats',seg:'weight',per:'week'}],sync:[{v:'sync'}],more:[{v:'more'}]};
@@ -763,6 +1234,10 @@ dashboard(){
   if(S.demo) html+=`<div class="banner"><div><b>Beispieldaten</b><br><span class="small">So sieht FitDash nach ein paar Wochen aus.</span></div><button class="btn sm primary" data-a="clearDemo">Löschen und starten</button></div>`;
   html+=`<div class="syncline"><span>${S.lastSync?'Zuletzt synchronisiert: '+new Date(S.lastSync).toLocaleString('de-DE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Noch nicht synchronisiert'}</span><button class="link" data-a="tab" data-t="sync">Jetzt synchronisieren</button></div>`;
   if(backupDue()) html+=`<div class="banner" style="background:var(--surface-2)"><div><b>Backup fällig</b><br><span class="small">${S.lastBackup?'Letztes Backup: '+new Date(S.lastBackup).toLocaleDateString('de-DE',{day:'numeric',month:'long'}):'Du hast noch kein Backup gemacht.'}</span></div><button class="btn sm primary" data-a="backupShare">Jetzt sichern</button></div>`;
+  const nw=nudges().filter(n=>!n.hidden);
+  if(nw.length){const sh=nw.slice(0,4);
+    html+=`<h2 style="margin-top:4px">Jetzt wichtig</h2><div class="list nowlist">${sh.map(n=>n.kind==='supp'?`<div><span class="ico ico-supps">${ICON.supps}</span><span class="grow"><b>${esc(n.title)}</b><br><span class="muted small">${esc(n.body)}</span></span><button class="btn sm ${n.late?'primary':''}" data-a="supTakeAt" data-m="${n.m}" aria-label="${esc(n.title)} abhaken">${n.items.length>1?'Alle ✓':'✓'}</button></div>`
+      :`<button class="rowbtn" data-a="push" data-v="${n.go}" ${n.pid?`data-id="${n.pid}"`:''}><span class="ico ${n.kind==='stock'?'ico-supps':'ico-'+({steps:'steps',nutr:'nutrition',workout:'workout',week:'workout',body:'body',sync:'steps'}[n.kind]||'steps')}">${BELL_SVG}</span><span class="grow"><b>${esc(n.title)}</b><br><span class="muted small">${esc(n.body)}</span></span><span class="muted">›</span></button>`).join('')}${nw.length>4?`<button class="rowbtn" data-a="push" data-v="supps"><span class="grow link">${nw.length-4} weitere</span><span class="muted">›</span></button>`:''}</div>`}
   html+='<div class="cards">'+S.settings.dashboard.map(k=>k==='workout'?workoutGroup(tk,d):card(k,tk,d)).join('')+'</div>';
   const rec=allRecords().events.slice(-12).reverse();
   if(rec.length) html+=`<h2>Bestleistungen</h2><div class="medals" role="list">${rec.map(r=>`<button class="medal" role="listitem" data-a="push" data-v="records" aria-label="Bestleistung ${esc(r.name)} am ${fmtDay(r.date)}"><span class="disc">${ICON.workout}</span><span class="nm">${esc(r.name)}</span><span class="dt">${fmt1(r.w)} kg × ${r.r} · ${parseYmd(r.date).toLocaleDateString('de-DE',{day:'numeric',month:'short'})}</span></button>`).join('')}</div>`;
@@ -917,6 +1392,7 @@ calendar(c){
       if(en.includes('steps')) dots.push(fut?'none':stepsStatus(k));
       if(en.includes('nutrition')) dots.push(fut?'none':nutrStatus(k));
       if(showW) dots.push(byDay[k]?'booked':'none');
+      if(en.includes('supps')&&S.supps.length) dots.push(fut?'none':({none:'none',met:'met',missed:'missed',pending:'pending'}[suppStatus(k)]));
       grid+=`<button class="day${day.getMonth()!==m.getMonth()?' out':''}${k===tk?' today':''}" data-a="day" data-k="${k}" aria-label="${fmtDayLong(k)}"><span class="n">${day.getDate()}</span><span class="dots">${dots.map(s=>`<i class="dot ${s}"></i>`).join('')}</span></button>`;
     }
     if(ws>new Date()) grid+='<div></div>';
@@ -924,7 +1400,7 @@ calendar(c){
   }
   const html=`<div class="cal-head"><button class="btn sm" data-a="month" data-d="-1" aria-label="Vormonat">‹</button><b>${m.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</b><button class="btn sm" data-a="month" data-d="1" aria-label="Nächster Monat">›</button></div>
     <div class="calgrid">${grid}</div>
-    <div class="panel"><span class="small"><b>Punkte unter jedem Tag, von links:</b> ${en.filter(k=>k==='steps'||k==='nutrition').map(k=>GOALS[k].t).concat(showW?['Training gebucht']:[]).join(' · ')}</span>
+    <div class="panel"><span class="small"><b>Punkte unter jedem Tag, von links:</b> ${en.filter(k=>k==='steps'||k==='nutrition').map(k=>GOALS[k].t).concat(showW?['Training gebucht']:[]).concat(en.includes('supps')&&S.supps.length?['Supplements']:[]).join(' · ')}</span>
     <div class="legend"><span><i class="dot met"></i>erreicht</span><span><i class="dot missed"></i>verfehlt</span><span><i class="dot pending"></i>läuft noch</span><span><i class="dot nodata"></i>keine Daten</span><span><i class="dot booked"></i>Training</span></div>
     <span class="muted tiny">Spalte „Wo“: Wochenbewertung in Prozent und gebuchte Trainings. Antippen öffnet den Wochenrückblick.</span></div>
     <h2>Wochen in diesem Monat</h2><div class="list">${weeks.length?[...weeks].reverse().map(weekRow).join(''):'<div class="muted">Noch keine Wochen.</div>'}</div>
@@ -937,7 +1413,9 @@ day(c){
       <div><span class="grow">Aktiv verbrannt</span><span class="num">${fmtInt(d.active)} kcal</span></div></div>
     <h2>Ernährung</h2><div class="list"><div><span class="grow">Status</span>${chip(nutrStatus(k))}</div>
       ${NUTR.map(([n,t,u])=>{const v=d[n]||0,s=nutrientStatus(tg[n],v);return `<div><span class="grow">${t}<br><span class="muted tiny">${targetText(tg[n],u)}</span></span><span class="num">${fmt1(v)} ${u}</span>${s!=='nodata'?`<i class="dot ${s}"></i>`:''}</div>`}).join('')}</div>`;
-  const html=`<h2>Krafttraining</h2><div class="list">
+  const sdd=dayDoses(k),sx=(S.suppLog[k]||[]).filter(e=>e.did==null&&!e.skip);
+  const suppHtml=S.supps.length?`<h2>Supplements</h2>${sdd.length||sx.length?`<div class="list">${sdd.map(x=>doseRow(x,k)).join('')}${sx.map(e=>{const p=S.supps.find(q=>q.id===e.pid);return p?`<div><span class="grow">${esc(p.name)} <span class="muted small">zusätzlich · ${qtyTxt(p,e.qty)} · ${e.t||''}</span></span></div>`:''}).join('')}</div>`:'<div class="panel muted small">An diesem Tag war nichts geplant.</div>'}`:'';
+  const html=suppHtml+`<h2>Krafttraining</h2><div class="list">
       ${ss.map(s=>`<button class="rowbtn" data-a="editSession" data-id="${s.id}"><span class="grow"><b>${esc(s.title)}</b><br><span class="muted small">${esc(s.exercises.map(e=>e.name).join(' · '))}</span></span><span class="muted">›</span></button>`).join('')||'<div class="muted">Kein Training gebucht</div>'}
       <div><span class="grow">Wochenpensum</span><span class="num">${weekCount(weekStart(parseYmd(k)))} / ${S.settings.weekly}</span></div></div>
     ${S.templates.length?`<details><summary>Training an diesem Tag buchen</summary><div class="list">${S.templates.map(t=>`<button class="rowbtn" data-a="startSession" data-id="${t.id}" data-k="${k}"><span class="grow">${esc(t.name)}</span><span class="muted">›</span></button>`).join('')}</div></details>`:''}
@@ -1159,7 +1637,9 @@ more(){
   const th=S.settings.theme||'system';
   const html=`<h2 style="margin-top:0">Darstellung</h2><div class="panel"><div class="seg" role="radiogroup" aria-label="Darstellung">${[['system','Automatisch'],['light','Hell'],['dark','Dunkel']].map(([k,t])=>`<button class="${th===k?'on':''}" role="radio" aria-checked="${th===k}" data-a="theme" data-t="${k}">${t}</button>`).join('')}</div>
     <span class="muted tiny">Automatisch folgt der Einstellung deines iPhones.</span></div>
-    <div class="list"><button class="rowbtn" data-a="push" data-v="customize"><span class="grow">Dashboard anpassen</span><span class="muted">›</span></button></div>
+    <div class="list"><button class="rowbtn" data-a="push" data-v="customize"><span class="grow">Dashboard anpassen</span><span class="muted">›</span></button>
+      <button class="rowbtn" data-a="push" data-v="supps"><span class="grow">Supplements</span><span class="muted">›</span></button>
+      <button class="rowbtn" data-a="push" data-v="notify"><span class="grow">Erinnerungen & Benachrichtigungen</span><span class="muted small">${NS().enabled?'An':'Aus'}</span><span class="muted">›</span></button></div>
     <h2>Kurzbefehl</h2><div class="panel"><label class="field" for="scname">Name deines Kurzbefehls<input id="scname" type="text" value="${esc(S.settings.shortcut)}" data-in="scname"></label></div>
     <h2>Energieverbrauch</h2><div class="panel"><label class="field" for="bmr">Grundumsatz in kcal pro Tag<input id="bmr" type="text" inputmode="numeric" placeholder="z. B. 1750" value="${S.settings.bmr??''}" data-in="bmr"></label>
       <span class="muted small">Nur nötig, wenn keine Ruheenergie aus Apple Health kommt. Damit wird das Kaloriendefizit berechnet.</span></div>
@@ -1255,6 +1735,13 @@ function card(k,tk,d){
       p=goals.length?goals.reduce((a,g)=>a+g.p,0)/goals.length:null;st=goals.length&&goals.every(g=>g.met)?'met':'pending';
       const show=S.settings.measures.filter(m=>m!=='Körperfett'&&mEntries(m).length>1).sort((a,b)=>(LOWER_BETTER.test(b)?1:0)-(LOWER_BETTER.test(a)?1:0)).slice(0,3);
       if(show.length)extra=`<span class="mcard">${show.map(m=>{const e=mEntries(m),d=e[e.length-1].v-e[0].v;return `<span class="mchip">${esc(m)} <b class="num">${fmt1(e[e.length-1].v)}</b><span class="num ${dCls(d,mDir(m))}">${dTxt(d)}</span></span>`}).join('')}</span>`}
+  }else if(k==='supps'){
+    if(!S.supps.length){val='Noch keine';det='Antippen und Plan erstellen';p=null;st='nodata'}
+    else{const s=suppDay(tk),iss=analyze(S.supps).issues.filter(i=>i.sev==='bad'||i.sev==='warn').length;
+      val=`${s.taken} / ${s.due}`;det=!s.due?'heute nichts geplant':!s.open?'heute alles erledigt':s.next?`Nächste: ${esc(s.next.p.name)} ${fromMin(s.next.m)}`:'Einnahmen heute';
+      p=s.due?(s.taken+s.skip)/s.due:null;st=s.due&&!s.open?'met':s.due?'pending':'nodata';
+      const bits=[];if(s.late)bits.push(`<span class="${st==='met'?'':'st-missed'}">${s.late} überfällig</span>`);if(iss)bits.push(`${iss} Hinweis${iss>1?'e':''} zur Einnahme`);
+      if(bits.length)extra=`<span class="small">${bits.join(' · ')}</span>`}
   }else{const c=weekCount(weekStart(new Date())),t=S.settings.weekly;val=`${c} / ${t}`;det='Einheiten diese Woche';p=c/t;st=c>=t?'met':'pending'}
   return `<button class="card ${st==='met'?'met':''} ${st==='missed'?'missed':''}" data-a="push" data-v="${k}">
     <span class="head"><span class="ico ico-${k}">${ICON[k]}</span><span class="grow">${GOALS[k].t}</span>${st==='met'?'<span class="small">Erreicht</span>':''}<span aria-hidden="true">›</span></span>
@@ -1537,6 +2024,197 @@ const INPUTS={
   manualW(el){const k=el.dataset.k,v=parseNum(el.value),b=S.body[k]=S.body[k]||{};if(v&&v>20)b.weight=Math.round(v*10)/10;else delete b.weight;if(!Object.keys(b).length)delete S.body[k];save()}
 };
 
+/* ---------- Supplements: Ansichten ---------- */
+function profileNote(P){
+  if(P.miss.length)return `<div class="banner"><div><b>Profil unvollständig</b><br><span class="small">Für genaue Mengen fehlen: ${P.miss.join(', ')}.${P.est?' Gerechnet wird vorerst mit 75 kg.':''}</span></div><button class="btn sm primary" data-a="push" data-v="profile">Profil</button></div>`;
+  return `<p class="muted tiny" style="margin:0">Ziel Muskelaufbau · berechnet für ${fmt1(P.w)} kg, ${P.age} Jahre, ${P.sex==='w'?'weiblich':'männlich'}, ${P.h} cm.${P.refNote?' '+esc(P.refNote):''}</p>`}
+function suppChip(sd){if(!sd.due)return chip('nodata');if(!sd.open)return chip('met');return sd.late?`<span class="chip st-missed">${sd.late} überfällig</span>`:chip('pending')}
+function presetRow(key,on,action){const t=SUPP_PRESETS[key],I=ING[t.ings[0][0]],ev=EVID[I.ev];
+  return `<button class="rowbtn pick${on?' on':''}" data-a="${action}" data-k="${key}" aria-pressed="${on}"><span class="pickbox" aria-hidden="true">${on?CHECK_SVG:''}</span>
+    <span class="grow"><b>${esc(t.n)}</b><br><span class="muted small">${esc(I.what.split('. ')[0])}.</span></span><span class="chip st-${ev[1]}" style="font-size:11px">${ev[0]}</span></button>`}
+Object.assign(VIEWS,{
+supps(c){
+  const tk=todayKey(),sd=suppDay(tk),A=analyze(S.supps),P=A.P;
+  if(!S.supps.length){
+    const html=`<div class="panel"><b style="font-size:17px">Noch keine Supplements</b><span class="small">Wähle aus, was du nimmst. FitDash schlägt dir einen Tages- und Wochenplan mit passenden Uhrzeiten vor, prüft die Mengen für dein Ziel Muskelaufbau und zeigt Wechselwirkungen. Vor dem Speichern kannst du alles ändern.</span>
+      <button class="btn primary" data-a="planStart">Plan erstellen</button></div>${profileNote(P)}`;
+    return{title:'Supplements',html}}
+  const top=`<div class="panel"><div class="rowflex"><span><b class="bigval num">${sd.taken} / ${sd.due}</b> <span class="muted small">Einnahmen heute</span></span>${suppChip(sd)}</div>${bar(sd.due?(sd.taken+sd.skip)/sd.due:0,!sd.open&&sd.due?'good':'k-supps')}
+      <span class="muted tiny">Kreis antippen = genommen. Nochmal antippen macht es rückgängig.</span></div>
+    ${sd.due?`<div class="list">${sd.list.map((x,i,a)=>{const open=a.filter(y=>y.m===x.m&&y.state==='open').length,first=a.findIndex(y=>y.m===x.m)===i;
+      return (first&&open>1?`<div class="grp"><span class="grow small"><b>${fromMin(x.m)}</b> <span class="muted">· ${open} offen</span></span><button class="btn sm" data-a="supTakeAt" data-m="${x.m}">Alle abhaken</button></div>`:'')+doseRow(x,tk)}).join('')}</div>`:'<div class="panel muted small">Heute ist nichts geplant.</div>'}`;
+  const warn=A.issues.filter(i=>i.sev!=='good'),good=A.issues.filter(i=>i.sev==='good'),all=[...warn,...good],show=c.all?all:all.slice(0,4);
+  const cnt=s=>A.issues.filter(i=>i.sev===s).length;
+  let html=`<h2>Check</h2><div class="panel"><div class="kpis"><div class="kpi"><b class="${cnt('bad')?'neg':''}">${cnt('bad')+cnt('warn')}</b><span>beachten</span></div><div class="kpi"><b>${cnt('tip')+cnt('info')}</b><span>Tipps</span></div><div class="kpi"><b class="pos">${cnt('good')}</b><span>passt</span></div></div></div>
+    <div class="isslist">${show.map(issueHtml).join('')}</div>${all.length>4?`<button class="btn sm ghost" data-a="supAll">${c.all?'Weniger anzeigen':`Alle ${all.length} Hinweise anzeigen`}</button>`:''}
+    <h2>Mengen vs. Empfehlung</h2><div class="panel">${Object.values(A.totals).map(t=>totalRow(t)).join('')}${profileNote(P)}</div>
+    <h2>Tagesplan</h2><div class="panel">${timeline(S.supps)}</div>
+    <h2>Woche</h2><div class="panel">${weekGrid(S.supps)}<span class="muted tiny">Zahl = Einnahmen an dem Tag.</span></div>
+    <h2>Meine Supplements</h2><div class="list">${S.supps.map(p=>{const dl=stockDays(p);return `<button class="rowbtn" data-a="push" data-v="supp" data-id="${p.id}"><span class="ico ico-supps">${ICON.supps}</span><span class="grow"><b>${esc(p.name)}</b>${p.paused?' <span class="tag">pausiert</span>':cyclePause(p,tk)?' <span class="tag">Zykluspause</span>':''}<br><span class="muted small">${esc(daysTxt(p))} · ${(p.doses||[]).map(d=>fromMin(doseMin(d))).join(', ')}${dl!=null?` · ${dl<=5?'<span class="st-missed">':''}Vorrat ${dl} Tage${dl<=5?'</span>':''}`:''}</span></span><span class="muted">›</span></button>`}).join('')}</div>
+    <div class="rowflex"><button class="btn" data-a="planStart">Plan neu erstellen</button><button class="btn" data-a="push" data-v="suppAdd">+ Einzeln hinzufügen</button></div>
+    <h2>Verlauf · 14 Tage</h2><div class="panel chart">${bars(Array.from({length:14},(_,i)=>{const k=ymd(addDays(new Date(),i-13)),s=suppDay(k);const v=s.due?Math.round(s.taken/s.due*100):0;return{label:i%2?'':parseYmd(k).getDate()+'.',v,cls:!s.due?'b-off':v>=100?'b-met':'b-no',title:`${fmtDay(k)}: ${s.taken}/${s.due}`}}),[{v:100,label:'100 %',cls:'goal'}],'Einnahmetreue der letzten 14 Tage in Prozent')}
+      <button class="btn sm" data-a="push" data-v="suppHistory">Ganzer Verlauf</button></div>
+    <h2>Deine Tageszeiten</h2><div class="panel"><span class="muted small">Daran richten sich Einnahmen wie „Zum Frühstück“ oder „Vor dem Schlafen“ aus.</span>
+      <div class="grid2">${[['wake','Aufstehen'],['breakfast','Frühstück'],['lunch','Mittagessen'],['train','Training'],['dinner','Abendessen'],['bed','Schlafen']].map(([k,t])=>`<label class="field">${t}<input type="time" value="${ST()[k]}" data-in="suppTime" data-k="${k}"></label>`).join('')}</div></div>
+    <div class="list"><button class="rowbtn" data-a="push" data-v="notify"><span class="ico ico-supps">${BELL_SVG}</span><span class="grow"><b>Erinnerungen & Benachrichtigungen</b><br><span class="muted small">${NS().enabled?'An':'Aus'}</span></span><span class="muted">›</span></button></div>
+    <details><summary>Quellen & Hinweis</summary><p class="small" style="margin:0">Richtwerte aus: ISSN Position Stand Kreatin (2017), EFSA-Obergrenzen (UL, Stand 2024), BfR-Höchstmengenvorschläge für Nahrungsergänzungsmittel (2021/2024), DGE-Referenzwerte, BfR-Mitteilung zu Ashwagandha (2024), Meta-Analysen zu Schwarzkümmel. Das ist keine ärztliche Beratung. Bei Erkrankungen, Medikamenten, Schwangerschaft oder auffälligen Blutwerten: mit Arzt oder Apotheke absprechen.</p></details>`;
+  return{title:'Supplements',sub:fmtDayLong(tk),top,html}},
+suppPlan(c){
+  if(c.step!=='edit'){
+    const html=`<div class="panel small">Wähle alles, was du nimmst. Im nächsten Schritt trägst du den Gehalt laut Packung ein, und FitDash schlägt Uhrzeiten, Mengen und Wochentage vor. Gespeichert wird erst am Ende.</div>
+      <div class="list">${PRESET_ORDER.map(k=>presetRow(k,c.sel.includes(k),'planPick')).join('')}</div>
+      ${S.supps.some(p=>p.preset&&!c.sel.includes(p.preset))?'<span class="muted tiny">Nicht ausgewählte, schon angelegte Supplements bleiben unverändert.</span>':''}
+      <button class="btn primary wide" data-a="planNext" ${c.sel.length?'':'disabled'}>Weiter: Plan vorschlagen (${c.sel.length})</button>`;
+    return{title:'Plan erstellen',sub:'Schritt 1 von 2: Auswahl',html}}
+  const items=c.list.map((d,i)=>{const p=fromDraft(d);return `<div class="panel pcard"><button class="rowflex dsum" data-a="dOpen" data-x="${i}" aria-expanded="${!!c.open[i]}"><span class="grow" style="text-align:left"><b>${esc(d.name)}</b><br><span class="muted small">${esc(daysTxt(p))} · ${p.doses.map(x=>`${fromMin(doseMin(x))} ${qtyTxt(p,x.qty)}`).join(', ')}</span></span><span class="muted">${c.open[i]?'▲':'▼'}</span></button>
+    ${d.why&&d.why.length?`<ul class="why">${d.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
+    ${c.open[i]?`<div class="dbody">${productForm(d,'plan',i)}<h3 class="sh">Einnahme</h3>${doseForm(d,'plan',i)}</div>`:`<button class="btn sm" data-a="dOpen" data-x="${i}" style="align-self:flex-start">Packung & Einnahme anpassen</button>`}</div>`}).join('');
+  const html=`<div class="panel small"><span>Das ist der Vorschlag. Prüf bei jedem Supplement den <b>Gehalt laut Packung</b> und tippe danach auf „Neu berechnen“, wenn du etwas geändert hast. Uhrzeiten und Mengen kannst du frei anpassen.</span></div>
+    ${items}<div class="rowflex"><button class="btn" data-a="planBack">‹ Auswahl</button><button class="btn" data-a="planRecalc">Neu berechnen</button></div>
+    <div id="dcheck">${planCheckHtml(c)}</div>
+    <button class="btn primary wide" data-a="planSave">Plan speichern</button>`;
+  return{title:'Plan erstellen',sub:'Schritt 2 von 2: Vorschlag prüfen',html}},
+suppAdd(){
+  const have=S.supps.map(p=>p.preset),free=PRESET_ORDER.filter(k=>!have.includes(k));
+  const html=`${free.length?`<div class="list">${free.map(k=>presetRow(k,false,'supAddPreset')).join('')}</div>`:'<div class="panel muted small">Alle Vorlagen sind schon angelegt.</div>'}
+    <div class="list"><button class="rowbtn" data-a="supAddCustom"><span class="grow"><b>Eigenes Supplement</b><br><span class="muted small">Name, Wirkstoff und Menge selbst eintragen</span></span><span class="muted">›</span></button></div>`;
+  return{title:'Hinzufügen',html}},
+suppEdit(c){const d=c.draft,isNew=!S.supps.some(p=>p.id===d.id);
+  const html=`<div class="panel">${productForm(d,'edit',0)}</div>
+    ${d.why&&d.why.length?`<div class="panel"><b class="small">Warum so vorgeschlagen</b><ul class="why">${d.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`:''}
+    <h2>Soll: Einnahmeplan</h2><div class="panel">${doseForm(d,'edit',0)}${d.preset?`<button class="btn sm" data-a="eReplan">Vorschlag neu berechnen</button>`:''}</div>
+    <h2>Erinnerung & Vorrat</h2><div class="panel"><label class="check"><input type="checkbox" ${d.remind?'checked':''} data-in="eF" data-f="remind"> Erinnerung zu jeder Einnahme</label>
+      <div class="grid2"><label class="field">Vorrat jetzt (${unitWord(d)})<input type="text" inputmode="decimal" value="${esc(d.stock)}" data-in="eF" data-f="stock" placeholder="leer = aus"></label>
+      <label class="field">Packungsinhalt (${unitWord(d)})<input type="text" inputmode="decimal" value="${esc(d.pack)}" data-in="eF" data-f="pack" placeholder="z. B. 120"></label></div>
+      <label class="field">Notizen<textarea data-in="eF" data-f="notes" placeholder="z. B. Marke, Bezugsquelle">${esc(d.notes)}</textarea></label></div>
+    <h2>Check</h2><div id="dcheck">${editCheckHtml(c)}</div>
+    <div class="rowflex"><button class="btn" data-a="back">Abbrechen</button><button class="btn primary" data-a="eSave">${isNew?'Hinzufügen':'Speichern'}</button></div>`;
+  return{title:isNew?'Neues Supplement':'Bearbeiten',html}},
+supp(c){const p=S.supps.find(x=>x.id===c.id);if(!p)return{title:'Supplement',html:'<div class="panel muted">Nicht gefunden.</div>'};
+  const tk=todayKey(),A=analyze(S.supps),dd=dayDoses(tk).filter(x=>x.p.id===p.id),ist=istAmounts(p,7),dl=stockDays(p);
+  const iss=A.issues.filter(i=>i.pids&&i.pids.includes(p.id));
+  const top=`<div class="panel"><div class="rowflex"><span class="small muted">${esc(FORMS[p.form].t)} · pro ${fmt2(p.per)} ${p.per===1?FORMS[p.form].one:FORMS[p.form].many}: ${p.ings.map(g=>`${fmtA(+g.amount,g.unit)} ${esc(ingName(g))}`).join(', ')}</span>${p.paused?'<span class="tag">pausiert</span>':''}</div>
+      <span class="small">${esc(daysTxt(p))}</span>${cyclePause(p,tk)?'<span class="small st-pending">Gerade Zykluspause.</span>':''}</div>
+    ${dd.length?`<h2>Heute</h2><div class="list">${dd.map(x=>doseRow(x,tk)).join('')}</div>`:''}`;
+  const html=`<h2>Soll vs. Empfehlung</h2><div class="panel">${p.ings.map(g=>{const t=A.totals[g.key];if(!t)return '';const mine=t.parts[p.id]||0,ia=ist.amounts[g.key]||0;
+      return `${totalRow(t)}<span class="tiny muted">${Object.keys(t.parts).length>1?`Davon aus diesem Produkt Ø ${fmtA(mine,t.u)} · `:''}Ist (Ø letzte ${ist.n} Tage): ${fmtA(ia,t.u,g.key)}</span>`}).join('')}</div>
+    ${p.why&&p.why.length?`<h2>Warum so geplant</h2><div class="panel"><ul class="why">${p.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`:''}
+    ${iss.length?`<h2>Hinweise</h2><div class="isslist">${iss.map(issueHtml).join('')}</div>`:''}
+    <h2>Verlauf · 30 Tage</h2><div class="panel">${adhGrid(p.id)}<div class="legend"><span><i class="dot met"></i>alles genommen</span><span><i class="dot pending"></i>teilweise</span><span><i class="dot missed"></i>vergessen</span></div></div>
+    <h2>Zusätzlich genommen</h2><div class="panel"><div class="minmax" style="grid-template-columns:1fr auto"><input id="extraQty" type="text" inputmode="decimal" placeholder="Menge in ${unitWord(p)}" aria-label="Menge"><button class="btn sm" data-a="supExtra" data-pid="${p.id}">Eintragen</button></div><span class="muted tiny">Für Einnahmen außerhalb des Plans. Zählt in Ist-Menge und Verlauf.</span></div>
+    <h2>Vorrat</h2><div class="panel">${p.stock!=null?`<div class="rowflex"><span><b class="num">${fmt2(p.stock)}</b> ${unitWord(p)}</span><span class="${dl!=null&&dl<=5?'st-missed':'muted'} small">${dl!=null?`reicht ca. ${dl} Tage`:''}</span></div>${p.pack?`<button class="btn sm" data-a="supRefill" data-pid="${p.id}">Neue Packung (+${fmt2(p.pack)})</button>`:''}`:'<span class="muted small">Kein Vorrat erfasst. Unter „Bearbeiten“ eintragen, dann warnt FitDash rechtzeitig.</span>'}</div>
+    ${p.ings.filter(g=>ING[g.key]).map(g=>{const I=ING[g.key],ev=EVID[I.ev];return `<details><summary>Wissen: ${esc(I.n)}</summary><div style="display:flex;flex-direction:column;gap:8px"><span class="chip st-${ev[1]}" style="align-self:flex-start">${ev[0]} für Muskelaufbau</span><span class="small"><b>Wofür:</b> ${esc(I.what)}</span><span class="small"><b>Einnahme:</b> ${esc(I.timing)}</span><span class="small muted">${esc(I.rec(suppCtx()).basis)}</span>${p.variant&&MG_VARIANT[p.variant]?`<span class="small"><b>${MG_VARIANT[p.variant].t}:</b> ${esc(MG_VARIANT[p.variant].tip)}</span>`:''}</div></details>`}).join('')}
+    ${p.notes?`<div class="panel small">${esc(p.notes)}</div>`:''}
+    <div class="rowflex"><button class="btn" data-a="supEdit" data-pid="${p.id}">Bearbeiten</button><button class="btn" data-a="supPause" data-pid="${p.id}">${p.paused?'Fortsetzen':'Pausieren'}</button></div>
+    ${c.confirmDel?`<div class="panel"><span>${esc(p.name)} und den Verlauf löschen?</span><div class="rowflex"><button class="btn" data-a="supDelNo">Abbrechen</button><button class="btn danger" data-a="supDelYes" data-pid="${p.id}">Löschen</button></div></div>`:`<button class="btn danger" data-a="supDel">Löschen</button>`}`;
+  return{title:p.name,top,html}},
+suppHistory(){
+  const days=Array.from({length:30},(_,i)=>ymd(addDays(new Date(),-i)));
+  const rate=n=>{let due=0,tk=0;days.slice(0,n).forEach(k=>{const s=suppDay(k);if(k===todayKey())return;due+=s.due;tk+=s.taken});return due?Math.round(tk/due*100):null};
+  let streak=0;for(const k of days.slice(1)){const s=suppDay(k);if(!s.due)continue;if(s.taken>=s.due)streak++;else break}
+  const html=`<div class="panel"><div class="kpis"><div class="kpi"><b>${rate(8)??'–'}${rate(8)!=null?' %':''}</b><span>letzte 7 Tage</span></div><div class="kpi"><b>${rate(30)??'–'}${rate(30)!=null?' %':''}</b><span>letzte 30 Tage</span></div><div class="kpi"><b>${streak}</b><span>Tage am Stück vollständig</span></div></div><span class="muted tiny">Anteil der geplanten Einnahmen, die du abgehakt hast (ohne heute).</span></div>
+    <h2>Je Supplement · 30 Tage</h2><div class="panel">${S.supps.map(p=>`<div style="display:flex;flex-direction:column;gap:4px"><span class="small"><b>${esc(p.name)}</b></span>${adhGrid(p.id)}</div>`).join('')}</div>
+    <h2>Protokoll</h2><div class="list">${days.map(k=>{const s=suppDay(k),L=(S.suppLog[k]||[]).filter(e=>!e.skip);if(!s.due&&!L.length)return '';
+      return `<button class="rowbtn" data-a="day" data-k="${k}"><span class="grow"><b>${fmtDay(k)}</b> <span class="muted small">${s.taken}/${s.due}</span><br><span class="muted tiny">${L.map(e=>{const p=S.supps.find(x=>x.id===e.pid);return p?`${esc(p.name)} ${e.t||''}${e.did==null?' (extra)':''}`:''}).filter(Boolean).join(' · ')||'nichts abgehakt'}</span></span><i class="dot ${suppStatus(k)==='none'?'nodata':suppStatus(k)}"></i></button>`}).join('')}</div>`;
+  return{title:'Supplement-Verlauf',html}},
+notify(){
+  const N=NS(),perm=notifSupported()?Notification.permission:'unsupported',iOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  const tg=(f,t,sub)=>`<label class="check"><input type="checkbox" ${N[f]?'checked':''} data-in="nf" data-f="${f}"><span class="grow">${t}${sub?`<br><span class="muted tiny">${sub}</span>`:''}</span></label>`;
+  const tm=(f,t)=>`<label class="field" style="flex-direction:row;align-items:center;gap:10px;justify-content:space-between"><span>${t}</span><input type="time" value="${N[f]}" data-in="nf" data-f="${f}" style="width:auto"></label>`;
+  const chips=(f,opts)=>`<div class="chips">${opts.map(([v,t])=>`<button class="${+N[f]===v?'on':''}" data-a="nfSet" data-f="${f}" data-v="${v}">${t}</button>`).join('')}</div>`;
+  const status=perm==='granted'?'<span class="chip st-met">Erlaubt</span>':perm==='denied'?'<span class="chip st-missed">Blockiert</span>':perm==='unsupported'?'<span class="chip st-nodata">Nicht verfügbar</span>':'<span class="chip st-pending">Noch nicht erlaubt</span>';
+  const html=`<div class="panel"><div class="rowflex"><b>Mitteilungen auf diesem Gerät</b>${status}</div>
+      ${perm==='unsupported'?`<span class="small">${iOS&&!isStandalone()?'Auf dem iPhone gehen Mitteilungen nur, wenn FitDash vom Home-Bildschirm geöffnet wird: in Safari auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b>, dann von dort starten (ab iOS 16.4).':'Dieser Browser kann keine Mitteilungen anzeigen. Erinnerungen erscheinen dann nur in der App und über den Kalender-Export unten.'}</span>`:''}
+      ${perm==='default'?'<button class="btn primary" data-a="nfPerm">Mitteilungen erlauben</button>':''}
+      ${perm==='denied'?'<span class="small">Du hast Mitteilungen abgelehnt. Erlauben kannst du sie in den iPhone-Einstellungen unter <b>Mitteilungen → FitDash</b>.</span>':''}
+      ${perm==='granted'?'<button class="btn sm" data-a="nfTest">Test-Mitteilung senden</button>':''}
+      ${tg('enabled','Erinnerungen von FitDash','Hauptschalter für alle Mitteilungen')}</div>
+    <h2>Supplements</h2><div class="panel">${tg('supps','Zu jeder geplanten Einnahme','Einzelne Supplements kannst du unter „Bearbeiten“ stumm schalten')}
+      <span class="small muted">Erinnern</span>${chips('lead',[[0,'pünktlich'],[10,'10 min vorher'],[15,'15 min vorher'],[30,'30 min vorher']])}
+      <span class="small muted">Nachfragen, wenn nicht abgehakt</span>${chips('follow',[[0,'nie'],[30,'nach 30 min'],[60,'nach 1 h'],[120,'nach 2 h']])}
+      ${tg('stock','Vorrat geht zur Neige','5 Tage vorher, wenn ein Vorrat eingetragen ist')}</div>
+    <h2>Ziele noch nicht erreicht</h2><div class="panel">
+      ${tg('steps','Schritte','Wenn dein Tagesziel zur gewählten Uhrzeit noch offen ist')}${N.steps?tm('stepsAt','Prüfen um'):''}
+      ${tg('nutr','Ernährung','Wenn Protein oder Ballaststoffe unter dem Minimum liegen')}${N.nutr?tm('nutrAt','Prüfen um'):''}
+      ${tg('workout','Training heute','An Tagen mit Einheit laut Plan')}${tg('week','Wochenziel Training','Wenn die Einheiten nur noch knapp zu schaffen sind')}${N.workout||N.week||N.body?tm('workoutAt','Uhrzeit'):''}
+      ${tg('sync','Noch nicht synchronisiert','Abends, wenn heute noch kein Sync war')}${N.sync?tm('syncAt','Erinnern um'):''}
+      ${tg('body','Körpermaße','Sonntags, wenn die letzte Messung über 2 Wochen her ist')}</div>
+    <h2>Ruhezeit</h2><div class="panel">${tg('quiet','Nachts keine Mitteilungen','')}${N.quiet?`<div class="grid2">${tm('quietFrom','Von')}${tm('quietTo','Bis')}</div>`:''}</div>
+    <h2>Zusätzlich: Kalender</h2><div class="panel"><span class="small">Eine Web-App kann Mitteilungen nur senden, solange sie geöffnet ist oder kurz im Hintergrund läuft. Damit Supplement-Erinnerungen auch bei geschlossener App sicher kommen, übernimm sie zusätzlich als wiederkehrende Termine mit Alarm in deinen Kalender.</span>
+      <button class="btn" data-a="icsExport">Erinnerungen als Kalenderdatei</button>
+      <span class="muted tiny">Datei öffnen und „Alle hinzufügen“ tippen. Nach Planänderungen die alten FitDash-Termine löschen und neu exportieren.</span></div>
+    <details><summary>So funktionieren die Erinnerungen</summary><ul class="steps-guide small" style="padding-left:18px;margin:0">
+      <li>Solange FitDash offen ist, prüft die App jede halbe Minute, ob etwas fällig ist.</li>
+      <li>Beim Öffnen siehst du auf dem Dashboard unter „Jetzt wichtig“ alles, was offen ist, mit Abhaken direkt dort.</li>
+      <li>Das App-Symbol zeigt die Zahl offener Einnahmen als Kennzeichen, wenn Mitteilungen erlaubt sind.</li>
+      <li>Ältere Erinnerungen (mehr als 1,5 Stunden her) kommen nicht nachträglich als Mitteilung, nur in der App.</li></ul></details>`;
+  return{title:'Erinnerungen',html}}
+});
+
+/* ---------- Supplements: Aktionen ---------- */
+function leaveEdit(){const st=stacks[tab];while(st.length>1&&['suppEdit','suppPlan','suppAdd'].includes(st[st.length-1].v))st.pop();if(!st.some(x=>x.v==='supps'))st.push({v:'supps'});render();window.scrollTo(0,0)}
+function validProd(p){if(!p.ings.length){toast(`${p.name}: Bitte den Wirkstoffgehalt eintragen`);return false}if(!p.doses.length){toast(`${p.name}: Bitte eine Menge eintragen`);return false}return true}
+Object.assign(A,{
+  back:()=>back(),
+  planStart(){push({v:'suppPlan',step:'pick',sel:[...new Set(S.supps.map(p=>p.preset).filter(Boolean))]})},
+  planPick(el){const c=cur(),k=el.dataset.k;c.sel=c.sel.includes(k)?c.sel.filter(x=>x!==k):[...c.sel,k];render()},
+  planNext(){const c=cur();if(!c.sel.length)return;
+    const list=PRESET_ORDER.filter(k=>c.sel.includes(k)).map(k=>{const ex=S.supps.find(p=>p.preset===k);return ex?JSON.parse(JSON.stringify(ex)):presetProduct(k)});
+    c.list=runPlan(list).map(toDraft);c.step='edit';c.open={};render();window.scrollTo(0,0)},
+  planBack(){cur().step='pick';render()},
+  planRecalc(){const c=cur();c.list=runPlan(c.list.map(fromDraft)).map(toDraft);render();toast('Plan neu berechnet')},
+  planSave(){const ps=cur().list.map(fromDraft);if(!ps.every(validProd))return;
+    ps.forEach(p=>{const i=S.supps.findIndex(x=>x.id===p.id);if(i>=0)S.supps[i]=Object.assign({},S.supps[i],p,{since:S.supps[i].since||p.since});else{p.createdMin=nowMin();S.supps.push(p)}});
+    save();leaveEdit();toast(`Plan gespeichert: ${ps.length} Supplement${ps.length>1?'s':''}`)},
+  dOpen(el){const c=cur(),x=el.dataset.x;c.open[x]=!c.open[x];render()},
+  dForm(el){draftRef(el).form=el.dataset.f;render()},
+  dIngAdd(el){draftRef(el).ings.push({key:'custom',name:'',amount:'',unit:'mg'});render()},
+  dIngRm(el){draftRef(el).ings.splice(Number(el.dataset.i),1);render()},
+  dDoseAdd(el){const d=draftRef(el),l=d.doses[d.doses.length-1];d.doses.push(mkDose('abend',l?l.qty:'1'));render()},
+  dDoseRm(el){draftRef(el).doses.splice(Number(el.dataset.i),1);render()},
+  dDays(el){const d=draftRef(el);d.days.mode=el.dataset.m;if(d.days.mode==='days'&&!d.days.wd.length)d.days.wd=[0,1,2,3,4,5,6];render()},
+  dWd(el){const d=draftRef(el),i=Number(el.dataset.i);d.days.wd=d.days.wd.includes(i)?d.days.wd.filter(x=>x!==i):[...d.days.wd,i];render()},
+  eReplan(){const c=cur(),p=fromDraft(c.draft);runPlan([p],S.supps.filter(x=>x.id!==p.id));const keep={stock:c.draft.stock,pack:c.draft.pack,notes:c.draft.notes,remind:c.draft.remind};c.draft=Object.assign(toDraft(p),keep);render();toast('Vorschlag übernommen')},
+  eSave(){const c=cur(),p=fromDraft(c.draft);if(!validProd(p))return;const i=S.supps.findIndex(x=>x.id===p.id);
+    if(i>=0)S.supps[i]=Object.assign({},S.supps[i],p);else{p.createdMin=nowMin();S.supps.push(p)}save();
+    const st=stacks[tab];while(st.length>1&&['suppEdit','suppAdd'].includes(st[st.length-1].v))st.pop();if(!st.some(x=>x.v==='supps'))st.push({v:'supps'});render();window.scrollTo(0,0);toast(i>=0?'Gespeichert':'Hinzugefügt')},
+  supAddPreset(el){const p=presetProduct(el.dataset.k);runPlan([p],S.supps);push({v:'suppEdit',draft:toDraft(p)})},
+  supAddCustom(){push({v:'suppEdit',draft:{id:uid(),preset:null,variant:null,name:'',form:'kapsel',per:'1',ings:[{key:'custom',name:'',amount:'',unit:'mg'}],doses:[mkDose('fruehstueck','1')],days:{mode:'daily',wd:[]},cycle:null,remind:true,stock:'',pack:'',notes:'',paused:false,since:todayKey(),why:[]}})},
+  supEdit(el){const p=S.supps.find(x=>x.id===el.dataset.pid);if(p)push({v:'suppEdit',draft:toDraft(p)})},
+  supToggle(el){supLogSet(el.dataset.k,el.dataset.pid,el.dataset.did,'take');runNotify();render()},
+  supTake(el){supLogSet(el.dataset.k||todayKey(),el.dataset.pid,el.dataset.did,'take');runNotify();render();toast('Abgehakt')},
+  supTakeAt(el){const k=todayKey(),m=Number(el.dataset.m),xs=dayDoses(k).filter(x=>x.m===m&&x.state==='open');xs.forEach(x=>supLogSet(k,x.p.id,x.d.id,'take'));runNotify();render();toast(xs.length>1?`${xs.length} abgehakt`:'Abgehakt')},
+  supSkip(el){supLogSet(el.dataset.k,el.dataset.pid,el.dataset.did,'skip');runNotify();render()},
+  supPause(el){const p=S.supps.find(x=>x.id===el.dataset.pid);p.paused=!p.paused;save();render();toast(p.paused?'Pausiert':'Fortgesetzt')},
+  supRefill(el){const p=S.supps.find(x=>x.id===el.dataset.pid);p.stock=Math.round(((p.stock||0)+(p.pack||0))*100)/100;save();render();toast('Vorrat aufgefüllt')},
+  supExtra(el){const p=S.supps.find(x=>x.id===el.dataset.pid),q=parseNum($('#extraQty').value);if(!q||q<=0){toast('Bitte eine Menge eintragen');return}
+    const k=todayKey();(S.suppLog[k]=S.suppLog[k]||[]).push({pid:p.id,did:null,qty:q,t:fromMin(nowMin())});if(p.stock!=null)p.stock=Math.max(0,Math.round((p.stock-q)*100)/100);save();render();toast('Eingetragen')},
+  supDel(){cur().confirmDel=true;render()},supDelNo(){cur().confirmDel=false;render()},
+  supDelYes(el){const id=el.dataset.pid;S.supps=S.supps.filter(p=>p.id!==id);Object.keys(S.suppLog).forEach(k=>{S.suppLog[k]=S.suppLog[k].filter(e=>e.pid!==id);if(!S.suppLog[k].length)delete S.suppLog[k]});save();back();toast('Gelöscht')},
+  supAll(){cur().all=!cur().all;render()},
+  async nfPerm(){try{const r=await Notification.requestPermission();if(r==='granted'){S.settings.notify=Object.assign(NS(),{enabled:true});save();toast('Mitteilungen erlaubt')}}catch(e){toast('Konnte nicht nach Erlaubnis fragen')}render()},
+  async nfTest(){const ok=await showNotif({id:'test-'+Date.now(),title:'FitDash',body:'So sehen deine Erinnerungen aus.',go:'supps'});toast(ok?'Test gesendet':'Mitteilungen sind nicht erlaubt')},
+  nfSet(el){S.settings.notify=Object.assign(NS(),{[el.dataset.f]:Number(el.dataset.v)});save();render()},
+  async icsExport(){const {ics,n}=buildIcs();if(!n){toast('Keine Erinnerungen zum Exportieren');return}
+    const name='fitdash-erinnerungen.ics';
+    try{const f=new File([ics],name,{type:'text/calendar'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'FitDash Erinnerungen'});return}}catch(e){if(e&&e.name==='AbortError')return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast(`${n} Termine exportiert`)}
+});
+Object.assign(INPUTS,{
+  dN(el){draftRef(el).name=el.value;refreshDraftCheck()},
+  dPer(el){draftRef(el).per=el.value;refreshDraftCheck()},
+  dIng(el){const d=draftRef(el),g=d.ings[Number(el.dataset.i)],f=el.dataset.f;g[f]=el.value;
+    if(f==='key'){g.unit=ING[g.key]?ING[g.key].u:'mg';render();return}refreshDraftCheck()},
+  dDose(el){const d=draftRef(el),x=d.doses[Number(el.dataset.i)],f=el.dataset.f;
+    if(f==='slot'){x.slot=el.value;const s=SLOTS[x.slot];if(s.ref){x.meal=s.meal||'egal';x.train=s.train||'egal'}else x.time=x.time||'08:00';render();return}
+    if(f==='time'){x.time=el.value;x.slot='frei';const sel=el.closest('.doseblk').querySelector('[data-f="slot"]');if(sel)sel.value='frei'}else x[f]=el.value;refreshDraftCheck()},
+  dCycle(el){draftRef(el).cycle=el.checked?{on:8,off:4}:null;render()},
+  dCycleN(el){const d=draftRef(el);if(d.cycle)d.cycle[el.dataset.f]=parseInt(el.value)||0;refreshDraftCheck()},
+  eF(el){const d=cur().draft;d[el.dataset.f]=el.type==='checkbox'?el.checked:el.value},
+  suppTime(el){if(!el.value)return;S.settings.suppTimes=Object.assign(ST(),{[el.dataset.k]:el.value});save()},
+  nf(el){const f=el.dataset.f;S.settings.notify=Object.assign(NS(),{[f]:el.type==='checkbox'?el.checked:el.value});save();if(el.type==='checkbox')render()}
+});
+
 /* ---------- Events ---------- */
 let pendingSync=false;
 document.addEventListener('pointerdown',()=>{if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()},{passive:true});
@@ -1572,7 +2250,16 @@ document.addEventListener('visibilitychange',()=>{
   }
 });
 applyTheme();
+if(S.demo&&!S.supps.length&&!S.suppSeeded){seedSupps(S);S.suppSeeded=true}
+// Deep-Link aus einer Mitteilung, z. B. ./#supps
+function openGo(go){if(!go||!VIEWS[go])return;tab='home';stacks.home=[stacks.home[0]];if(go!=='dashboard')stacks.home.push({v:go});render();window.scrollTo(0,0)}
 render();
+if(location.hash.length>1){openGo(location.hash.slice(1));history.replaceState(null,'',location.pathname+location.search)}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go)openGo(e.data.go)});
+runNotify();
+setInterval(()=>{if(document.visibilityState!=='visible')return;runNotify();
+  const a=document.activeElement,typing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName);if(!typing&&['dashboard','supps'].includes(cur().v)&&$('#modal').hidden)render()},30000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')runNotify()});
 checkRecap();
 loadPhotos().then(()=>{if(PHOTOS.length&&cur().v==='profile')render()});
 // Updates zuverlässig laden: neuer Service Worker übernimmt sofort, Seite lädt einmal neu
