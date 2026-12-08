@@ -480,7 +480,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.27";
+const APP_VERSION="2026-12-08.28";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -669,7 +669,7 @@ const setsSummary=sets=>sets.map(s=>`${fmt1(s.w)} kg × ${s.r}`).join(', ');
 const KCAL_PER_KG=7700;
 const WD=['Mo','Di','Mi','Do','Fr','Sa','So'];
 const kc=(f,v)=>{v=+v||0;return v>KCAL_MAX[f]*1.5?0:v};
-function burnedFor(d){if(!d)return 0;const rest=kc('resting',d.resting)>0?kc('resting',d.resting):(curBMR()||0);return kc('active',d.active)+rest}
+function burnedFor(d){if(!d)return 0;const b=curBMR(),r0=kc('resting',d.resting),rest=r0>0?(b?Math.min(r0,Math.round(b*1.15)):r0):(b||0);return kc('active',d.active)+rest}
 function restingMissing(keys){return !curBMR()&&keys.some(k=>hasNutr(S.days[k])&&!(S.days[k].resting>0))}
 function deficitRows(ws){
   return Array.from({length:7},(_,i)=>{const k=ymd(addDays(ws,i)),d=S.days[k];
@@ -778,7 +778,7 @@ function curBMR(){return S.settings.bmr||estBMR()||null}
 function bmrSrc(){return S.settings.bmr?'manuell':estBMR()?'berechnet':null}
 function measuredRest(){const v=[];for(let i=1;i<=14;i++){const d=S.days[ymd(addDays(new Date(),-i))];const r=d&&kc('resting',d.resting);if(r>0)v.push(r)}return v.length>=3?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null}
 function bmrLine(){const b=curBMR();if(!b)return '<span class="small st-pending">Grundumsatz unbekannt: Größe, Geburtsjahr und Geschlecht im Profil ergänzen, dann rechnet FitDash ihn automatisch.</span>';const w=latestWeight(),m=measuredRest();
-  return `<span class="muted tiny bmrl">Grundumsatz aktuell: <b>${fmtInt(b)} kcal</b> · ${S.settings.bmr?'manuell eingetragen':`automatisch aus ${fmt1(w.v)} kg, Größe, Alter`}${m?` · Apple Health Ø Ruhe: ${fmtInt(m)} kcal`:''}</span>`}
+  return `<span class="muted tiny bmrl">Grundumsatz aktuell: <b>${fmtInt(b)} kcal</b> · ${S.settings.bmr?'manuell eingetragen':`automatisch aus ${fmt1(w.v)} kg, Größe, Alter`}${m?` · Apple Health Ø Ruhe: ${fmtInt(m)} kcal`:''}</span>${m&&m>b*1.15?`<span class="small st-pending">Apple Health meldet deutlich mehr Ruheenergie als die Formel (+${Math.round((m/b-1)*100)} %). Zur Sicherheit rechnet FitDash mit höchstens ${fmtInt(b*1.15)} kcal Ruheverbrauch, sonst würden Kalorienziel und Defizit zu hoch ausfallen. Prüf im Kurzbefehl, ob Ruheenergie nur von einer Quelle kommt (Apple Watch).</span>`:''}`}
 function estBMR(){const p=S.profile||{},w=latestWeight(),a=ageYears();if(!w||!p.height||a==null||!p.sex)return null;return Math.round(10*w.v+6.25*p.height-5*a+(p.sex==='m'?5:-161))}
 // Körperfett: gemessen > US-Navy-Formel (Umfänge) > Schätzung aus BMI (Deurenberg)
 function bodyFat(){
@@ -858,7 +858,7 @@ function autoMacros(){if(S.demo||!G().plan)return;const w=latestWeight(),e=energ
   if(sig===macroSig||S.settings.macroSig===sig){macroSig=sig;return}macroSig=sig;try{const M=applyMacros();if(M&&!M.missing&&M.ok){S.settings.macroSig=sig;save()}}catch(e){}}
 function applyMacros(){const M=macroCalc();if(M.missing||!M.ok)return M;const n=S.settings.nutrition=S.settings.nutrition||{},o=S.settings.macroOver||{};
   n.kcal=M.type==='lose'?{min:null,max:M.kcal}:{min:M.kcal-100,max:M.kcal+100};
-  S.settings.proteinPerKg=o.prot?(o.protMode==='gkg'?o.prot:null):Math.round(M.ppk*10)/10;n.protein={min:M.prot,max:null};
+  S.settings.proteinPerKg=null;n.protein={min:M.prot,max:null};
   n.fat={min:M.fatFloor,max:Math.max(M.fat,M.fatFloor)+(o.fatMax?0:10)};if(o.fatMax)n.fat.max=Math.min(n.fat.max,o.fatMax);
   n.carbs=o.carbsMax?{min:null,max:o.carbsMax}:{min:null,max:null};n.fiber={min:M.fiber,max:null};
   if(S.days[todayKey()])upsertDay(todayKey(),{});return M}
@@ -2878,7 +2878,7 @@ function rateLimits(type,prio){   // % Körpergewicht pro Woche: rec = empfohlen
 const PROT_PER_KG={lose:{muscle:2.4,balanced:2.2,fat:2},keep:{muscle:2.2,balanced:2,fat:2},gain:{muscle:2,balanced:1.8,fat:1.8}};
 function energyBase(){const keys=Array.from({length:14},(_,i)=>ymd(addDays(new Date(),-1-i)));
   const rest=avgOf(keys,d=>kc('resting',d.resting)),act=avgOf(keys,d=>kc('active',d.active)),steps=avgOf(keys,d=>d.steps||0),bmr=curBMR();
-  const base=rest?rest.v:bmr;if(!base)return null;return{base,act:act?act.v:300,actEst:!act,tdee:base+(act?act.v:300),bmr:bmr||base,steps:steps?steps.v:null,restMeasured:!!rest}}
+  const cap=bmr?Math.round(bmr*1.15):null,restCapped=!!(rest&&cap&&rest.v>cap),base=rest?(restCapped?cap:rest.v):bmr;if(!base)return null;return{restCapped,restRaw:rest?Math.round(rest.v):null,base,act:act?act.v:300,actEst:!act,tdee:base+(act?act.v:300),bmr:bmr||base,steps:steps?steps.v:null,restMeasured:!!rest}}
 const r05k=x=>Math.round(x*20)/20;   // auf 0,05 kg
 function goalCalc(over={}){
   const g=Object.assign(G(),over),w=latestWeight(),P=S.profile,e=energyBase(),out={g,issues:[]};
