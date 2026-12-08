@@ -327,7 +327,7 @@ table.wkgrid{width:100%;border-collapse:collapse;font-size:13px}
 .pcard[data-st="ok"]{border-left-color:var(--good)}.pcard[data-st="low"],.pcard[data-st="high"]{border-left-color:var(--warn)}.pcard[data-st="over"],.pcard[data-st="vlow"]{border-left-color:var(--bad)}
 .pbars{display:flex;flex-direction:column;gap:10px;background:var(--surface-2);border-radius:12px;padding:10px 12px}
 .sgroups .grp{display:flex!important;align-items:center;gap:8px;background:var(--surface-2)!important;padding:7px 12px 7px 16px!important}
-.sgroups .grp.late b{color:var(--bad)} .sgroups .grp.done b{color:var(--good)}
+.sgroups .grp.late b{color:var(--bad)} .sgroups .sdose{grid-template-columns:minmax(0,1fr) 38px!important} .sgroups .sdose .tm{display:none} .sgroups .grp.done b{color:var(--good)}
 .ghd{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:4px 0;cursor:pointer}
 .rtrack .mk.beyond{background:var(--bad)}
 .cyc{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow);border-left:4px solid var(--good)}
@@ -358,6 +358,50 @@ nav.tabs button{font-size:10.5px;padding:4px 0}
 .field.hit input{background:color-mix(in srgb,var(--warn) 25%,var(--surface-2))}
 .pbars .trow{border-bottom-color:color-mix(in srgb,var(--line) 70%,transparent)}
 .grp{background:var(--surface-2)!important;padding:8px 16px!important}
+/* ---------- Oberflächen-Update ---------- */
+details.fold{padding:0;overflow:hidden;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow)}
+details.fold>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;-webkit-user-select:none;user-select:none}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+details.fold[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+details.fold[open]>summary{border-bottom:1px solid var(--line)}
+details.fold>summary .grow{display:flex;flex-direction:column;gap:1px;min-width:0}
+details.fold .fsub{font-size:13px;color:var(--muted);font-weight:400;overflow:hidden;text-overflow:ellipsis}
+details.fold>.fb{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px}
+details.fold.inner{box-shadow:none;background:var(--surface-2)}
+details.fold.danger>summary b{color:var(--bad)}
+details.fold>summary .ico{width:30px;height:30px}
+.list.flat{box-shadow:none;margin:0 -16px -16px;border-radius:0}
+.fb>.list.flat:first-child{margin-top:-14px}
+.btnrow{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}
+.checkcard{border-left:5px solid var(--good)}.checkcard.warn{border-left-color:var(--warn)}.checkcard.bad{border-left-color:var(--bad)}
+.hero{gap:12px}
+.list .rowbtn .ico{width:32px;height:32px;border-radius:10px}
+.list .rowbtn .ico svg{width:18px;height:18px}
+/* Tracken */
+.tsum{gap:14px}
+.tsrow{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center}
+.kring{position:relative;display:grid;place-items:center}
+.kring svg{width:120px;height:120px;transform:rotate(-90deg)}
+.kring circle{fill:none;stroke-width:11}.kring .trk{stroke:var(--c-food-soft)}.kring .prg{stroke:var(--c-food);stroke-linecap:round;transition:stroke-dashoffset .4s}.kring .prg.over{stroke:var(--bad)}
+.kring .c{position:absolute;text-align:center;display:flex;flex-direction:column}.kring .c b{font-family:var(--font-display);font-size:24px;line-height:1}
+.kstats{display:flex;flex-direction:column;gap:8px}.kstats>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.kstats>div:last-child{border-bottom:0;padding-bottom:0}.kstats b{font-family:var(--font-display);font-size:16px;white-space:nowrap}
+.meals{display:flex;flex-direction:column;gap:10px}
+.mealcard{background:var(--surface);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.mch{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 16px}
+.mch b{font-family:var(--font-display);font-size:17px;flex:1}
+.mdot{width:10px;height:10px;border-radius:50%;flex:none}
+.md-breakfast{background:#f2a142}.md-lunch{background:var(--c-food)}.md-dinner{background:var(--c-gym)}.md-snack{background:var(--c-supp)}.md-drinks{background:#2f8fd8}
+.addbtn{width:34px;height:34px;border-radius:50%;border:0;background:var(--c-food-soft);color:var(--c-food);font-size:22px;font-weight:600;line-height:1;cursor:pointer;display:grid;place-items:center;flex:none}
+.ments{border-top:1px solid var(--line)}
+.ment{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:10px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.ment:last-child{border-bottom:0}.ment .grow{display:flex;flex-direction:column;min-width:0}.ment .mn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wbox{display:flex;flex-direction:column;gap:8px;padding:0 16px 14px}
+.wbtns{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.wbtns button{border:0;border-radius:10px;background:color-mix(in srgb,#2f8fd8 13%,var(--surface));color:#2f8fd8;font:600 12.5px var(--font-body);padding:8px 0;cursor:pointer}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .wbtns button{color:#7cc0f5}}
+:root[data-theme="dark"] .wbtns button{color:#7cc0f5}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -383,7 +427,7 @@ nav.tabs button{font-size:10.5px;padding:4px 0}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.10";
+const APP_VERSION="2026-12-08.12";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -1444,6 +1488,11 @@ function weekStrip(k){const ws=weekStart(parseYmd(k)),tk=todayKey(),tg=effNutrit
 function mealSupps(k,slots){if(!S.supps||!S.supps.length||!slots.length)return '';const xs=dayDoses(k).filter(x=>slots.includes(x.d.slot));if(!xs.length)return '';
   return `<div class="msupp"><span class="tiny muted">Dazu laut Supplement-Plan:</span><div class="chips">${xs.map(x=>`<button class="${x.state==='taken'?'on':''}" data-a="supToggle" data-k="${k}" data-pid="${x.p.id}" data-did="${x.d.id}" aria-pressed="${x.state==='taken'}">${x.state==='taken'?'✓ ':''}${esc(x.p.name)} · ${esc(qtyTxt(x.p,x.d.qty))}${x.d.meal==='fett'?' · mit Fett':''}</button>`).join('')}</div></div>`}
 
+/* ---------- Ausklappbare Bereiche (Zustand bleibt beim Neuzeichnen erhalten) ---------- */
+const FOLDS={};
+function fold(id,title,sub,body,o={}){const open=id in FOLDS?FOLDS[id]:!!o.open;
+  return `<details class="fold${o.cls?' '+o.cls:''}" data-fold="${id}" ${open?'open':''}><summary>${o.icon?`<span class="ico ${o.iconCls||''}">${o.icon}</span>`:''}<span class="grow"><b>${title}</b>${sub?`<span class="fsub">${sub}</span>`:''}</span></summary><div class="fb">${body}</div></details>`}
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.fold)FOLDS[d.dataset.fold]=d.open},true);
 /* ---------- Navigation ---------- */
 let tab='home';
 const stacks={home:[{v:'dashboard'}],track:[{v:'track',k:null}],cal:[{v:'calendar',month:null}],stats:[{v:'stats',seg:'weight',per:'week'}],sync:[{v:'sync'}],more:[{v:'more'}]};
@@ -1519,12 +1568,12 @@ steps(){
     <h2>Wochendurchschnitte · 12 Wochen (KW)</h2><div class="panel chart">${bars(histItems,wt?[{v:wt,label:'Ziel Ø '+fmtInt(wt),cls:'goal'}]:[],'Wochendurchschnitt der Schritte')}
       <span class="muted tiny">Grün = Wochenziel erreicht. Die aktuelle Woche zeigt den bisherigen Durchschnitt.</span></div>
     <h2>Letzte 14 Tage</h2><div class="panel chart">${barChart(keys,g)}</div>`;
-  const html=`<h2>Ziele</h2><div class="panel"><label class="field" for="stepGoal">Tagesziel (Schritte pro Tag)
+  const html=`${fold('stGoal','Ziele einstellen',`Tagesziel ${fmtInt(g)}${wt?' · Wochen-Ø '+fmtInt(wt):''}`,`<label class="field" for="stepGoal">Tagesziel (Schritte pro Tag)
     <input id="stepGoal" type="text" inputmode="numeric" value="${g}" data-in="stepGoal"></label>
     <label class="field" for="stepWeekAvg">Wochendurchschnitt (Ø Schritte pro Tag, leer = aus)
     <input id="stepWeekAvg" type="text" inputmode="numeric" value="${wt||''}" data-in="stepWeekAvg"></label>
-    <span class="muted small">Tagesziel erreicht: Kachel wird grün. Der Wochendurchschnitt zählt zusätzlich in die Wochenbewertung und erscheint im Kalender.</span></div>
-    <h2>Verlauf</h2><div class="list">${[...keys].reverse().map(k=>`<div><span class="grow">${fmtDay(k)}</span><span class="num">${S.days[k]?fmtInt(S.days[k].steps):'–'}</span>${chip(stepsStatus(k))}</div>`).join('')}</div>`;
+    <span class="muted small">Tagesziel erreicht: Kachel wird grün. Der Wochendurchschnitt zählt zusätzlich in die Wochenbewertung und erscheint im Kalender.</span>`)}
+    ${fold('stHist','Verlauf','Letzte 14 Tage',`<div class="list flat">${[...keys].reverse().map(k=>`<div><span class="grow">${fmtDay(k)}</span><span class="num">${S.days[k]?fmtInt(S.days[k].steps):'–'}</span>${chip(stepsStatus(k))}</div>`).join('')}</div>`)}`;
   return{title:'Schritte',top,html};
 },
 nutrition(){
@@ -1538,16 +1587,17 @@ nutrition(){
       <div><span class="grow">Aktiv verbrannt</span><b class="num">${fmtInt(d.active)} kcal</b></div>
       <div><span class="grow">Ruheenergie${d.resting>0?'':S.settings.bmr?' <span class="muted tiny">(Grundumsatz)</span>':''}</span><b class="num">${fmtInt(d.resting>0?d.resting:S.settings.bmr)} kcal</b></div>
       <div><span class="grow"><b>${burnedFor(d)-(d.kcal||0)>=0?'Defizit':'Überschuss'}</b></span><b class="num ${defCls(hasNutr(d)?burnedFor(d)-(d.kcal||0):null)}">${hasNutr(d)?fmtInt(Math.abs(burnedFor(d)-(d.kcal||0)))+' kcal':'–'}</b></div></div>
-    <h2>Laufende Woche · ${weekLabel(weekStart(new Date()))}</h2><div class="panel">${deficitTable(deficitRows(weekStart(new Date())),true)}
+    ${fold('nuWeek','Laufende Woche',`${weekLabel(weekStart(new Date()))} · gegessen gegen verbrannt`,`${deficitTable(deficitRows(weekStart(new Date())),true)}
       ${restingMissing(Array.from({length:7},(_,i)=>ymd(addDays(weekStart(new Date()),i))))?'<span class="small st-pending">Ruheenergie fehlt. Trag unter „Mehr“ deinen Grundumsatz ein.</span>':''}
-      <button class="btn sm" data-a="week" data-k="${ymd(weekStart(new Date()))}">Wochenbewertung ansehen</button></div>`;
+      <button class="btn sm" data-a="week" data-k="${ymd(weekStart(new Date()))}">Wochenbewertung ansehen</button>`)}`;
   const keys=Array.from({length:14},(_,i)=>ymd(addDays(new Date(),-i)));
-  const html=`<h2>Zielwerte</h2><div class="panel">${NUTR.map(([k,t,u])=>`<div><div style="font-weight:600;margin-bottom:4px">${t} <span class="muted">(${u})</span></div>
+  const html=`${fold('nuGoal','Zielwerte einstellen',NUTR.filter(([k])=>isSet(tg[k])).map(([k,t])=>t).join(', ')||'Noch keine Ziele',`${NUTR.map(([k,t,u])=>`<div><div style="font-weight:600;margin-bottom:4px">${t} <span class="muted">(${u})</span></div>
       <div class="minmax"><input aria-label="${t} Minimum" id="min-${k}" type="text" inputmode="decimal" placeholder="Min" value="${fmtRaw(tg[k]?.min)}" data-in="target" data-k="${k}" data-m="min">
       <span class="muted">–</span><input aria-label="${t} Maximum" id="max-${k}" type="text" inputmode="decimal" placeholder="Max" value="${fmtRaw(tg[k]?.max)}" data-in="target" data-k="${k}" data-m="max"></div></div>`).join('')}
       ${ppkControl('ppk')}
-      <span class="muted small">Min und Max sind optional. Ein leeres Feld bedeutet kein Ziel.</span></div>
-    <h2>Verlauf</h2><div class="list">${keys.map(k=>`<div><span class="grow">${fmtDay(k)}</span><span class="num">${S.days[k]?fmtInt(S.days[k].kcal)+' kcal':'–'}</span>${chip(nutrStatus(k))}</div>`).join('')}</div>`;
+      <span class="muted small">Min und Max sind optional. Ein leeres Feld bedeutet kein Ziel.</span>`)}
+    ${fold('nuHist','Verlauf','Letzte 14 Tage',`<div class="list flat">${keys.map(k=>`<div><span class="grow">${fmtDay(k)}</span><span class="num">${S.days[k]?fmtInt(S.days[k].kcal)+' kcal':'–'}</span>${chip(nutrStatus(k))}</div>`).join('')}</div>`)}
+    <button class="btn wide" data-a="tab" data-t="track">Essen tracken ›</button>`;
   return{title:'Ernährung',top,html};
 },
 workout(){
@@ -1566,7 +1616,7 @@ workout(){
     ${S.templates.map(tp=>`<button class="rowbtn" data-a="push" data-v="template" data-id="${tp.id}"><span class="grow"><b>${esc(tp.name)}</b><br><span class="muted small">${esc(tp.exercises.map(e=>e.name).join(' · '))||'Keine Übungen'}</span></span><span class="muted">›</span></button>`).join('')}
     <button class="rowbtn" data-a="newTemplate"><span class="link">+ Neue Trainingseinheit anlegen</span></button>
     <button class="rowbtn" data-a="push" data-v="planImport"><span class="link">Trainingsplan als Text einfügen</span></button></div>
-    <h2>Gebuchte Trainings</h2><div class="list">${ss.length?ss.map(s=>`<button class="rowbtn" data-a="editSession" data-id="${s.id}"><span class="grow"><b>${esc(s.title)}</b><br><span class="muted small">${fmtDayLong(s.date)}</span></span><span class="muted">›</span></button>`).join(''):'<div class="muted">Noch nichts gebucht.</div>'}</div>`;
+    ${fold('woHist','Gebuchte Trainings',ss.length?`${ss.length} zuletzt · ${esc(ss[0].title)} am ${fmtDay(ss[0].date)}`:'Noch nichts gebucht',`<div class="list flat">${ss.length?ss.map(s=>`<button class="rowbtn" data-a="editSession" data-id="${s.id}"><span class="grow"><b>${esc(s.title)}</b><br><span class="muted small">${fmtDayLong(s.date)}</span></span><span class="muted">›</span></button>`).join(''):'<div class="muted">Noch nichts gebucht.</div>'}</div>`)}`;
   return{title:'Krafttraining',top,html};
 },
 template(c){
@@ -1702,16 +1752,17 @@ body(c){
         :`<button class="btn sm" data-a="bmGoalAdd">+ Ziel hinzufügen</button>${gl.length?'':'<span class="muted tiny">Ziele sind optional. Der Verlauf funktioniert auch ohne.</span>'}`}</div>`;
   const log=Object.keys(S.body).filter(k=>ms.some(m=>S.body[k][m]!=null)).sort().reverse();
   const html=`<h2>Neue Messung</h2><div class="panel"><label class="field" for="bWhen">Datum und Uhrzeit<input id="bWhen" type="datetime-local" max="${nowLocal()}" value="${nowLocal()}"></label>
-      ${ms.map((x,i)=>`<label class="field" for="bm-${i}"><span><b style="color:var(--fg)">${esc(x)}</b> (${mUnit(x)})</span><span class="tiny">${esc(howto(x))}</span><input id="bm-${i}" type="text" inputmode="decimal" placeholder="${mEntries(x).length?'zuletzt '+fmtRaw(mEntries(x).slice(-1)[0].v):mUnit(x)}"></label>`).join('')}
+      <div class="grid2">${ms.map((x,i)=>`<label class="field" for="bm-${i}"><span><b style="color:var(--fg)">${esc(x)}</b> (${mUnit(x)})</span><input id="bm-${i}" type="text" inputmode="decimal" placeholder="${mEntries(x).length?'zuletzt '+fmtRaw(mEntries(x).slice(-1)[0].v):mUnit(x)}"></label>`).join('')}</div>
+      <span class="muted tiny">Wo genau du misst: Maß oben in der Übersicht antippen, dann steht die Anleitung beim Verlauf.</span>
       <button class="btn primary" data-a="saveBody">Messung speichern</button><span class="muted tiny">Nur ausgefüllte Felder werden gespeichert.</span></div>
-    <details><summary>Grundregeln fürs Messen</summary><ul class="steps-guide small" style="padding-left:18px;margin:0">
+    <details class="fold"><summary><span class="grow"><b>Grundregeln fürs Messen</b></span></summary><div class="fb"><ul class="steps-guide small" style="padding-left:18px;margin:0">
       <li>Morgens messen, nach dem Toilettengang und vor dem Essen und Training.</li><li>Ohne Kleidung oder in dünner Unterwäsche, vor einem Spiegel.</li>
       <li>Band waagerecht anlegen, es liegt an, schneidet aber nicht ein.</li><li>Bei Armen und Beinen immer dieselbe Seite messen, am besten rechts.</li>
-      <li>Jedes Maß zweimal messen und den Mittelwert eintragen.</li><li>Alle 1–2 Wochen messen reicht. Tägliche Werte schwanken zu stark.</li></ul></details>
-    <h2>Protokoll</h2><div class="list">${log.length?log.slice(0,40).map(k=>{const b=S.body[k],mt=b.mt||{},times=[...new Set(ms.filter(m=>b[m]!=null).map(m=>mt[m]).filter(Boolean))];
-      return `<div><span class="grow"><b>${fmtDayLong(k)}</b>${times.length?` <span class="muted small">· ${times.join(', ')} Uhr</span>`:''}<br><span class="muted tiny">${ms.filter(m=>b[m]!=null).map(m=>`${esc(m)} ${fmt1(b[m])}`).join(' · ')}</span></span><button class="xbtn" data-a="delBody" data-k="${k}" data-f="measures" aria-label="Messung löschen">×</button></div>`}).join(''):'<div class="muted">Noch keine Messungen.</div>'}</div>
-    <h2>Maße verwalten</h2><div class="list">${ms.map(m=>`<div><span class="grow">${esc(m)} <span class="muted">(${mUnit(m)})</span></span><button class="xbtn" data-a="rmMeasure" data-m="${esc(m)}" aria-label="${esc(m)} entfernen">×</button></div>`).join('')}
-      <div><input id="newMeasure" type="text" placeholder="Neues Maß, z. B. Unterarm" aria-label="Neues Maß"><button class="btn sm" data-a="addMeasure">Hinzufügen</button></div></div>`;
+      <li>Jedes Maß zweimal messen und den Mittelwert eintragen.</li><li>Alle 1–2 Wochen messen reicht. Tägliche Werte schwanken zu stark.</li></ul></div></details>
+    ${fold('bdLog','Protokoll',`${log.length} Messung${log.length===1?'':'en'}`,`<div class="list flat">${log.length?log.slice(0,40).map(k=>{const b=S.body[k],mt=b.mt||{},times=[...new Set(ms.filter(m=>b[m]!=null).map(m=>mt[m]).filter(Boolean))];
+      return `<div><span class="grow"><b>${fmtDayLong(k)}</b>${times.length?` <span class="muted small">· ${times.join(', ')} Uhr</span>`:''}<br><span class="muted tiny">${ms.filter(m=>b[m]!=null).map(m=>`${esc(m)} ${fmt1(b[m])}`).join(' · ')}</span></span><button class="xbtn" data-a="delBody" data-k="${k}" data-f="measures" aria-label="Messung löschen">×</button></div>`}).join(''):'<div class="muted">Noch keine Messungen.</div>'}</div>`)}
+    ${fold('bdMs','Maße verwalten',`${ms.length} Maße`,`<div class="list flat">${ms.map(m=>`<div><span class="grow">${esc(m)} <span class="muted">(${mUnit(m)})</span></span><button class="xbtn" data-a="rmMeasure" data-m="${esc(m)}" aria-label="${esc(m)} entfernen">×</button></div>`).join('')}
+      <div><input id="newMeasure" type="text" placeholder="Neues Maß, z. B. Unterarm" aria-label="Neues Maß"><button class="btn sm" data-a="addMeasure">Hinzufügen</button></div></div>`)}`;
   return{title:'Körpermaße',top,html};
 },
 weekHistory(){
@@ -1867,36 +1918,32 @@ sync(c){
       <textarea id="pastebox" placeholder="FITDASH&#10;datum: ${todayKey()}&#10;schritte: 8234&#10;…"></textarea></label>
       <button class="btn sm" data-a="importBox">Text übernehmen</button></div>
     <button class="btn wide" data-a="manualToday">Heute manuell eintragen</button>
-    <details><summary>Kurzbefehl einrichten (einmalig, ca. 10 Minuten)</summary>${GUIDE()}</details>
-    <details><summary>FatSecret mit Apple Health verbinden</summary><ol class="steps-guide">
+    <details class="fold"><summary><span class="grow"><b>Kurzbefehl einrichten</b><span class="fsub">einmalig, ca. 10 Minuten</span></span></summary><div class="fb">${GUIDE()}</div></details>
+    <details class="fold"><summary><span class="grow"><b>FatSecret mit Apple Health verbinden</b></span></summary><div class="fb"><ol class="steps-guide">
       <li>FatSecret öffnen und zu <b>Ich</b> bzw. <b>Profil</b> gehen, dann <b>Einstellungen</b> öffnen.</li>
       <li><b>Apple Health</b> bzw. <b>Health-App</b> wählen und das Schreiben von Ernährungsdaten erlauben.</li>
-      <li>Prüfen: In der Health-App unter <b>Ernährung → Protein</b> sollte FatSecret als Quelle stehen.</li></ol></details>`;
+      <li>Prüfen: In der Health-App unter <b>Ernährung → Protein</b> sollte FatSecret als Quelle stehen.</li></ol></div></details>`;
   return{title:'Synchronisieren',top,html};
 },
 more(){
-  const th=S.settings.theme||'system';
-  const html=`<h2 style="margin-top:0">Darstellung</h2><div class="panel"><div class="seg" role="radiogroup" aria-label="Darstellung">${[['system','Automatisch'],['light','Hell'],['dark','Dunkel']].map(([k,t])=>`<button class="${th===k?'on':''}" role="radio" aria-checked="${th===k}" data-a="theme" data-t="${k}">${t}</button>`).join('')}</div>
-    <span class="muted tiny">Automatisch folgt der Einstellung deines iPhones.</span></div>
-    <div class="list"><button class="rowbtn" data-a="push" data-v="customize"><span class="grow">Dashboard anpassen</span><span class="muted">›</span></button>
-      <button class="rowbtn" data-a="push" data-v="supps"><span class="grow">Supplements</span><span class="muted">›</span></button>
-      <button class="rowbtn" data-a="push" data-v="foods"><span class="grow">Meine Lebensmittel</span><span class="muted small">${Object.keys(S.foods||{}).length}</span><span class="muted">›</span></button>
-      <button class="rowbtn" data-a="push" data-v="notify"><span class="grow">Erinnerungen & Benachrichtigungen</span><span class="muted small">${NS().enabled?'An':'Aus'}</span><span class="muted">›</span></button></div>
-    <h2>Kurzbefehl</h2><div class="panel"><label class="field" for="scname">Name deines Kurzbefehls<input id="scname" type="text" value="${esc(S.settings.shortcut)}" data-in="scname"></label></div>
-    <h2>Energieverbrauch</h2><div class="panel"><label class="field" for="bmr">Grundumsatz in kcal pro Tag<input id="bmr" type="text" inputmode="numeric" placeholder="z. B. 1750" value="${S.settings.bmr??''}" data-in="bmr"></label>
-      <span class="muted small">Nur nötig, wenn keine Ruheenergie aus Apple Health kommt. Damit wird das Kaloriendefizit berechnet.</span></div>
-    <h2>App-Version</h2><div class="panel"><div class="rowflex"><span>Installiert</span><b class="num">${APP_VERSION}</b></div>
-      <button class="btn" data-a="updateNow">Nach Update suchen und neu laden</button>
-      <span class="muted tiny">Normalerweise lädt FitDash Updates beim Öffnen automatisch. Deine Daten bleiben dabei erhalten.</span></div>
-    <h2>Datensicherung</h2><div class="panel"><span class="muted small">Deine Daten liegen nur auf diesem iPhone. Kopiere ab und zu ein Backup, zum Beispiel in eine Notiz.</span>
+  const th=S.settings.theme||'system',row=(v,t,sub,ico)=>`<button class="rowbtn" data-a="push" data-v="${v}">${ico?`<span class="ico ${ico[1]}">${ico[0]}</span>`:''}<span class="grow"><b>${t}</b>${sub?`<br><span class="muted small">${sub}</span>`:''}</span><span class="muted">›</span></button>`;
+  const html=`<div class="panel"><span class="small muted">Darstellung</span><div class="seg" role="radiogroup" aria-label="Darstellung">${[['system','Automatisch'],['light','Hell'],['dark','Dunkel']].map(([k,t])=>`<button class="${th===k?'on':''}" role="radio" aria-checked="${th===k}" data-a="theme" data-t="${k}">${t}</button>`).join('')}</div></div>
+    <h2>Bereiche</h2><div class="list">
+      ${row('profile','Profil',S.profile.name||'Größe, Gewicht, Zielgewicht',[ICON.body,'ico-body'])}
+      ${row('supps','Supplements',S.supps.length?S.supps.length+' im Plan':'Plan erstellen',[ICON.supps,'ico-supps'])}
+      ${row('foods','Meine Lebensmittel',Object.keys(S.foods||{}).length+' gespeichert',[ICON.nutrition,'ico-nutrition'])}
+      ${row('notify','Erinnerungen',NS().enabled?'An':'Aus',[BELL_SVG,'ico-steps'])}
+      ${row('customize','Dashboard anpassen','Kacheln ein- und ausblenden',[ICON.steps.replace('',''),'ico-workout'])}</div>
+    <h2>Einstellungen</h2>
+    ${fold('mBackup','Datensicherung',S.lastBackup?'Letztes Backup: '+new Date(S.lastBackup).toLocaleDateString('de-DE',{day:'numeric',month:'long'}):'Noch kein Backup',`<span class="muted small">Deine Daten liegen nur auf diesem iPhone. Sichere ab und zu ein Backup, z. B. in „Dateien“ oder iCloud Drive. Fotos sind nicht enthalten.</span>
       <button class="btn primary" data-a="backupShare">Backup als Datei sichern</button>
-      <span class="muted tiny">${S.lastBackup?'Letztes Backup: '+new Date(S.lastBackup).toLocaleString('de-DE',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'Noch kein Backup.'} Speichere die Datei z. B. in „Dateien“ oder iCloud Drive. Fotos sind nicht enthalten.</span>
       <label class="btn" for="restoreFile" style="cursor:pointer">Aus Datei wiederherstellen</label><input id="restoreFile" type="file" accept=".json,application/json" hidden>
-      <button class="btn" data-a="backupCopy">Backup als Text kopieren</button>
-      <label class="field" for="restorebox">Backup wiederherstellen<textarea id="restorebox" placeholder="Backup-Text hier einsetzen"></textarea></label>
-      <button class="btn sm" data-a="restore">Wiederherstellen</button></div>
-    <h2>App auf den Home-Bildschirm</h2><div class="panel small">In Safari unten auf <b>Teilen</b> tippen, dann <b>Zum Home-Bildschirm</b> wählen. Danach öffnet sich FitDash wie eine normale App, ohne Browserleiste.</div>
-    <div class="panel">${S._confirmReset?`<span>Wirklich alle Daten löschen?</span><div class="rowflex"><button class="btn" data-a="resetNo">Abbrechen</button><button class="btn danger" data-a="resetYes">Alles löschen</button></div>`:`<button class="btn danger" data-a="reset">Alle Daten löschen</button>`}</div>`;
+      ${fold('mBackupTxt','Als Text sichern oder einfügen','',`<button class="btn" data-a="backupCopy">Backup als Text kopieren</button><label class="field" for="restorebox">Backup-Text einsetzen<textarea id="restorebox" placeholder="Backup-Text hier einsetzen"></textarea></label><button class="btn sm" data-a="restore">Wiederherstellen</button>`,{cls:'inner'})}`,{open:backupDue()})}
+    ${fold('mShortcut','Kurzbefehl für den Sync',esc(S.settings.shortcut),`<label class="field" for="scname">Name deines Kurzbefehls<input id="scname" type="text" value="${esc(S.settings.shortcut)}" data-in="scname"></label><span class="muted tiny">Muss genau so heißen wie in der Kurzbefehle-App.</span>`)}
+    ${fold('mBmr','Energieverbrauch',S.settings.bmr?`Grundumsatz ${fmtInt(S.settings.bmr)} kcal`:'Grundumsatz aus Apple Health oder Profil',`<label class="field" for="bmr">Grundumsatz in kcal pro Tag<input id="bmr" type="text" inputmode="numeric" placeholder="z. B. 1750" value="${S.settings.bmr??''}" data-in="bmr"></label><span class="muted small">Nur nötig, wenn keine Ruheenergie aus Apple Health kommt. Damit wird das Kaloriendefizit berechnet.</span>`)}
+    ${fold('mApp','App',`Version ${APP_VERSION}`,`<button class="btn" data-a="updateNow">Nach Update suchen und neu laden</button><span class="muted tiny">Updates laden normalerweise beim Öffnen automatisch. Deine Daten bleiben erhalten.</span>
+      <span class="small"><b>Auf den Home-Bildschirm:</b> In Safari unten auf <b>Teilen</b> tippen, dann <b>Zum Home-Bildschirm</b>. Danach öffnet sich FitDash wie eine normale App.</span>`)}
+    ${fold('mReset','Alle Daten löschen','',S._confirmReset?`<span>Wirklich alle Daten löschen? Das lässt sich nicht rückgängig machen.</span><div class="rowflex"><button class="btn" data-a="resetNo">Abbrechen</button><button class="btn danger" data-a="resetYes">Alles löschen</button></div>`:`<span class="muted small">Löscht Tage, Trainings, Maße, Supplements und Lebensmittel auf diesem Gerät.</span><button class="btn danger" data-a="reset">Alle Daten löschen</button>`,{cls:'danger'})}`;
   return{title:'Mehr',html};
 }
 };
@@ -2279,30 +2326,29 @@ Object.assign(VIEWS,{
 supps(c){
   const tk=todayKey(),sd=suppDay(tk),A=analyze(S.supps),P=A.P;
   if(!S.supps.length){
-    const html=`<div class="panel"><b style="font-size:17px">Noch keine Supplements</b><span class="small">Wähle aus, was du nimmst. FitDash schlägt dir einen Tages- und Wochenplan mit passenden Uhrzeiten vor, prüft die Mengen für dein Ziel Muskelaufbau und zeigt Wechselwirkungen. Vor dem Speichern kannst du alles ändern.</span>
+    const html=`<div class="panel hero"><b style="font-size:18px">Noch keine Supplements</b><span class="small">Wähle aus, was du nimmst. FitDash schlägt einen Tages- und Wochenplan mit passenden Uhrzeiten vor, prüft die Mengen für dein Ziel Muskelaufbau und zeigt Wechselwirkungen. Vor dem Speichern kannst du alles ändern.</span>
       <button class="btn primary" data-a="planStart">Plan erstellen</button></div>${profileNote(P)}`;
     return{title:'Supplements',html}}
-  const top=`<div class="panel"><div class="rowflex"><span><b class="bigval num">${sd.taken} / ${sd.due}</b> <span class="muted small">Einnahmen heute</span></span>${suppChip(sd)}</div>${bar(sd.due?(sd.taken+sd.skip)/sd.due:0,!sd.open&&sd.due?'good':'k-supps')}
-      <span class="muted tiny">Kreis antippen = genommen. Nochmal antippen macht es rückgängig.</span></div>
-    ${sd.due?suppGroups(tk,false):'<div class="panel muted small">Heute ist nichts geplant.</div>'}
-    ${S.supps.filter(p=>p.cycle&&!p.paused).map(p=>{const ci=cycleInfo(p,tk);return ci?`<div class="cyc${ci.pause?' pause':''}"><b>${esc(p.name)}</b><span class="small">${esc(cycleNote(p,tk))}</span></div>`:''}).join('')}`;
-  const warn=A.issues.filter(i=>i.sev!=='good'),good=A.issues.filter(i=>i.sev==='good'),all=[...warn,...good],show=c.all?all:all.slice(0,4);
-  const cnt=s=>A.issues.filter(i=>i.sev===s).length;
-  let html=`<h2>Check</h2><div class="panel"><div class="kpis"><div class="kpi"><b class="${cnt('bad')?'neg':''}">${cnt('bad')+cnt('warn')}</b><span>beachten</span></div><div class="kpi"><b>${cnt('tip')+cnt('info')}</b><span>Tipps</span></div><div class="kpi"><b class="pos">${cnt('good')}</b><span>passt</span></div></div></div>
-    ${A.issues.some(i=>i.fix)?`<button class="btn primary" data-a="fixStart" data-src="saved">Beheben (${A.issues.filter(i=>i.fix).length})</button>`:''}
-    <div class="isslist">${show.map(issueHtml).join('')}</div>${all.length>4?`<button class="btn sm ghost" data-a="supAll">${c.all?'Weniger anzeigen':`Alle ${all.length} Hinweise anzeigen`}</button>`:''}
-    <h2>Mengen vs. Empfehlung</h2><div class="panel">${Object.values(A.totals).filter(t=>!t.part).map(t=>totalRow(t)).join('')}${profileNote(P)}</div>
-    <div class="rowflex" style="margin-top:14px;align-items:center"><h2 style="margin:0">Tagesplan</h2><button class="btn sm primary" data-a="planEdit">Plan bearbeiten</button></div><div class="panel">${timeline(S.supps)}</div>
-    <h2>Woche</h2><div class="panel">${weekGrid(S.supps)}<span class="muted tiny">Zahl = Einnahmen an dem Tag.</span></div>
-    <h2>Meine Supplements</h2><div class="list">${S.supps.map(p=>{const dl=stockDays(p);return `<button class="rowbtn" data-a="push" data-v="supp" data-id="${p.id}"><span class="ico ico-supps">${ICON.supps}</span><span class="grow"><b>${esc(p.name)}</b>${p.paused?' <span class="tag">pausiert</span>':cyclePause(p,tk)?' <span class="tag">Zykluspause</span>':''}<br><span class="muted small">${esc(daysTxt(p))} · ${(p.doses||[]).map(d=>fromMin(doseMin(d))).join(', ')}${dl!=null?` · ${dl<=5?'<span class="st-missed">':''}Vorrat ${dl} Tage${dl<=5?'</span>':''}`:''}</span></span><span class="muted">›</span></button>`}).join('')}</div>
-    <button class="btn primary wide" data-a="planEdit">Plan bearbeiten</button>
-    <div class="rowflex"><button class="btn" data-a="planStart">Plan neu vorschlagen lassen</button><button class="btn" data-a="push" data-v="suppAdd">+ Einzeln hinzufügen</button></div>
-    <h2>Verlauf · 14 Tage</h2><div class="panel chart">${bars(Array.from({length:14},(_,i)=>{const k=ymd(addDays(new Date(),i-13)),s=suppDay(k);const v=s.due?Math.round(s.taken/s.due*100):0;return{label:i%2?'':parseYmd(k).getDate()+'.',v,cls:!s.due?'b-off':v>=100?'b-met':'b-no',title:`${fmtDay(k)}: ${s.taken}/${s.due}`}}),[{v:100,label:'100 %',cls:'goal'}],'Einnahmetreue der letzten 14 Tage in Prozent')}
-      <button class="btn sm" data-a="push" data-v="suppHistory">Ganzer Verlauf</button></div>
-    <h2>Deine Tageszeiten</h2><div class="panel"><span class="muted small">Daran richten sich Einnahmen wie „Zum Frühstück“ oder „Vor dem Schlafen“ aus.</span>
-      <div class="grid2">${[['wake','Aufstehen'],['breakfast','Frühstück'],['lunch','Mittagessen'],['train','Training'],['dinner','Abendessen'],['bed','Schlafen']].map(([k,t])=>`<label class="field">${t}<input type="time" value="${ST()[k]}" data-in="suppTime" data-k="${k}"></label>`).join('')}</div></div>
-    <div class="list"><button class="rowbtn" data-a="push" data-v="notify"><span class="ico ico-supps">${BELL_SVG}</span><span class="grow"><b>Erinnerungen & Benachrichtigungen</b><br><span class="muted small">${NS().enabled?'An':'Aus'}</span></span><span class="muted">›</span></button></div>
-    <details><summary>Quellen & Hinweis</summary><p class="small" style="margin:0">Richtwerte aus: ISSN Position Stand Kreatin (2017), EFSA-Obergrenzen (UL, Stand 2024), BfR-Höchstmengenvorschläge für Nahrungsergänzungsmittel (2021/2024), DGE-Referenzwerte, BfR-Mitteilung zu Ashwagandha (2024), Meta-Analysen zu Schwarzkümmel. Das ist keine ärztliche Beratung. Bei Erkrankungen, Medikamenten, Schwangerschaft oder auffälligen Blutwerten: mit Arzt oder Apotheke absprechen.</p></details>`;
+  const cnt=s=>A.issues.filter(i=>i.sev===s).length,nW=cnt('bad')+cnt('warn'),nT=cnt('tip'),fixN=A.issues.filter(i=>i.fix).length;
+  const cyc=S.supps.filter(p=>p.cycle&&!p.paused).map(p=>{const ci=cycleInfo(p,tk);return ci?`<div class="cyc${ci.pause?' pause':''}"><b>${esc(p.name)}</b><span class="small">${esc(cycleNote(p,tk))}</span></div>`:''}).join('');
+  const top=`<div class="panel"><div class="rowflex"><span><b class="bigval num">${sd.taken} / ${sd.due}</b> <span class="muted small">heute genommen</span></span>${suppChip(sd)}</div>${bar(sd.due?(sd.taken+sd.skip)/sd.due:0,!sd.open&&sd.due?'good':'k-supps')}</div>
+    ${sd.due?suppGroups(tk,false):'<div class="panel muted small">Heute ist nichts geplant.</div>'}${cyc}`;
+  const checkCard=`<div class="panel checkcard ${cnt('bad')?'bad':nW?'warn':'ok'}"><div class="rowflex" style="align-items:center;flex-wrap:nowrap"><span class="grow"><b>${nW?`${nW} Hinweis${nW>1?'e':''} zu deinem Plan`:'Dein Plan ist im grünen Bereich'}</b><br><span class="muted small">${nT?nT+' Tipp'+(nT>1?'s':'')+' · ':''}${cnt('good')} Punkte passen</span></span>${fixN?`<button class="btn sm primary" data-a="fixStart" data-src="saved">Beheben</button>`:''}</div></div>`;
+  const tabs=[['tag','Tag'],['woche','Woche'],['mengen','Mengen']],pt=c.ptab||'tag';
+  const planBody=pt==='woche'?weekGrid(S.supps)+'<span class="muted tiny">Zahl = Einnahmen an dem Tag.</span>':pt==='mengen'?Object.values(A.totals).filter(t=>!t.part).map(t=>totalRow(t)).join('')+profileNote(P):timeline(S.supps);
+  const r14=(()=>{let due=0,tkn=0;for(let i=1;i<=14;i++){const s=suppDay(ymd(addDays(new Date(),-i)));due+=s.due;tkn+=s.taken}return due?Math.round(tkn/due*100):null})();
+  const html=`${checkCard}
+    ${fold('sIss','Alle Hinweise im Detail',`${A.issues.length} Einträge`,`<div class="isslist">${A.issues.map(issueHtml).join('')}</div>`)}
+    <h2>Dein Plan</h2><div class="seg">${tabs.map(([k,t])=>`<button class="${pt===k?'on':''}" data-a="supTab" data-t="${k}">${t}</button>`).join('')}</div>
+    <div class="panel">${planBody}</div>
+    <div class="list">${S.supps.map(p=>{const dl=stockDays(p);return `<button class="rowbtn" data-a="push" data-v="supp" data-id="${p.id}"><span class="ico ico-supps">${ICON.supps}</span><span class="grow"><b>${esc(p.name)}</b>${p.paused?' <span class="tag">pausiert</span>':cyclePause(p,tk)?' <span class="tag">Zykluspause</span>':''}<br><span class="muted small">${esc(daysTxt(p))} · ${(p.doses||[]).map(d=>fromMin(doseMin(d))).join(', ')}${dl!=null?` · ${dl<=5?'<span class="st-missed">':''}${dl} Tage Vorrat${dl<=5?'</span>':''}`:''}</span></span><span class="muted">›</span></button>`}).join('')}</div>
+    <div class="btnrow"><button class="btn primary" data-a="planEdit">Plan bearbeiten</button><button class="btn" data-a="push" data-v="suppAdd">+ Hinzufügen</button></div>
+    ${fold('sHist','Verlauf',r14!=null?`${r14} % der Einnahmen in den letzten 14 Tagen`:'Noch keine Daten',`<div class="chart">${bars(Array.from({length:14},(_,i)=>{const k=ymd(addDays(new Date(),i-13)),s=suppDay(k);const v=s.due?Math.round(s.taken/s.due*100):0;return{label:i%2?'':parseYmd(k).getDate()+'.',v,cls:!s.due?'b-off':v>=100?'b-met':'b-no',title:`${fmtDay(k)}: ${s.taken}/${s.due}`}}),[{v:100,label:'100 %',cls:'goal'}],'Einnahmetreue der letzten 14 Tage')}</div><button class="btn sm" data-a="push" data-v="suppHistory">Ganzer Verlauf ›</button>`)}
+    ${fold('sSet','Einstellungen','Tageszeiten, Erinnerungen, Plan neu vorschlagen',`<span class="muted small">An diesen Zeiten richten sich „Zum Frühstück“, „Vor dem Schlafen“ usw. aus.</span>
+      <div class="grid2">${[['wake','Aufstehen'],['breakfast','Frühstück'],['lunch','Mittagessen'],['train','Training'],['dinner','Abendessen'],['bed','Schlafen']].map(([k,t])=>`<label class="field">${t}<input type="time" value="${ST()[k]}" data-in="suppTime" data-k="${k}"></label>`).join('')}</div>
+      <div class="list"><button class="rowbtn" data-a="push" data-v="notify"><span class="grow">Erinnerungen & Mitteilungen</span><span class="muted small">${NS().enabled?'An':'Aus'}</span><span class="muted">›</span></button>
+      <button class="rowbtn" data-a="planStart"><span class="grow">Plan komplett neu vorschlagen lassen</span><span class="muted">›</span></button></div>`)}
+    ${fold('sSrc','Quellen & Hinweis','',`<p class="small" style="margin:0">Richtwerte aus: ISSN Position Stand Kreatin (2017), EFSA-Obergrenzen (UL, Stand 2024), BfR-Höchstmengenvorschläge für Nahrungsergänzungsmittel (2021/2024), DGE-Referenzwerte, BfR-Mitteilung zu Ashwagandha (2024), Meta-Analysen zu Schwarzkümmel. Keine ärztliche Beratung. Bei Erkrankungen, Medikamenten, Schwangerschaft oder auffälligen Blutwerten: mit Arzt oder Apotheke absprechen.</p>`)}`;
   return{title:'Supplements',sub:fmtDayLong(tk),top,html}},
 suppPlan(c){
   if(c.step!=='edit'){
@@ -2354,7 +2400,7 @@ supp(c){const p=S.supps.find(x=>x.id===c.id);if(!p)return{title:'Supplement',htm
     <h2>Verlauf · 30 Tage</h2><div class="panel">${adhGrid(p.id)}<div class="legend"><span><i class="dot met"></i>alles genommen</span><span><i class="dot pending"></i>teilweise</span><span><i class="dot missed"></i>vergessen</span></div></div>
     <h2>Zusätzlich genommen</h2><div class="panel"><div class="minmax" style="grid-template-columns:1fr auto"><input id="extraQty" type="text" inputmode="decimal" placeholder="Menge in ${unitWord(p)}" aria-label="Menge"><button class="btn sm" data-a="supExtra" data-pid="${p.id}">Eintragen</button></div><span class="muted tiny">Für Einnahmen außerhalb des Plans. Zählt in Ist-Menge und Verlauf.</span></div>
     <h2>Vorrat</h2><div class="panel">${p.stock!=null?`<div class="rowflex"><span><b class="num">${fmt2(p.stock)}</b> ${unitWord(p)}</span><span class="${dl!=null&&dl<=5?'st-missed':'muted'} small">${dl!=null?`reicht ca. ${dl} Tage`:''}</span></div>${p.pack?`<button class="btn sm" data-a="supRefill" data-pid="${p.id}">Neue Packung (+${fmt2(p.pack)})</button>`:''}`:'<span class="muted small">Kein Vorrat erfasst. Unter „Bearbeiten“ eintragen, dann warnt FitDash rechtzeitig.</span>'}</div>
-    ${p.ings.filter(g=>ING[g.key]).map(g=>{const I=ING[g.key],ev=EVID[I.ev];return `<details><summary>Wissen: ${esc(I.n)}</summary><div style="display:flex;flex-direction:column;gap:8px"><span class="chip st-${ev[1]}" style="align-self:flex-start">${ev[0]} für Muskelaufbau</span><span class="small"><b>Wofür:</b> ${esc(I.what)}</span><span class="small"><b>Einnahme:</b> ${esc(I.timing)}</span><span class="small muted">${esc(I.rec(suppCtx()).basis)}</span>${p.variant&&MG_VARIANT[p.variant]?`<span class="small"><b>${MG_VARIANT[p.variant].t}:</b> ${esc(MG_VARIANT[p.variant].tip)}</span>`:''}</div></details>`}).join('')}
+    ${p.ings.filter(g=>ING[g.key]).map(g=>{const I=ING[g.key],ev=EVID[I.ev];return `<details class="fold"><summary><span class="grow"><b>Wissen: ${esc(I.n)}</b><span class="fsub">${EVID[I.ev][0]} für Muskelaufbau</span></span></summary><div class="fb"><span class="chip st-${ev[1]}" style="align-self:flex-start">${ev[0]} für Muskelaufbau</span><span class="small"><b>Wofür:</b> ${esc(I.what)}</span><span class="small"><b>Einnahme:</b> ${esc(I.timing)}</span><span class="small muted">${esc(I.rec(suppCtx()).basis)}</span>${p.variant&&MG_VARIANT[p.variant]?`<span class="small"><b>${MG_VARIANT[p.variant].t}:</b> ${esc(MG_VARIANT[p.variant].tip)}</span>`:''}</div></details>`}).join('')}
     ${p.notes?`<div class="panel small">${esc(p.notes)}</div>`:''}
     <div class="rowflex"><button class="btn" data-a="supEdit" data-pid="${p.id}">Bearbeiten</button><button class="btn" data-a="supPause" data-pid="${p.id}">${p.paused?'Fortsetzen':'Pausieren'}</button></div>
     ${c.confirmDel?`<div class="panel"><span>${esc(p.name)} und den Verlauf löschen?</span><div class="rowflex"><button class="btn" data-a="supDelNo">Abbrechen</button><button class="btn danger" data-a="supDelYes" data-pid="${p.id}">Löschen</button></div></div>`:`<button class="btn danger" data-a="supDel">Löschen</button>`}`;
@@ -2384,21 +2430,21 @@ notify(){
       <span class="small muted">Erinnern</span>${chips('lead',[[0,'pünktlich'],[10,'10 min vorher'],[15,'15 min vorher'],[30,'30 min vorher']])}
       <span class="small muted">Nachfragen, wenn nicht abgehakt</span>${chips('follow',[[0,'nie'],[30,'nach 30 min'],[60,'nach 1 h'],[120,'nach 2 h']])}
       ${tg('stock','Vorrat geht zur Neige','5 Tage vorher, wenn ein Vorrat eingetragen ist')}</div>
-    <h2>Ziele noch nicht erreicht</h2><div class="panel">
+    ${fold('nfGoals','Ziele noch nicht erreicht','Schritte, Ernährung, Training, Sync, Körpermaße',`
       ${tg('steps','Schritte','Wenn dein Tagesziel zur gewählten Uhrzeit noch offen ist')}${N.steps?tm('stepsAt','Prüfen um'):''}
       ${tg('nutr','Ernährung','Wenn Protein oder Ballaststoffe unter dem Minimum liegen')}${N.nutr?tm('nutrAt','Prüfen um'):''}
       ${tg('workout','Training heute','An Tagen mit Einheit laut Plan')}${tg('week','Wochenziel Training','Wenn die Einheiten nur noch knapp zu schaffen sind')}${N.workout||N.week||N.body?tm('workoutAt','Uhrzeit'):''}
       ${tg('sync','Noch nicht synchronisiert','Abends, wenn heute noch kein Sync war')}${N.sync?tm('syncAt','Erinnern um'):''}
-      ${tg('body','Körpermaße','Sonntags, wenn die letzte Messung über 2 Wochen her ist')}</div>
-    <h2>Ruhezeit</h2><div class="panel">${tg('quiet','Nachts keine Mitteilungen','')}${N.quiet?`<div class="grid2">${tm('quietFrom','Von')}${tm('quietTo','Bis')}</div>`:''}</div>
-    <h2>Zusätzlich: Kalender</h2><div class="panel"><span class="small">Eine Web-App kann Mitteilungen nur senden, solange sie geöffnet ist oder kurz im Hintergrund läuft. Damit Supplement-Erinnerungen auch bei geschlossener App sicher kommen, übernimm sie zusätzlich als wiederkehrende Termine mit Alarm in deinen Kalender.</span>
+      ${tg('body','Körpermaße','Sonntags, wenn die letzte Messung über 2 Wochen her ist')}`)}
+    ${fold('nfQuiet','Ruhezeit',N.quiet?`${N.quietFrom}–${N.quietTo} Uhr keine Mitteilungen`:'Aus',`${tg('quiet','Nachts keine Mitteilungen','')}${N.quiet?`<div class="grid2">${tm('quietFrom','Von')}${tm('quietTo','Bis')}</div>`:''}`)}
+    ${fold('nfCal','Zusätzlich im Kalender','Erinnerungen auch bei geschlossener App',`<span class="small">Eine Web-App kann Mitteilungen nur senden, solange sie geöffnet ist oder kurz im Hintergrund läuft. Damit Supplement-Erinnerungen auch bei geschlossener App sicher kommen, übernimm sie zusätzlich als wiederkehrende Termine mit Alarm in deinen Kalender.</span>
       <button class="btn" data-a="icsExport">Erinnerungen als Kalenderdatei</button>
-      <span class="muted tiny">Datei öffnen und „Alle hinzufügen“ tippen. Nach Planänderungen die alten FitDash-Termine löschen und neu exportieren.</span></div>
-    <details><summary>So funktionieren die Erinnerungen</summary><ul class="steps-guide small" style="padding-left:18px;margin:0">
+      <span class="muted tiny">Datei öffnen und „Alle hinzufügen“ tippen. Nach Planänderungen die alten FitDash-Termine löschen und neu exportieren.</span>`)}
+    <details class="fold"><summary><span class="grow"><b>So funktionieren die Erinnerungen</b></span></summary><div class="fb"><ul class="steps-guide small" style="padding-left:18px;margin:0">
       <li>Solange FitDash offen ist, prüft die App jede halbe Minute, ob etwas fällig ist.</li>
       <li>Beim Öffnen siehst du auf dem Dashboard unter „Jetzt wichtig“ alles, was offen ist, mit Abhaken direkt dort.</li>
       <li>Das App-Symbol zeigt die Zahl offener Einnahmen als Kennzeichen, wenn Mitteilungen erlaubt sind.</li>
-      <li>Ältere Erinnerungen (mehr als 1,5 Stunden her) kommen nicht nachträglich als Mitteilung, nur in der App.</li></ul></details>`;
+      <li>Ältere Erinnerungen (mehr als 1,5 Stunden her) kommen nicht nachträglich als Mitteilung, nur in der App.</li></ul></div></details>`;
   return{title:'Erinnerungen',html}}
 });
 
@@ -2452,6 +2498,7 @@ Object.assign(A,{
   supDel(){cur().confirmDel=true;render()},supDelNo(){cur().confirmDel=false;render()},
   supDelYes(el){const id=el.dataset.pid;S.supps=S.supps.filter(p=>p.id!==id);Object.keys(S.suppLog).forEach(k=>{S.suppLog[k]=S.suppLog[k].filter(e=>e.pid!==id);if(!S.suppLog[k].length)delete S.suppLog[k]});save();back();toast('Gelöscht')},
   supAll(){cur().all=!cur().all;render()},
+  supTab(el){cur().ptab=el.dataset.t;render()},
   async nfPerm(){try{const r=await Notification.requestPermission();if(r==='granted'){S.settings.notify=Object.assign(NS(),{enabled:true});save();toast('Mitteilungen erlaubt')}}catch(e){toast('Konnte nicht nach Erlaubnis fragen')}render()},
   async nfTest(){const ok=await showNotif({id:'test-'+Date.now(),title:'FitDash',body:'So sehen deine Erinnerungen aus.',go:'supps'});toast(ok?'Test gesendet':'Mitteilungen sind nicht erlaubt')},
   nfSet(el){S.settings.notify=Object.assign(NS(),{[el.dataset.f]:Number(el.dataset.v)});save();render()},
@@ -2512,29 +2559,34 @@ track(c){
   const k=c.k||todayKey(),tk=todayKey(),T=foodTotals(k),d=S.days[k]||{},tg=effNutrition(),wg=waterGoal(k);
   const ext=!T.kcal&&d.kcal>0&&d.nutrSrc!=='app';if(ext)['kcal','protein','fat','carbs','fiber'].forEach(x=>T[x]=d[x]||0);
   const burned=burnedFor(d),hasBurn=(d.active||0)>0||(d.resting||0)>0,est=!hasBurn&&burned>0,bal=burned-T.kcal;
-  const kref=tg.kcal?(tg.kcal.max??tg.kcal.min):null,left=tg.kcal&&tg.kcal.max!=null?tg.kcal.max-T.kcal:null;
+  const kref=tg.kcal?(tg.kcal.max??tg.kcal.min):null,left=tg.kcal&&tg.kcal.max!=null?tg.kcal.max-T.kcal:null,R=50,C=2*Math.PI*R,pr=kref?Math.min(1,T.kcal/kref):0;
+  const ring=`<div class="kring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="${R}"/><circle class="prg${left!=null&&left<0?' over':''}" cx="60" cy="60" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pr)}"/></svg>
+    <div class="c"><b class="num">${fmtInt(T.kcal)}</b><span class="tiny muted">${kref?'von '+fmtInt(kref):'kcal'}</span></div></div>`;
+  const stat=(l,v,cls='')=>`<div><span class="tiny muted">${l}</span><b class="num ${cls}">${v}</b></div>`;
   const top=`${weekStrip(k)}
-    <div class="panel">
-      <div class="kbal"><div><span class="tiny muted">Gegessen</span><b class="num">${fmtInt(T.kcal)}</b><span class="tiny muted">kcal</span></div>
-        <div class="kop">–</div><div><span class="tiny muted">Verbrannt${est?' (geschätzt)':''}</span><b class="num">${burned?fmtInt(burned):'–'}</b><span class="tiny muted">kcal</span></div>
-        <div class="kop">=</div><div><span class="tiny muted">${bal>=0?'Defizit':'Überschuss'}</span><b class="num ${T.kcal&&burned?(bal>=0?'pos':'neg'):''}">${T.kcal&&burned?fmtInt(Math.abs(bal)):'–'}</b><span class="tiny muted">kcal</span></div></div>
-      ${kref?`${bar(T.kcal/kref,left!=null&&left<0?'bad':'k-nutrition',true)}<span class="small ${left!=null&&left<0?'st-missed':'muted'}">${left!=null?(left>=0?`Noch ${fmtInt(left)} kcal bis zu deinem Ziel (max. ${fmtInt(tg.kcal.max)})`:`${fmtInt(-left)} kcal über deinem Ziel`):`Ziel: mind. ${fmtInt(tg.kcal.min)} kcal`}</span>`:'<span class="muted tiny">Kein Kalorienziel gesetzt. Festlegen unter Dashboard → Ernährung.</span>'}
+    <div class="panel tsum"><div class="tsrow">${ring}<div class="kstats">
+        ${stat('Verbrannt'+(est?' (geschätzt)':''),burned?fmtInt(burned)+' kcal':'–')}
+        ${stat(bal>=0?'Defizit':'Überschuss',T.kcal&&burned?fmtInt(Math.abs(bal))+' kcal':'–',T.kcal&&burned?(bal>=0?'pos':'neg'):'')}
+        ${stat(left!=null?(left>=0?'Noch frei bis Ziel':'Über dem Ziel'):'Kalorienziel',left!=null?fmtInt(Math.abs(left))+' kcal':'nicht gesetzt',left!=null&&left<0?'neg':'')}</div></div>
+      <div class="mgrid">${macroBar('Eiweiß',T.protein,tg.protein,'g','k-nutrition')}${macroBar('Kohlenhydrate',T.carbs,tg.carbs,'g','k-nutrition')}${macroBar('Fett',T.fat,tg.fat,'g','k-nutrition')}${macroBar('Ballaststoffe',T.fiber,tg.fiber,'g','k-nutrition')}</div>
       ${ext?'<span class="muted tiny">Werte aus dem Sync (FatSecret). Sobald du hier etwas einträgst, zählt dein Tagebuch.</span>':''}
-      ${est?`<span class="muted tiny">Verbrannt = ${S.settings.bmr?'dein Grundumsatz':'geschätzter Grundumsatz'}. Mit Sync kommen aktive und Ruhe-kcal aus Apple Health dazu.</span>`:''}
-      <div class="mgrid">${macroBar('Eiweiß',T.protein,tg.protein,'g','k-nutrition')}${macroBar('Kohlenhydrate',T.carbs,tg.carbs,'g','k-nutrition')}${macroBar('Fett',T.fat,tg.fat,'g','k-nutrition')}${macroBar('Ballaststoffe',T.fiber,tg.fiber,'g','k-nutrition')}</div></div>
-    <div class="panel water"><div class="rowflex"><span><b>Wasser</b> <span class="num">${fmt1(T.water/1000)} / ${fmt1(wg/1000)} l</span></span><span class="muted small">${T.fluid>T.water?`alle Getränke ${fmt1(T.fluid/1000)} l`:''}</span></div>
-      <div class="wbar" role="img" aria-label="${fmtInt(T.water)} von ${fmtInt(wg)} ml Wasser">${bar(T.water/wg,T.water>=wg?'good':'k-water',true)}</div>
-      <div class="chips wbtns">${[150,250,330,500,750].map(v=>`<button data-a="water" data-v="${v}" data-k="${k}">+${v} ml</button>`).join('')}<button data-a="waterAsk" data-k="${k}">Eigene</button>${(S.foodLog[k]||[]).some(e=>e.fid==='water')?`<button data-a="waterUndo" data-k="${k}" aria-label="Letztes Wasser entfernen">↶</button>`:''}</div>
-      ${c.ask?`<div class="minmax" style="grid-template-columns:1fr auto"><input id="waterIn" type="text" inputmode="numeric" placeholder="Menge in ml" aria-label="Wasser in ml"><button class="btn sm primary" data-a="waterAdd" data-k="${k}">Hinzufügen</button></div>`:''}
-      <span class="muted tiny">Ziel ${fmt1(wg/1000)} l${S.settings.waterGoal?' (selbst festgelegt)':(()=>{const w=waterParts(k),x=[];if(w.tr)x.push('+0,5 l Training');if(w.cr)x.push(`+${fmt1(w.cr/1000)} l Kreatin`);return x.length?' inkl. '+x.join(', '):''})()}. <button class="link tiny" data-a="push" data-v="waterGoal">Ändern</button></span></div>`;
+      ${est?`<span class="muted tiny">Verbrannt = ${S.settings.bmr?'dein Grundumsatz':'geschätzter Grundumsatz'}. Mit Sync kommen aktive und Ruhe-kcal aus Apple Health dazu.</span>`:''}</div>`;
   const L=S.foodLog[k]||[];
-  const html=MEAL_DEF.map(([m,t,slots])=>{const es=L.filter(e=>e.meal===m&&!(m==='drinks'&&e.fid==='water')),sum=es.reduce((a,e)=>a+entryNut(e).kcal,0);
-    return `<div class="meal"><div class="mhead"><b>${t}</b><span class="muted small num">${es.length?fmtInt(sum)+' kcal':''}</span><button class="btn sm" data-a="foodAdd" data-m="${m}" data-k="${k}" aria-label="${t}: hinzufügen">+ Hinzufügen</button></div>
-      ${es.length?`<div class="list">${es.map(e=>{const n=entryNut(e);return `<button class="rowbtn" data-a="entryEdit" data-e="${e.id}" data-k="${k}"><span class="grow"><b>${esc(e.snap.name)}</b><br><span class="muted tiny">${fmt1(e.amt)} ${e.snap.unit} · ${fmt1(n.protein)} g E · ${fmt1(n.carbs)} g KH · ${fmt1(n.fat)} g F</span></span><span class="num small">${fmtInt(n.kcal)} kcal</span></button>`}).join('')}</div>`:''}
-      ${mealSupps(k,slots)}</div>`}).join('')
-    +`<h2>Woche · ${weekLabel(weekStart(parseYmd(k)))}</h2><div class="panel">${deficitTable(deficitRows(weekStart(parseYmd(k))),true)}<span class="muted tiny">Gegessen gegen verbrannt pro Tag.</span></div>
-    <div class="list"><button class="rowbtn" data-a="push" data-v="foods"><span class="grow"><b>Meine Lebensmittel</b><br><span class="muted small">${Object.keys(S.foods).length} gespeichert · bearbeiten, löschen</span></span><span class="muted">›</span></button></div>`;
-  return{title:k===tk?'Heute essen':fmtDay(k),sub:k===tk?fmtDayLong(k):'',top,html}},
+  const entRow=e=>{const n=entryNut(e);return `<button class="ment" data-a="entryEdit" data-e="${e.id}" data-k="${k}"><span class="grow"><span class="mn">${esc(e.snap.name)}</span><span class="tiny muted">${fmt1(e.amt)} ${e.snap.unit}${n.kcal?` · E ${fmt1(n.protein)} · KH ${fmt1(n.carbs)} · F ${fmt1(n.fat)}`:''}</span></span><span class="num small">${fmtInt(n.kcal)}</span></button>`};
+  const meals=MEAL_DEF.filter(([m])=>m!=='drinks').map(([m,t])=>{const es=L.filter(e=>e.meal===m),sum=es.reduce((a,e)=>a+entryNut(e).kcal,0);
+    return `<div class="mealcard"><div class="mch"><span class="mdot md-${m}"></span><b>${t}</b><span class="muted small num">${es.length?fmtInt(sum)+' kcal':'–'}</span><button class="addbtn" data-a="foodAdd" data-m="${m}" data-k="${k}" aria-label="${t}: hinzufügen">+</button></div>${es.length?`<div class="ments">${es.map(entRow).join('')}</div>`:''}</div>`}).join('');
+  const drinks=L.filter(e=>e.meal==='drinks'&&e.fid!=='water'),hasW=L.some(e=>e.fid==='water');
+  const drinkCard=`<div class="mealcard"><div class="mch"><span class="mdot md-drinks"></span><b>Getränke</b><span class="muted small num">${fmt1(T.fluid/1000)} l</span><button class="addbtn" data-a="foodAdd" data-m="drinks" data-k="${k}" aria-label="Getränk hinzufügen">+</button></div>
+    <div class="wbox"><div class="rowflex"><span class="small"><b>Wasser</b> <span class="num">${fmt1(T.water/1000)} von ${fmt1(wg/1000)} l</span></span><button class="link tiny" data-a="push" data-v="waterGoal">Ziel ${fmt1(wg/1000)} l ›</button></div>
+      ${bar(T.water/wg,T.water>=wg?'good':'k-water')}
+      <div class="wbtns">${[150,250,330,500,750].map(v=>`<button data-a="water" data-v="${v}" data-k="${k}">+${v}</button>`).join('')}<button data-a="waterAsk" data-k="${k}" aria-label="Eigene Menge">…</button>${hasW?`<button data-a="waterUndo" data-k="${k}" aria-label="Letztes Wasser entfernen">↶</button>`:''}</div>
+      ${c.ask?`<div class="minmax" style="grid-template-columns:1fr auto"><input id="waterIn" type="text" inputmode="numeric" placeholder="Menge in ml" aria-label="Wasser in ml"><button class="btn sm primary" data-a="waterAdd" data-k="${k}">Hinzufügen</button></div>`:''}</div>
+    ${drinks.length?`<div class="ments">${drinks.map(entRow).join('')}</div>`:''}</div>`;
+  const rows=deficitRows(weekStart(parseYmd(k))),eat=rows.filter(r=>r.eaten!=null);
+  const html=`<div class="meals">${meals}${drinkCard}</div>
+    ${fold('trWeek','Wochenübersicht',`${weekLabel(weekStart(parseYmd(k)))}${eat.length?` · Ø ${fmtInt(eat.reduce((a,r)=>a+r.eaten,0)/eat.length)} kcal gegessen`:''}`,deficitTable(rows,true))}
+    <div class="list"><button class="rowbtn" data-a="push" data-v="foods"><span class="grow"><b>Meine Lebensmittel</b><br><span class="muted small">${Object.keys(S.foods).length} gespeichert</span></span><span class="muted">›</span></button></div>`;
+  return{title:k===tk?'Heute':fmtDay(k),sub:k===tk?fmtDayLong(k):'',top,html}},
 foodAdd(c){const q=norm(c.q||''),fs=Object.values(S.foods),k=c.k||todayKey(),m=c.meal||mealNow();
   const match=f=>!q||norm(f.name+' '+(f.brand||'')+' '+(f.barcode||'')).includes(q);
   const recent=fs.filter(f=>f.lastUsed&&match(f)&&(m==='drinks'?f.drink:true)).sort((a,b)=>b.lastUsed-a.lastUsed).slice(0,8);
