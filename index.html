@@ -356,7 +356,7 @@ table.wkgrid{width:100%;border-collapse:collapse;font-size:13px}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.5";
+const APP_VERSION="2026-12-08.6";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -1336,8 +1336,6 @@ dashboard(){
   if(nw.length){const sh=nw.slice(0,4);
     html+=`<h2 style="margin-top:4px">Jetzt wichtig</h2><div class="list nowlist">${sh.map(n=>n.kind==='supp'?`<div><span class="ico ico-supps">${ICON.supps}</span><span class="grow"><b>${esc(n.title)}</b><br><span class="muted small">${esc(n.body)}</span></span><button class="btn sm ${n.late?'primary':''}" data-a="supTakeAt" data-m="${n.m}" aria-label="${esc(n.title)} abhaken">${n.items.length>1?'Alle ✓':'✓'}</button></div>`
       :`<button class="rowbtn" data-a="push" data-v="${n.go}" ${n.pid?`data-id="${n.pid}"`:''}><span class="ico ${n.kind==='stock'?'ico-supps':'ico-'+({steps:'steps',nutr:'nutrition',workout:'workout',week:'workout',body:'body',sync:'steps'}[n.kind]||'steps')}">${BELL_SVG}</span><span class="grow"><b>${esc(n.title)}</b><br><span class="muted small">${esc(n.body)}</span></span><span class="muted">›</span></button>`).join('')}${nw.length>4?`<button class="rowbtn" data-a="push" data-v="supps"><span class="grow link">${nw.length-4} weitere</span><span class="muted">›</span></button>`:''}</div>`}
-  if(S.supps.length&&S.settings.dashboard.includes('supps')&&dayDoses(tk).length){const sd=suppDay(tk);
-    html+=`<div class="rowflex" style="margin-top:4px;align-items:baseline"><h2 style="margin:0">Supplements heute</h2><button class="link small" data-a="push" data-v="supps">${sd.taken}/${sd.due} · Details ›</button></div>${suppGroups(tk,true)}`}
   html+='<div class="cards">'+S.settings.dashboard.map(k=>k==='workout'?workoutGroup(tk,d):card(k,tk,d)).join('')+'</div>';
   const rec=allRecords().events.slice(-12).reverse();
   if(rec.length) html+=`<h2>Bestleistungen</h2><div class="medals" role="list">${rec.map(r=>`<button class="medal" role="listitem" data-a="push" data-v="records" aria-label="Bestleistung ${esc(r.name)} am ${fmtDay(r.date)}"><span class="disc">${ICON.workout}</span><span class="nm">${esc(r.name)}</span><span class="dt">${fmt1(r.w)} kg × ${r.r} · ${parseYmd(r.date).toLocaleDateString('de-DE',{day:'numeric',month:'short'})}</span></button>`).join('')}</div>`;
