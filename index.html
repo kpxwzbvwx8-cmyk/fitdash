@@ -487,7 +487,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.30";
+const APP_VERSION="2026-12-08.31";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -685,7 +685,20 @@ const setsSummary=sets=>sets.map(s=>`${fmt1(s.w)} kg × ${s.r}`).join(', ');
 const KCAL_PER_KG=7700;
 const WD=['Mo','Di','Mi','Do','Fr','Sa','So'];
 const kc=(f,v)=>{v=+v||0;return v>KCAL_MAX[f]*1.5?0:v};
-function burnedFor(d){if(!d)return 0;const b=curBMR(),r0=kc('resting',d.resting),rest=r0>0?(b?Math.min(r0,Math.round(b*1.15)):r0):(b||0);return kc('active',d.active)+rest}
+/* Energie-Check: Aktivenergie von Uhren ist im Schnitt deutlich zu hoch (Meta-Analyse Apple Watch: ~28 % Fehler,
+   Überschätzung steigt mit Körperfett). Plausibilität: Schritte + Krafttraining + Alltagsbewegung, später Abgleich mit der Waage. */
+function actExpected(k){const w=latestWeight(),b=curBMR();if(!w)return null;const d=S.days[k]||{},kg=w.v,sess=S.sessions.filter(x=>x.date===k).length;
+  return Math.round((d.steps||0)/1000*0.5*kg+sess*3*kg+(b?b*0.08:150))}
+function energyCheck(){const keys=Array.from({length:14},(_,i)=>ymd(addDays(new Date(),-1-i))).filter(k=>S.days[k]&&kc('active',S.days[k].active)>0);
+  if(keys.length<5)return{few:true,n:keys.length};const meas=keys.reduce((a,k)=>a+kc('active',S.days[k].active),0)/keys.length,exp=keys.reduce((a,k)=>a+(actExpected(k)||0),0)/keys.length;
+  const ratio=exp?meas/exp:1,rt=realTdeeRaw(),b=curBMR();let calib=null;
+  if(rt&&b){const restU=Math.min(avgOf(keys,d=>kc('resting',d.resting))?.v||b,b*1.15),needAct=rt.tdee-restU;calib=Math.max(0.3,Math.min(1.2,needAct/meas))}
+  return{n:keys.length,meas:Math.round(meas),exp:Math.round(exp),ratio,calib,rt}}
+function actFactor(){const m=S.settings.actMode||'auto';if(m==='raw')return 1;if(m==='fix')return (S.settings.actPct||80)/100;
+  const c=energyCheck();if(c.few)return 0.8;if(c.calib!=null)return c.calib;return Math.min(1,Math.max(0.5,(c.exp*1.25)/c.meas))}
+let _af=null,_afT=0;const AF=()=>{if(Date.now()-_afT>2000){_af=actFactor();_afT=Date.now()}return _af};
+const kcA=v=>Math.round(kc('active',v)*AF());
+function burnedFor(d){if(!d)return 0;const b=curBMR(),r0=kc('resting',d.resting),rest=r0>0?(b?Math.min(r0,Math.round(b*1.15)):r0):(b||0);return kcA(d.active)+rest}
 function restingMissing(keys){return !curBMR()&&keys.some(k=>hasNutr(S.days[k])&&!(S.days[k].resting>0))}
 function deficitRows(ws){
   return Array.from({length:7},(_,i)=>{const k=ymd(addDays(ws,i)),d=S.days[k];
@@ -888,7 +901,7 @@ function goalPlan(){
   const t=S.profile.targetWeight,w=latestWeight();if(!t||!w)return null;
   const diff=t-w.v;if(Math.abs(diff)<0.2)return{reached:true};
   const keys=Array.from({length:14},(_,i)=>ymd(addDays(new Date(),-1-i)));
-  const rest=avgOf(keys,d=>kc('resting',d.resting)),act=avgOf(keys,d=>kc('active',d.active)),bmr=curBMR();
+  const rest=avgOf(keys,d=>kc('resting',d.resting)),act=avgOf(keys,d=>kcA(d.active)),bmr=curBMR();
   const base=rest?rest.v:bmr;if(!base)return{missing:true};
   const tdee=base+(act?act.v:300),pace=S.profile.pace||0.5,dir=Math.sign(diff);
   const intake=tdee+dir*pace*KCAL_PER_KG/7,weeks=Math.abs(diff)/pace;
@@ -1679,6 +1692,23 @@ splitEdit(c){const sp=splits().find(x=>x.id===c.id);if(!sp)return{title:'Split',
     <span class="muted tiny">Eine Einheit kann in mehreren Splits sein. Entfernte Einheiten bleiben erhalten und stehen unter „Ohne Split“.</span>
     ${c.confirm?`<div class="panel"><span>Split „${esc(sp.name)}“ löschen? Die Einheiten bleiben erhalten.</span><div class="rowflex"><button class="btn" data-a="spDelNo">Abbrechen</button><button class="btn danger" data-a="spDelYes" data-id="${sp.id}">Löschen</button></div></div>`:`<button class="btn danger" data-a="spDel">Split löschen</button>`}`;
   return{title:sp.name||'Split',sub:'Split',html}},
+energyCheck(){const c=energyCheck(),m=S.settings.actMode||'auto',f=AF(),b=curBMR(),mr=measuredRest(),e=energyBase();
+  const html=`<div class="panel"><b>Wie FitDash deinen Verbrauch wertet</b>
+      <span class="small">Uhren schätzen Kalorien nur aus Puls und Bewegung. Studien finden bei der Apple Watch im Schnitt rund 28 % Fehler beim Energieverbrauch, meist zu hoch, und mit mehr Körperfett wird die Überschätzung größer. Deshalb prüft FitDash die Werte, bevor sie in Defizit und Kalorienziel einfließen.</span></div>
+    <h2>Aktive Energie · letzte 14 Tage</h2><div class="panel">${c.few?`<span class="small muted">Noch zu wenig Tage mit aktiver Energie (${c.n} von mind. 5). Bis dahin wertet FitDash vorsichtig mit 80 %.</span>`:`
+      <div class="kpis"><div class="kpi"><b>${fmtInt(c.meas)}</b><span>Ø laut Health</span></div><div class="kpi"><b>${fmtInt(c.exp)}</b><span>Ø plausibel*</span></div><div class="kpi"><b class="${c.ratio>1.4?'neg':c.ratio>1.15?'':'pos'}">${Math.round(c.ratio*100)} %</b><span>Health vs. plausibel</span></div></div>
+      <span class="small">${c.ratio>1.4?'Health liegt deutlich über dem, was deine Schritte und Trainings erklären. Wahrscheinlich überschätzt.':c.ratio>1.15?'Health liegt etwas über der Schätzung. Das kann an Sport ohne Schritte liegen (Rad, Schwimmen) oder an Überschätzung.':'Health passt gut zu deinen Schritten und Trainings.'}</span>
+      <span class="muted tiny">*Schätzung: Schritte (0,5 kcal je kg und 1.000 Schritte) + Krafttraining (ca. 3 kcal je kg pro Einheit) + Alltagsbewegung (8 % vom Grundumsatz).</span>`}</div>
+    <h2>Abgleich mit deiner Waage</h2><div class="panel">${c.rt?`<span class="small">Aus Essen und Gewichtsverlauf (${c.rt.days} Tage) ergibt sich dein echter Verbrauch: <b>≈ ${fmtInt(c.rt.tdee)} kcal</b>. Damit stimmen deine Health-Aktivwerte zu ca. <b>${Math.round((c.calib||0)*100)} %</b>.</span><span class="muted tiny">Das ist die genaueste Prüfung, weil die Waage nicht schätzt. Sie wird mit jeder Woche Tracking besser.</span>`
+      :'<span class="small muted">Sobald du ca. 3 Wochen lang Gewicht und Essen trackst (mind. 10 Tage mit Essen), berechnet FitDash deinen echten Verbrauch aus der Waage und eicht die Aktivwerte daran. Das ist die genaueste Kontrolle.</span>'}</div>
+    <h2>Wertung</h2><div class="panel"><div class="seg">${[['auto','Automatisch'],['fix','Fester Anteil'],['raw','Wie gemessen']].map(([k,x])=>`<button class="${m===k?'on':''}" data-a="actMode" data-v="${k}">${x}</button>`).join('')}</div>
+      ${m==='fix'?`<div class="chips">${[50,60,70,80,90,100].map(v=>`<button class="${(S.settings.actPct||80)===v?'on':''}" data-a="actPct" data-v="${v}">${v} %</button>`).join('')}</div>`:''}
+      <span class="small">Aktuell zählt <b>${Math.round(f*100)} %</b> deiner aktiven Energie aus Health.</span>
+      <span class="muted tiny">${m==='auto'?'Automatisch: zuerst vorsichtig, dann begrenzt auf höchstens 25 % über der Schätzung aus Schritten und Training. Sobald der Abgleich mit der Waage möglich ist, gilt dieser.':m==='raw'?'Werte aus Health werden ungeprüft übernommen. Nicht empfohlen beim Abnehmen.':'Ein fester Anteil, z. B. 70 %, ist eine einfache, vorsichtige Variante.'}</span></div>
+    <h2>Ruheenergie</h2><div class="panel"><span class="small">Grundumsatz nach Formel: <b>${b?fmtInt(b):'–'} kcal</b>${mr?` · Health Ø: <b>${fmtInt(mr)} kcal</b>`:''}.</span>
+      <span class="muted tiny">Liegt Health mehr als 15 % über der Formel, rechnet FitDash mit höchstens ${b?fmtInt(b*1.15):'–'} kcal.</span></div>
+    ${e?`<div class="panel"><span class="small">Damit Ø Verbrauch: <b>${fmtInt(e.tdee)} kcal</b> pro Tag (Ruhe ${fmtInt(e.base)} + aktiv ${fmtInt(e.act)}${e.actEst?' geschätzt':''}).</span></div>`:''}`;
+  return{title:'Energie-Check',html}},
 customize(){
   const shown=S.settings.dashboard,hidden=Object.keys(GOALS).filter(k=>!shown.includes(k));
   let html='<h2>Angezeigte Ziele</h2><div class="list">'+shown.map((k,i)=>`<div>${ICON[k]}<span class="grow">${GOALS[k].t}</span>
@@ -1724,7 +1754,7 @@ nutrition(){
       ${ref?bar(v/ref,s==='met'?'good':s==='missed'?'bad':'warn'):''}<span class="muted tiny">${targetText(tt,u)}</span></div>`}).join('')}</div>
     <h2>Energiebilanz heute</h2><div class="list">
       <div><span class="grow">Gegessen</span><b class="num">${fmtInt(d.kcal)} kcal</b></div>
-      <div><span class="grow">Aktiv verbrannt</span><b class="num">${fmtInt(kc('active',d.active))} kcal</b></div>
+      <div><span class="grow">Aktiv verbrannt${AF()<0.99?` <span class="muted tiny">(Health ${fmtInt(kc('active',d.active))}, gewertet ${Math.round(AF()*100)} %)</span>`:''}</span><b class="num">${fmtInt(kcA(d.active))} kcal</b></div>
       <div><span class="grow">Ruheenergie${d.resting>0?'':curBMR()?' <span class="muted tiny">(Grundumsatz)</span>':''}</span><b class="num">${fmtInt(d.resting>0?d.resting:curBMR())} kcal</b></div>
       <div><span class="grow muted small">Grundumsatz aktuell${bmrSrc()?' ('+bmrSrc()+')':''}</span><span class="num small">${curBMR()?fmtInt(curBMR())+' kcal':'–'}</span></div>
       <div><span class="grow"><b>${burnedFor(d)-(d.kcal||0)>=0?'Defizit':'Überschuss'}</b></span><b class="num ${defCls(hasNutr(d)?burnedFor(d)-(d.kcal||0):null)}">${hasNutr(d)?fmtInt(Math.abs(burnedFor(d)-(d.kcal||0)))+' kcal':'–'}</b></div></div>
@@ -2082,6 +2112,7 @@ more(){
       ${row('supps','Supplements',S.supps.length?S.supps.length+' im Plan':'Plan erstellen',[ICON.supps,'ico-supps'])}
       ${row('foods','Meine Lebensmittel',Object.keys(S.foods||{}).length+' gespeichert',[ICON.nutrition,'ico-nutrition'])}
       ${row('sync','Sync & Kurzbefehl',S.lastSync?'Zuletzt '+new Date(S.lastSync).toLocaleString('de-DE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Einrichten',['<svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></svg>','ico-steps'])}
+      ${row('energyCheck','Energie-Check',`Aktive Energie zählt zu ${Math.round(AF()*100)} %`,[ICON.steps,'ico-steps'])}
       ${row('notify','Erinnerungen',NS().enabled?'An':'Aus',[BELL_SVG,'ico-steps'])}
       </div>
     <h2>Einstellungen</h2>
@@ -2898,7 +2929,7 @@ function rateLimits(type,prio){   // % Körpergewicht pro Woche: rec = empfohlen
   return null}
 const PROT_PER_KG={lose:{muscle:2.4,balanced:2.2,fat:2},keep:{muscle:2.2,balanced:2,fat:2},gain:{muscle:2,balanced:1.8,fat:1.8}};
 function energyBase(){const keys=Array.from({length:14},(_,i)=>ymd(addDays(new Date(),-1-i)));
-  const rest=avgOf(keys,d=>kc('resting',d.resting)),act=avgOf(keys,d=>kc('active',d.active)),steps=avgOf(keys,d=>d.steps||0),bmr=curBMR();
+  const rest=avgOf(keys,d=>kc('resting',d.resting)),act=avgOf(keys,d=>kcA(d.active)),steps=avgOf(keys,d=>d.steps||0),bmr=curBMR();
   const cap=bmr?Math.round(bmr*1.15):null,restCapped=!!(rest&&cap&&rest.v>cap),base=rest?(restCapped?cap:rest.v):bmr;if(!base)return null;return{restCapped,restRaw:rest?Math.round(rest.v):null,base,act:act?act.v:300,actEst:!act,tdee:base+(act?act.v:300),bmr:bmr||base,steps:steps?steps.v:null,restMeasured:!!rest}}
 const r05k=x=>Math.round(x*20)/20;   // auf 0,05 kg
 function goalCalc(over={}){
@@ -3021,7 +3052,7 @@ nutrGoals(){const tg=effNutrition(),o=S.settings.macroOver||{},M=macroCalc(),R=g
       ${protCtl(M,o)}
       <span class="muted tiny">${G().corr?'Aufholphase aktiv · ':''}Kalorien aus deinem Plan${R&&!R.missing?` (${GOAL_TYPES.find(x=>x[0]===R.type)[1]}, ${fmt1((G().plan&&G().plan.pace)||R.pace||0)} kg/Woche)`:''}. Wird bei jeder Wiegung neu berechnet: Mit sinkendem Gewicht sinken Grundumsatz, Kalorien und Protein (g/kg) automatisch mit.</span>
       <button class="btn sm" data-a="push" data-v="goals">Ziel & Tempo ändern ›</button></div>
-    ${bmrLine()}
+    ${bmrLine()}<button class="link small" data-a="push" data-v="energyCheck" style="align-self:flex-start">Energie-Check: wie zuverlässig sind die Health-Werte? ›</button>
     ${fold('moFold','Eigene Vorgaben',M.custom?'aktiv':'optional, z. B. mehr Protein oder weniger Fett',`<span class="small">Leere Felder rechnet FitDash automatisch. Was übrig bleibt, wird auf Kohlenhydrate und Fett verteilt. Nicht machbare Kombinationen werden erkannt.</span>
       <div class="seg segsm">${[['g','Protein in g/Tag'],['gkg','Protein in g/kg']].map(([k,x])=>`<button class="${(o.protMode||'g')===k?'on':''}" data-a="moMode" data-v="${k}">${x}</button>`).join('')}</div>
       ${fld('prot','Protein',(o.protMode||'g')==='gkg'?'g/kg':'g',(o.protMode||'g')==='gkg'?'auto '+fmt1(M.prot/M.refW):'auto '+M.prot)}
@@ -3091,6 +3122,7 @@ function rateRecent(days=21,minK){let from=ymd(addDays(new Date(),-days));if(min
   const den=pts.reduce((a,p)=>a+(p.x-mx)**2,0);return den?pts.reduce((a,p)=>a+(p.x-mx)*(p.y-my),0)/den*7:null}
 function mAt(name,k){const e=mEntries(name);if(!e.length)return null;const b=e.filter(x=>x.k<=k);return (b.length?b[b.length-1]:e[0])}
 function measureDelta(name,from){const e=mEntries(name);if(e.length<2)return null;const a=mAt(name,from),b=e[e.length-1];if(!a||a.k===b.k)return null;return{d:b.v-a.v,from:a,to:b}}
+function realTdeeRaw(days=21){return realTdee(days)}
 function realTdee(days=21){const rate=rateRecent(days);if(rate==null)return null;const ks=Array.from({length:days},(_,i)=>ymd(addDays(new Date(),-1-i))).filter(k=>hasNutr(S.days[k])&&(S.days[k].kcal||0)>800);
   if(ks.length<10)return null;const avg=ks.reduce((a,k)=>a+S.days[k].kcal,0)/ks.length;return{tdee:Math.round(avg-rate*KCAL_PER_KG/7),avgIntake:Math.round(avg),days:ks.length,rate}}
 function planStatus(){const p=activePlan();if(!p)return null;const tk=todayKey();if(!p.start)return{p,pending:true,msgs:[]};
@@ -3223,6 +3255,8 @@ Object.assign(A,{
     const M=macroCalc(o);if(M.missing)return;if(!M.ok){toast(M.I.find(i=>i[0]==='bad')[1]+': '+fmtInt(M.prot)+' g passen nicht in deine Kalorien');return}
     S.settings.macroOver=o;moDraft=null;applyMacros();save();render();toast(v?`Protein: mind. ${fmt1(v)} g/kg = ${fmtInt(M.prot)} g`:'Protein wieder automatisch')},
   protBase(el){const o={...(S.settings.macroOver||{}),protBase:el.dataset.v};const M=macroCalc(o);if(!M.ok){toast('So nicht machbar');return}S.settings.macroOver=o;applyMacros();save();render()},
+  actMode(el){S.settings.actMode=el.dataset.v;_afT=0;save();render()},
+  actPct(el){S.settings.actPct=Number(el.dataset.v);_afT=0;save();render()},
   moMode(el){const o=moDraft||(moDraft={...(S.settings.macroOver||{})});o.protMode=el.dataset.v;o.prot=null;S.settings.macroOver={...(S.settings.macroOver||{}),protMode:el.dataset.v,prot:null};moDraft=null;save();render()},
   moApply(){const o=moDraft||S.settings.macroOver||{},M=macroCalc(o);if(M.missing||!M.ok){toast('Nicht machbar, bitte Vorgaben anpassen');return}S.settings.macroOver=o;moDraft=null;applyMacros();save();render();toast('Ernährungsziele aktualisiert')},
   moReset(){S.settings.macroOver={};moDraft=null;applyMacros();save();render();toast('Wieder automatisch')},
