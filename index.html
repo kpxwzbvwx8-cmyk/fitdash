@@ -454,6 +454,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 .rowlink{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}
 .exd{gap:8px}.setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
 .sg{display:flex;flex-direction:column;align-items:center;background:var(--surface-2);border-radius:10px;padding:6px 4px}
+.splitbar button.ghost{background:none;border:1.5px dashed var(--muted)}
 .unitsel .on .muted{color:rgba(255,255,255,.85)}.unitsel button.ghost{background:none;border:1.5px dashed var(--muted)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -479,7 +480,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.26";
+const APP_VERSION="2026-12-08.27";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -643,9 +644,18 @@ function nutrStatus(k){
   return 'missed';
 }
 function nutrientStatus(t,v){if(!isSet(t))return 'nodata';if(isMet(t,v))return 'met';if(t.max!=null&&v>t.max)return 'missed';return 'pending'}
+/* Splits: Gruppen von Einheiten. Wochenziel entweder feste Anzahl oder "Split einmal komplett" */
+function splits(){if(!S.splits){S.splits=[];if(S.templates.length){S.splits.push({id:uid(),name:'Torso / Limbs',ids:S.templates.map(t=>t.id)});S.settings.activeSplit=S.splits[0].id;S.settings.weeklyMode=S.settings.weeklyMode||'split'}save()}
+  S.splits.forEach(x=>x.ids=x.ids.filter(id=>S.templates.some(t=>t.id===id)));return S.splits}
+const activeSplit=()=>splits().find(x=>x.id===S.settings.activeSplit)||null;
+const splitTpls=sp=>sp?sp.ids.map(id=>S.templates.find(t=>t.id===id)).filter(Boolean):[];
+const unlisted=()=>S.templates.filter(t=>!splits().some(x=>x.ids.includes(t.id)));
+const splitMode=()=>S.settings.weeklyMode==='split'&&activeSplit()&&activeSplit().ids.length>0;
+function wTarget(){return splitMode()?activeSplit().ids.length:S.settings.weekly}
+function wCount(ws){if(!splitMode())return weekCount(ws);const s=ymd(ws),e=ymd(addDays(ws,7)),ids=activeSplit().ids;return new Set(S.sessions.filter(x=>x.date>=s&&x.date<e&&ids.includes(x.templateId)).map(x=>x.templateId)).size}
 function weekCount(ws){const s=ymd(ws),e=ymd(addDays(ws,7));return S.sessions.filter(x=>x.date>=s&&x.date<e).length}
 function weekStatus(ws){
-  const c=weekCount(ws); if(c>=S.settings.weekly) return 'met';
+  const c=wCount(ws); if(c>=wTarget()) return 'met';
   const now=new Date(); if(ws>now) return 'nodata';
   return addDays(ws,7)>now?'pending':'missed';
 }
@@ -674,7 +684,7 @@ function weekSummary(ws){
   if(en.includes('steps')&&S.settings.stepWeekAvg){const w=weekSteps(ws);if(w.sum>0)parts.push({t:'Schritte Ø',met:Math.round(w.done?w.weekAvg:w.avg),ev:S.settings.stepWeekAvg,r:Math.min((w.done?w.weekAvg:w.avg)/S.settings.stepWeekAvg,1),txt:`Ø ${fmtInt(w.done?w.weekAvg:w.avg)} von ${fmtInt(S.settings.stepWeekAvg)}`})}
   if(en.includes('steps')){const st=past.map(stepsStatus),met=st.filter(x=>x==='met').length,ev=st.filter(x=>x==='met'||x==='missed').length;parts.push({t:'Schritte',met,ev,r:ev?met/ev:null,txt:`${met} von ${ev} Tagen`})}
   if(en.includes('nutrition')){const st=past.map(nutrStatus),met=st.filter(x=>x==='met').length,ev=st.filter(x=>x==='met'||x==='missed').length;parts.push({t:'Ernährung',met,ev,r:ev?met/ev:null,txt:`${met} von ${ev} Tagen`})}
-  if(en.includes('workout')){const c=weekCount(ws),t=S.settings.weekly;parts.push({t:'Krafttraining',met:c,ev:t,r:Math.min(c/t,1),txt:`${c} von ${t} Einheiten`})}
+  if(en.includes('workout')){const c=wCount(ws),t=wTarget();parts.push({t:'Krafttraining',met:c,ev:t,r:Math.min(c/t,1),txt:`${c} von ${t} Einheiten`})}
   const rs=parts.filter(p=>p.r!=null),score=rs.length?Math.round(rs.reduce((a,p)=>a+p.r,0)/rs.length*100):null;
   const rows=deficitRows(ws),dd=rows.filter(r=>r.def!=null),total=dd.reduce((a,r)=>a+r.def,0);
   const wNow=avgWeight(keys[0],ymd(addDays(ws,7))),wPrev=avgWeight(ymd(addDays(ws,-7)),keys[0]);
@@ -825,7 +835,9 @@ function ppkControl(id){const v=S.settings.proteinPerKg;
     <span class="muted tiny">Richtwerte: 1,2–1,6 Erhalt · 1,6–2,2 Muskelaufbau oder Abnehmen mit Krafttraining.</span></div>`}
 /* Makros: automatisch aus Plan (Kalorien) + Regeln, optional eigene Vorgaben mit Machbarkeitsprüfung */
 function macroCalc(o){o=o||S.settings.macroOver||{};const R=goalCalc(),w=latestWeight(),kg=R&&!R.missing?R.kg:w?w.v:null;if(!kg)return{missing:true};
-  const refW=R&&!R.missing?R.refW:kg,corr=G().corr,planK=corr?corr.kcal:G().plan&&G().plan.intake?G().plan.intake:R&&!R.missing?R.intake:null;
+  const refW=R&&!R.missing?R.refW:kg,corr=G().corr,pl=G().plan;
+  // Kalorien immer aus dem aktuellen Gewicht neu: Verbrauch sinkt beim Abnehmen, also sinkt auch die Zufuhr
+  const RP=pl&&R&&!R.missing?goalCalc({pace:pl.pace,type:pl.type,prio:pl.prio,byDate:pl.byDate||null}):R,planK=corr?corr.kcal:RP&&!RP.missing?RP.intake:pl&&pl.intake?pl.intake:null;
   const kcal=o.kcal||planK;if(!kcal)return{missing:true};
   const autoPpk=R&&!R.missing?R.ppk:1.8,type=R&&!R.missing?R.type:'keep';
   const prot=o.prot?Math.round(o.protMode==='gkg'?o.prot*refW:o.prot):Math.round(autoPpk*refW);
@@ -841,6 +853,9 @@ function macroCalc(o){o=o||S.settings.macroOver||{};const R=goalCalc(),w=latestW
   if(o.kcal&&planK&&Math.abs(o.kcal-planK)>=100)I.push(['warn','Weicht von deinem Plan ab',`Dein Plan sieht ${fmtInt(planK)} kcal vor. Mit ${fmtInt(o.kcal)} kcal ${o.kcal<planK?'nimmst du schneller ab':'kommst du langsamer voran'} als geplant, der Plan-Abgleich zeigt das.`]);
   if(o.kcal&&o.kcal<(S.profile.sex==='w'?1200:1500)){ok=false;I.push(['bad','Zu wenig Kalorien',`Unter ${S.profile.sex==='w'?'1.200':'1.500'} kcal pro Tag ist ohne ärztliche Begleitung nicht sinnvoll.`])}
   return{ok,kcal,planK,prot,ppk,fat:Math.round(fat),fatFloor,carbs:Math.round(carbs),fiber:o.fiber||30,refW,type,I,custom:!!(o.kcal||o.prot||o.fatMax||o.carbsMax||o.fiber)}}
+let macroSig='';
+function autoMacros(){if(S.demo||!G().plan)return;const w=latestWeight(),e=energyBase(),sig=[w&&w.v,w&&w.k,e&&Math.round(e.tdee/10),JSON.stringify(S.settings.macroOver||{}),G().corr&&G().corr.kcal,G().plan.pace,todayKey()].join('|');
+  if(sig===macroSig||S.settings.macroSig===sig){macroSig=sig;return}macroSig=sig;try{const M=applyMacros();if(M&&!M.missing&&M.ok){S.settings.macroSig=sig;save()}}catch(e){}}
 function applyMacros(){const M=macroCalc();if(M.missing||!M.ok)return M;const n=S.settings.nutrition=S.settings.nutrition||{},o=S.settings.macroOver||{};
   n.kcal=M.type==='lose'?{min:null,max:M.kcal}:{min:M.kcal-100,max:M.kcal+100};
   S.settings.proteinPerKg=o.prot?(o.protMode==='gkg'?o.prot:null):Math.round(M.ppk*10)/10;n.protein={min:M.prot,max:null};
@@ -904,12 +919,12 @@ function muscleOf(n){n=norm(n);const m=MUSCLES.find(([,r])=>r.test(n));return m?
 function volume(from,to){const v={};S.sessions.filter(s=>s.date>=from&&s.date<to).forEach(s=>s.exercises.forEach(e=>{const n=e.sets.filter(x=>x.r>0).length;if(n){const m=muscleOf(e.name);v[m]=(v[m]||0)+n}}));return v}
 const WEEKDAYS_DE=['sonntag','montag','dienstag','mittwoch','donnerstag','freitag','samstag'];
 function nextTraining(){
-  if(!S.templates.length)return null;
+  const T=activeSplit()&&activeSplit().ids.length?splitTpls(activeSplit()):S.templates;if(!T.length)return null;
   const tk=todayKey(),doneToday=S.sessions.filter(s=>s.date===tk);
-  const dayPlan=S.templates.some(t=>WEEKDAYS_DE.some(w=>norm(t.name).startsWith(w)));
-  const today=S.templates.find(t=>norm(t.name).startsWith(WEEKDAYS_DE[new Date().getDay()]));
-  const last=sortedSessions().find(s=>S.templates.some(t=>t.id===s.templateId));
-  const next=last?S.templates[(S.templates.findIndex(t=>t.id===last.templateId)+1)%S.templates.length]:S.templates[0];
+  const dayPlan=T.some(t=>WEEKDAYS_DE.some(w=>norm(t.name).startsWith(w)));
+  const today=T.find(t=>norm(t.name).startsWith(WEEKDAYS_DE[new Date().getDay()]));
+  const last=sortedSessions().find(s=>T.some(t=>t.id===s.templateId));
+  const next=last?T[(T.findIndex(t=>t.id===last.templateId)+1)%T.length]:T[0];
   return{doneToday,dayPlan,today,next};
 }
 
@@ -1417,7 +1432,7 @@ function nudges(now=new Date()){
     if(miss.length)out.push({id:`g:nutr:${tk}`,kind:'nutr',at:toMin(N.nutrAt),go:'nutrition',title:'Ernährungsziel noch offen',body:'Es fehlen noch: '+miss.join(', ')+'.'})}
   if(en.includes('workout')&&mins>=toMin(N.workoutAt)){const n=nextTraining();
     if(n&&n.today&&!n.doneToday.length)out.push({id:`g:wo:${tk}`,kind:'workout',at:toMin(N.workoutAt),go:'workout',title:`Heute steht ${n.today.name} an`,body:n.today.exercises.slice(0,3).map(e=>e.name).join(' · ')+(n.today.exercises.length>3?' …':'')});
-    const ws=weekStart(new Date()),c=weekCount(ws),left=S.settings.weekly-c,daysLeft=7-wdIdx(tk);
+    const ws=weekStart(new Date()),c=wCount(ws),left=wTarget()-c,daysLeft=7-wdIdx(tk);
     if(left>0&&left>=daysLeft)out.push({id:`g:week:${tk}`,kind:'week',at:toMin(N.workoutAt),go:'workout',title:`Noch ${left} Einheit${left>1?'en':''} diese Woche`,body:`Nur noch ${daysLeft} Tag${daysLeft>1?'e':''} bis Sonntag. ${c} von ${S.settings.weekly} geschafft.`})}
   if(mins>=toMin(N.syncAt)&&!syncedToday()&&!S.demo)out.push({id:`g:sync:${tk}`,kind:'sync',at:toMin(N.syncAt),go:'sync',title:'Heute noch nicht synchronisiert',body:'Hol deine Schritte und Nährwerte, damit deine Ziele stimmen.'});
   S.supps.filter(p=>!p.paused).forEach(p=>{const dl=stockDays(p);if(dl!=null&&dl<=5&&mins>=toMin('10:00'))out.push({id:`st:${tk}:${p.id}`,kind:'stock',at:toMin('10:00'),pid:p.id,go:'supps',title:`${p.name}: Vorrat fast leer`,body:dl<=0?'Nichts mehr da laut Vorrat.':`Reicht noch ca. ${dl} Tag${dl===1?'':'e'}.`})});
@@ -1591,7 +1606,7 @@ function applyTheme(){const t=S.settings.theme||'system',r=document.documentElem
   if(t==='system')delete r.dataset.theme;else r.dataset.theme=t;
   let m=document.querySelector('meta[name="theme-color"]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.appendChild(m)}
   m.content=getComputedStyle(document.body).getPropertyValue('--bg').trim()||'#f2f4f7'}
-function render(){
+function render(){autoMacros();
   const c=cur(),r=VIEWS[c.v](c);
   $('#title').textContent=r.title;$('#subtitle').innerHTML=(r.sub?esc(r.sub):'')+(r.status?`${r.sub?' · ':''}<span class="hstat st-${r.status}">${STATUS[r.status]||r.status}</span>`:'');
   $('#back').hidden=stacks[tab].length<2;
@@ -1636,6 +1651,18 @@ appearance(){const st=S.settings,seg=(f,opts,cur)=>`<div class="seg" role="radio
     <div class="panel"><label class="check"><input type="checkbox" ${st.foldStats?'checked':''} data-in="foldStats"><span class="grow">Statistiken & Wochenübersichten eingeklappt<br><span class="muted tiny">Diagramme und Verläufe erst beim Antippen öffnen</span></span></label></div>
     <div class="list"><button class="rowbtn" data-a="push" data-v="customize"><span class="grow"><b>Dashboard-Kacheln</b><br><span class="muted small">Welche Kacheln, in welcher Reihenfolge</span></span><span class="muted">›</span></button></div>`;
   return{title:'Ansicht & Layout',html}},
+splitEdit(c){const sp=splits().find(x=>x.id===c.id);if(!sp)return{title:'Split',html:'<div class="panel muted">Nicht gefunden.</div>'};
+  const inS=splitTpls(sp),other=S.templates.filter(t=>!sp.ids.includes(t.id));
+  const html=`<div class="panel"><label class="field" for="spName">Name<input id="spName" type="text" value="${esc(sp.name)}" data-in="spName" data-id="${sp.id}" placeholder="z. B. Torso / Limbs"></label>
+      ${activeSplit()&&activeSplit().id===sp.id?'<span class="chip st-met">Aktiver Split fürs Wochenziel</span>':`<button class="btn sm" data-a="splitAct" data-id="${sp.id}">Als Wochenziel nutzen</button>`}</div>
+    <h2>Einheiten im Split</h2><div class="list">${inS.map((t,i)=>`<div><span class="grow"><b>${esc(t.name)}</b><br><span class="muted small">${t.exercises.length} Übungen</span></span>
+      <button class="btn sm" data-a="spMove" data-id="${sp.id}" data-t="${t.id}" data-d="-1" ${i===0?'disabled':''} aria-label="nach oben">↑</button><button class="btn sm" data-a="spMove" data-id="${sp.id}" data-t="${t.id}" data-d="1" ${i===inS.length-1?'disabled':''} aria-label="nach unten">↓</button>
+      <button class="btn sm" data-a="spTog" data-id="${sp.id}" data-t="${t.id}">Entfernen</button></div>`).join('')||'<div class="muted">Noch leer.</div>'}</div>
+    <button class="btn" data-a="newTemplate" data-split="${sp.id}">+ Neue Einheit in diesem Split</button>
+    ${other.length?`<h2>Vorhandene hinzufügen</h2><div class="list">${other.map(t=>`<button class="rowbtn" data-a="spTog" data-id="${sp.id}" data-t="${t.id}"><span class="grow">${esc(t.name)}<br><span class="muted small">${(()=>{const o=splits().find(x=>x.ids.includes(t.id));return o?'in „'+esc(o.name)+'“':'ohne Split'})()}</span></span><span class="link">Hinzufügen</span></button>`).join('')}</div>`:''}
+    <span class="muted tiny">Eine Einheit kann in mehreren Splits sein. Entfernte Einheiten bleiben erhalten und stehen unter „Ohne Split“.</span>
+    ${c.confirm?`<div class="panel"><span>Split „${esc(sp.name)}“ löschen? Die Einheiten bleiben erhalten.</span><div class="rowflex"><button class="btn" data-a="spDelNo">Abbrechen</button><button class="btn danger" data-a="spDelYes" data-id="${sp.id}">Löschen</button></div></div>`:`<button class="btn danger" data-a="spDel">Split löschen</button>`}`;
+  return{title:sp.name||'Split',sub:'Split',html}},
 customize(){
   const shown=S.settings.dashboard,hidden=Object.keys(GOALS).filter(k=>!shown.includes(k));
   let html='<h2>Angezeigte Ziele</h2><div class="list">'+shown.map((k,i)=>`<div>${ICON[k]}<span class="grow">${GOALS[k].t}</span>
@@ -1696,11 +1723,12 @@ nutrition(){
   return{title:'Ernährung',status:nutrStatus(tk),top,html};
 },
 workout(c){
-  const ws=weekStart(new Date()),cnt=weekCount(ws),t=S.settings.weekly,tk=todayKey(),daysLeft=7-wdIdx(tk);
+  const SP=splits(),sel=c.split||(activeSplit()?activeSplit().id:(SP[0]?SP[0].id:'none')),selSp=SP.find(x=>x.id===sel),pool=sel==='none'?unlisted():splitTpls(selSp);
+  const ws=weekStart(new Date()),cnt=wCount(ws),t=wTarget(),tk=todayKey(),daysLeft=7-wdIdx(tk);
   const weekSess=S.sessions.filter(x=>x.date>=ymd(ws)&&x.date<ymd(addDays(ws,7))).sort((a,b)=>a.date.localeCompare(b.date)||a.ts-b.ts);
   const n=nextTraining(),sug=n&&(n.today||n.next),done=new Set(weekSess.map(x=>x.templateId).filter(Boolean));
-  const si=sug?S.templates.findIndex(x=>x.id===sug.id):0,ordered=S.templates.length?[...S.templates.slice(si),...S.templates.slice(0,si)]:[];
-  const open=S.templates.filter(x=>!done.has(x.id)),view=c.view||S.settings.woView||'cards';
+  const si=sug?Math.max(0,pool.findIndex(x=>x.id===sug.id)):0,ordered=pool.length?[...pool.slice(si),...pool.slice(0,si)]:[];
+  const open=(splitMode()?splitTpls(activeSplit()):S.templates).filter(x=>!done.has(x.id)),view=c.view||S.settings.woView||'cards';
   const lastOf=id=>sortedSessions().find(x=>x.templateId===id);
   const topSet=e=>{const ok=e.sets.filter(x=>x.r>0);if(!ok.length)return '';const b=ok.reduce((a,x)=>e1rm(x.w,x.r)>e1rm(a.w,a.r)?x:a);return b.w>0?`${fmt1(b.w)} kg × ${b.r}`:`${b.r} Wdh.`};
   const tag=tp=>done.has(tp.id)?'<span class="chip st-met">diese Woche erledigt</span>':n&&n.today&&n.today.id===tp.id?'<span class="chip st-pending">heute laut Plan</span>':sug&&sug.id===tp.id?'<span class="chip st-nodata">als Nächstes</span>':'';
@@ -1708,13 +1736,16 @@ workout(c){
     <span class="muted small">${tp.exercises.length} Übungen · zuletzt ${last?fmtDay(last.date):'noch nie'}</span>
     <div class="tex">${tp.exercises.slice(0,7).map(e=>{const pe=last&&last.exercises.find(x=>norm(x.name)===norm(e.name));return `<div><span class="grow">${esc(e.name)}</span><span class="tiny muted num">${pe&&topSet(pe)?topSet(pe):e.sets+' × '+repRange(e)}</span></div>`}).join('')}${tp.exercises.length>7?`<div class="muted tiny">+ ${tp.exercises.length-7} weitere</div>`:''}</div>
     <div class="btnrow"><button class="btn primary" data-a="startSession" data-id="${tp.id}">Heute trainieren</button><button class="btn" data-a="push" data-v="template" data-id="${tp.id}">Details</button></div></div>`};
-  const top=`<div class="panel"><div class="rowflex"><b style="font-family:var(--font-display);font-size:20px">${cnt} von ${t} Einheiten</b><button class="link small" data-a="push" data-v="workoutGoals">Ziel ${t}/Woche</button></div>
+  const top=`<div class="panel"><div class="rowflex"><b style="font-family:var(--font-display);font-size:20px">${cnt} von ${t} Einheiten</b><button class="link small" data-a="push" data-v="workoutGoals">${splitMode()?'Ziel: '+esc(activeSplit().name):'Ziel '+t+'/Woche'}</button></div>
     ${bar(cnt/t,cnt>=t?'good':'k-workout',true)}<span class="muted small">${cnt>=t?'Wochenziel geschafft.':`Noch ${t-cnt} offen · ${daysLeft} Tag${daysLeft>1?'e':''} bis Sonntag`}</span></div>`;
-  const html=`${S.templates.length?`<div class="rowflex" style="align-items:center;margin-top:6px"><h2 style="margin:0">Trainings</h2><div class="seg segsm">${[['cards','Karten'],['list','Liste']].map(([k,x])=>`<button class="${view===k?'on':''}" data-a="woView" data-v="${k}">${x}</button>`).join('')}</div></div>
+  const splitBar=`<div class="chips splitbar">${SP.map(x=>`<button class="${sel===x.id?'on':''}" data-a="woSplit" data-id="${x.id}">${esc(x.name)}${activeSplit()&&activeSplit().id===x.id?' ★':''}</button>`).join('')}${unlisted().length||!SP.length?`<button class="${sel==='none'?'on':''}" data-a="woSplit" data-id="none">Ohne Split · ${unlisted().length}</button>`:''}<button class="ghost" data-a="splitNew">+ Split</button></div>
+    ${selSp?`<div class="rowflex" style="align-items:center"><span class="muted small">${selSp.ids.length} Einheiten${activeSplit()&&activeSplit().id===selSp.id?' · dein aktiver Split':''}</span><button class="link small" data-a="push" data-v="splitEdit" data-id="${selSp.id}">Split bearbeiten</button></div>`:sel==='none'?'<span class="muted small">Einzelne Einheiten, die keinem Split zugeordnet sind.</span>':''}`;
+  const html=`${splitBar}${pool.length||S.templates.length?`<div class="rowflex" style="align-items:center;margin-top:6px"><h2 style="margin:0">Trainings</h2><div class="seg segsm">${[['cards','Karten'],['list','Liste']].map(([k,x])=>`<button class="${view===k?'on':''}" data-a="woView" data-v="${k}">${x}</button>`).join('')}</div></div>
     ${view==='cards'?`<div class="tcar">${ordered.map(card).join('')}</div>${ordered.length>1?'<span class="muted tiny" style="text-align:center">← wischen für weitere Trainings →</span>':''}`
       :`<div class="list">${ordered.map(tp=>{const last=lastOf(tp.id);return `<div><button class="grow rowlink" data-a="push" data-v="template" data-id="${tp.id}"><b>${esc(tp.name)}</b> ${tag(tp)}<br><span class="muted small">${tp.exercises.length} Übungen · zuletzt ${last?fmtDay(last.date):'noch nie'}</span></button><button class="btn sm primary" data-a="startSession" data-id="${tp.id}">Start</button></div>`}).join('')}</div>`}`
     :'<div class="panel"><b>Noch kein Trainingsplan</b><span class="small muted">Leg deine Einheiten an oder füge deinen Plan als Text ein.</span></div>'}
-    <div class="btnrow"><button class="btn" data-a="newTemplate">+ Neue Einheit</button><button class="btn" data-a="push" data-v="planImport">Plan als Text</button></div>
+    ${!pool.length&&S.templates.length?'<div class="panel small muted">In diesem Split sind noch keine Einheiten. Leg eine neue an oder füge vorhandene unter „Split bearbeiten“ hinzu.</div>':''}
+    <div class="btnrow"><button class="btn" data-a="newTemplate" data-split="${sel}">+ Neue Einheit${selSp?' in „'+esc(selSp.name)+'“':''}</button><button class="btn" data-a="push" data-v="planImport">Plan als Text</button></div>
     <h2>Diese Woche · ${weekLabel(ws)}</h2><div class="list">${weekSess.length?weekSess.map(x=>{const d0=x.ts?new Date(x.ts):null,tm=d0&&ymd(d0)===x.date&&(d0.getHours()||d0.getMinutes())?d0.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'';const sets=x.exercises.reduce((a,e)=>a+e.sets.filter(z=>z.r>0).length,0);
       return `<button class="rowbtn" data-a="editSession" data-id="${x.id}"><span class="ico ico-workout">${ICON.workout}</span><span class="grow"><b>${esc(x.title)}</b><br><span class="muted small">${fmtDay(x.date)}${tm?' · '+tm:''} · ${x.exercises.length} Übungen · ${sets} Sätze</span></span><span class="muted">›</span></button>`}).join(''):'<div class="muted">Diese Woche noch kein Training.</div>'}</div>
     ${open.length&&cnt<t?`<div class="panel"><span class="small"><b>Noch offen diese Woche:</b></span><div class="chips">${open.map(tp=>`<button data-a="startSession" data-id="${tp.id}">${esc(tp.name)} ▸</button>`).join('')}</div></div>`:''}
@@ -1814,7 +1845,7 @@ day(c){
   const suppHtml=S.supps.length?`<h2>Supplements</h2>${sdd.length||sx.length?`<div class="list">${sdd.map(x=>doseRow(x,k)).join('')}${sx.map(e=>{const p=S.supps.find(q=>q.id===e.pid);return p?`<div><span class="grow">${esc(p.name)} <span class="muted small">zusätzlich · ${qtyTxt(p,e.qty)} · ${e.t||''}</span></span></div>`:''}).join('')}</div>`:'<div class="panel muted small">An diesem Tag war nichts geplant.</div>'}`:'';
   const html=suppHtml+`<h2>Krafttraining</h2><div class="list">
       ${ss.map(s=>`<button class="rowbtn" data-a="editSession" data-id="${s.id}"><span class="grow"><b>${esc(s.title)}</b><br><span class="muted small">${esc(s.exercises.map(e=>e.name).join(' · '))}</span></span><span class="muted">›</span></button>`).join('')||'<div class="muted">Kein Training gebucht</div>'}
-      <div><span class="grow">Wochenpensum</span><span class="num">${weekCount(weekStart(parseYmd(k)))} / ${S.settings.weekly}</span></div></div>
+      <div><span class="grow">Wochenpensum</span><span class="num">${wCount(weekStart(parseYmd(k)))} / ${wTarget()}</span></div></div>
     ${S.templates.length?`<details><summary>Training an diesem Tag buchen</summary><div class="list">${S.templates.map(t=>`<button class="rowbtn" data-a="startSession" data-id="${t.id}" data-k="${k}"><span class="grow">${esc(t.name)}</span><span class="muted">›</span></button>`).join('')}</div></details>`:''}
     <details><summary>Werte manuell eintragen</summary><div style="display:flex;flex-direction:column;gap:8px">
       <label class="field" for="man-weight">Gewicht (kg)<input id="man-weight" type="text" inputmode="decimal" value="${fmtRaw(S.body[k]?.weight)}" data-in="manualW" data-k="${k}"></label>
@@ -2025,7 +2056,7 @@ more(){
   const html=`<h2>Ansicht</h2><div class="list">${row('appearance','Ansicht & Layout',`${{system:'Automatisch',light:'Hell',dark:'Dunkel'}[th]} · Dashboard ${LAY[S.settings.dashLayout||'list']} · Schrift ${SZ[S.settings.uiSize||'m']}`,['<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>','ico-steps'])}
       ${row('customize','Dashboard-Kacheln','Auswahl und Reihenfolge',[ICON.workout,'ico-workout'])}</div>
     <h2>Bereiche</h2><div class="list">
-      ${row('goalHub','Ziele',(()=>{const R=goalCalc();return R.missing?'Ziel, Tempo, Ernährung, Schritte, Training':`${GOAL_TYPES.find(x=>x[0]===R.type)[1]} · ${fmtInt((macroCalc().kcal)||R.intake)} kcal · ${fmtInt(S.settings.stepGoal)} Schritte · ${S.settings.weekly}× Training`})(),['<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>','ico-nutrition'])}
+      ${row('goalHub','Ziele',(()=>{const R=goalCalc();return R.missing?'Ziel, Tempo, Ernährung, Schritte, Training':`${GOAL_TYPES.find(x=>x[0]===R.type)[1]} · ${fmtInt((macroCalc().kcal)||R.intake)} kcal · ${fmtInt(S.settings.stepGoal)} Schritte · ${splitMode()?esc(activeSplit().name):wTarget()+'× Training'}`})(),['<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>','ico-nutrition'])}
       ${row('profile','Profil',S.profile.name||'Größe, Gewicht, Zielgewicht',[ICON.body,'ico-body'])}
       ${row('supps','Supplements',S.supps.length?S.supps.length+' im Plan':'Plan erstellen',[ICON.supps,'ico-supps'])}
       ${row('foods','Meine Lebensmittel',Object.keys(S.foods||{}).length+' gespeichert',[ICON.nutrition,'ico-nutrition'])}
@@ -2117,7 +2148,7 @@ function card(k,tk,d){
       p=s.due?(s.taken+s.skip)/s.due:null;st=s.due&&!s.open?'met':s.due?'pending':'nodata';
       const bits=[];if(s.late)bits.push(`<span class="${st==='met'?'':'st-missed'}">${s.late} überfällig</span>`);if(iss)bits.push(`${iss} Hinweis${iss>1?'e':''} zur Einnahme`);
       if(bits.length)extra=`<span class="small">${bits.join(' · ')}</span>`}
-  }else{const c=weekCount(weekStart(new Date())),t=S.settings.weekly;val=`${c} / ${t}`;det='Einheiten diese Woche';p=c/t;st=c>=t?'met':'pending'}
+  }else{const c=wCount(weekStart(new Date())),t=wTarget();val=`${c} / ${t}`;det=splitMode()?esc(activeSplit().name)+' diese Woche':'Einheiten diese Woche';p=c/t;st=c>=t?'met':'pending'}
   return `<button class="card ${st==='met'?'met':''} ${st==='missed'?'missed':''}" data-a="push" data-v="${k}">
     <span class="head"><span class="ico ico-${k}">${ICON[k]}</span><span class="grow">${GOALS[k].t}</span>${st==='met'?'<span class="small">Erreicht</span>':''}<span aria-hidden="true">›</span></span>
     <span class="line2"><span class="val">${val}</span><span class="detail">${det}</span></span>${p==null?'':bar(p,st==='missed'?'bad':'k-'+k)}${extra||''}</button>`;
@@ -2274,19 +2305,27 @@ const A={
   moveGoal(el){const a=S.settings.dashboard,i=a.indexOf(el.dataset.k),j=i+Number(el.dataset.d);if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();render()},
   woView(el){cur().view=el.dataset.v;S.settings.woView=el.dataset.v;save();render()},
   startOn(el){const k=$('#tDate').value;if(!k){toast('Bitte ein Datum wählen');return}el.dataset.k=k>todayKey()?todayKey():k;A.startSession(el)},
+  woSplit(el){cur().split=el.dataset.id;render()},
+  woMode(el){S.settings.weeklyMode=el.dataset.v;if(el.dataset.v==='split'&&!activeSplit()&&splits()[0])S.settings.activeSplit=splits()[0].id;save();render()},
+  splitAct(el){S.settings.activeSplit=el.dataset.id;S.settings.weeklyMode='split';save();render();toast('Wochenziel: Split einmal pro Woche')},
+  splitNew(){const sp={id:uid(),name:'Neuer Split',ids:[]};splits().push(sp);save();push({v:'splitEdit',id:sp.id});setTimeout(()=>{const i=$('#spName');if(i){i.focus();i.select()}},80)},
+  spTog(el){const sp=splits().find(x=>x.id===el.dataset.id);if(!sp)return;const t=el.dataset.t;sp.ids=sp.ids.includes(t)?sp.ids.filter(x=>x!==t):[...sp.ids,t];save();render()},
+  spMove(el){const sp=splits().find(x=>x.id===el.dataset.id),i=sp.ids.indexOf(el.dataset.t),j=i+Number(el.dataset.d);if(j<0||j>=sp.ids.length)return;[sp.ids[i],sp.ids[j]]=[sp.ids[j],sp.ids[i]];save();render()},
+  spDel(){cur().confirm=true;render()},spDelNo(){cur().confirm=false;render()},
+  spDelYes(el){S.splits=splits().filter(x=>x.id!==el.dataset.id);if(S.settings.activeSplit===el.dataset.id){S.settings.activeSplit=S.splits[0]?S.splits[0].id:null}save();back();toast('Split gelöscht')},
   weekly(el){S.settings.weekly=Math.max(1,Math.min(14,S.settings.weekly+Number(el.dataset.d)));save();render()},
   planMine(){$('#planbox').value=MY_PLAN;cur().text=MY_PLAN;cur().preview=parsePlan(MY_PLAN);render();$('#planbox').value=MY_PLAN},
   planPreview(){const t=$('#planbox').value;cur().text=t;cur().preview=parsePlan(t);render();$('#planbox').value=t},
   planSave(){const list=cur().preview||[];
-    list.forEach(p=>{const ex=S.templates.find(t=>norm(t.name)===norm(p.name));if(ex)ex.exercises=p.exercises;else S.templates.push({id:uid(),name:p.name,exercises:p.exercises})});
+    list.forEach(p=>{const ex=S.templates.find(t=>norm(t.name)===norm(p.name));if(ex)ex.exercises=p.exercises;else{const nid=uid();S.templates.push({id:nid,name:p.name,exercises:p.exercises});const sp=activeSplit();if(sp)sp.ids.push(nid)}});
     save();back();toast(list.length+' Vorlagen gespeichert')},
-  newTemplate(){push({v:'tedit',draft:{name:'',exercises:[{name:'',sets:3,reps:'8-12'}]}})},
+  newTemplate(el){push({v:'tedit',split:el&&el.dataset.split&&el.dataset.split!=='none'?el.dataset.split:null,draft:{name:'',exercises:[{name:'',sets:3,reps:'8-12'}]}})},
   editTemplate(el){const t=S.templates.find(x=>x.id===el.dataset.id);push({v:'tedit',id:t.id,draft:{name:t.name,exercises:t.exercises.map(e=>({name:e.name,sets:e.sets,reps:repRange(e).replace('–','-'),rest:e.rest??''}))}})},
   tAdd(){cur().draft.exercises.push({name:'',sets:3,reps:'8-12'});render()},
   tRm(el){cur().draft.exercises.splice(Number(el.dataset.i),1);render()},
   tSave(){const c=cur(),d=c.draft;if(!d.name.trim()){toast('Bitte einen Namen eingeben');return}
     const ex=d.exercises.filter(e=>e.name.trim()).map(e=>({name:e.name.trim(),sets:Math.max(1,parseInt(e.sets)||1),...(parseRange(e.reps)||{repsMin:10,repsMax:10}),...(parseInt(e.rest)>0?{rest:parseInt(e.rest)}:{})}));
-    if(c.id){Object.assign(S.templates.find(t=>t.id===c.id),{name:d.name.trim(),exercises:ex})}else S.templates.push({id:uid(),name:d.name.trim(),exercises:ex});
+    if(c.id){Object.assign(S.templates.find(t=>t.id===c.id),{name:d.name.trim(),exercises:ex})}else{const nid=uid();S.templates.push({id:nid,name:d.name.trim(),exercises:ex});const sp=c.split&&splits().find(x=>x.id===c.split);if(sp)sp.ids.push(nid)}
     save();back();toast('Vorlage gesichert')},
   tDel(){cur().confirmDel=true;render()},tDelNo(){cur().confirmDel=false;render()},
   tDelYes(){const id=cur().id;S.templates=S.templates.filter(t=>t.id!==id);save();stacks[tab]=stacks[tab].filter(x=>!(x.v==='template'&&x.id===id)&&!(x.v==='tedit'&&x.id===id));render();toast('Vorlage gelöscht')},
@@ -2376,6 +2415,7 @@ const A={
   recapOpen(el){closeRecap();tab='cal';stacks.cal=[stacks.cal[0],{v:'week',k:el.dataset.k}];render();window.scrollTo(0,0)}
 };
 const INPUTS={
+  spName(el){const sp=splits().find(x=>x.id===el.dataset.id);if(sp){sp.name=el.value.trim()||'Split';save()}},
   mo(el){const o=moDraft||(moDraft={...(S.settings.macroOver||{})}),v=parseNum(el.value);o[el.dataset.f]=v&&v>0?v:null;const box=$('#mores');if(box)box.innerHTML=macroRes(macroCalc(o))},
   prof(el){const f=el.dataset.f,p=S.profile,v=el.value.trim();
     if(f==='name')p.name=v;
@@ -2957,7 +2997,7 @@ nutrGoals(){const tg=effNutrition(),o=S.settings.macroOver||{},M=macroCalc(),R=g
   const fld=(f,t,u,ph)=>`<label class="field" for="mo-${f}">${t}<span class="minmax" style="grid-template-columns:1fr auto"><input id="mo-${f}" type="text" inputmode="decimal" placeholder="${ph}" value="${fmtRaw(o[f])}" data-in="mo" data-f="${f}"><span class="muted small">${u}</span></span></label>`;
   const html=`<div class="panel"><div class="rowflex"><b>Deine Tagesziele</b><span class="chip ${M.custom?'st-pending':'st-met'}">${M.custom?'eigene Vorgaben':'automatisch'}</span></div>
       <div id="mores">${macroRes(M)}</div>
-      <span class="muted tiny">${G().corr?'Aufholphase aktiv · ':''}Kalorien aus deinem Plan${R&&!R.missing?` (${GOAL_TYPES.find(x=>x[0]===R.type)[1]}, ${fmt1(R.pace||0)} kg/Woche)`:''}. Makros passen sich bei jeder Wiegung an.</span>
+      <span class="muted tiny">${G().corr?'Aufholphase aktiv · ':''}Kalorien aus deinem Plan${R&&!R.missing?` (${GOAL_TYPES.find(x=>x[0]===R.type)[1]}, ${fmt1((G().plan&&G().plan.pace)||R.pace||0)} kg/Woche)`:''}. Wird bei jeder Wiegung neu berechnet: Mit sinkendem Gewicht sinken Grundumsatz, Kalorien und Protein (g/kg) automatisch mit.</span>
       <button class="btn sm" data-a="push" data-v="goals">Ziel & Tempo ändern ›</button></div>
     ${bmrLine()}
     ${fold('moFold','Eigene Vorgaben',M.custom?'aktiv':'optional, z. B. mehr Protein oder weniger Fett',`<span class="small">Leere Felder rechnet FitDash automatisch. Was übrig bleibt, wird auf Kohlenhydrate und Fett verteilt. Nicht machbare Kombinationen werden erkannt.</span>
@@ -2978,16 +3018,18 @@ stepGoals(){const g=S.settings.stepGoal,wt=S.settings.stepWeekAvg;
     <label class="field" for="stepWeekAvg">Wochendurchschnitt (Ø Schritte pro Tag, leer = aus)<input id="stepWeekAvg" type="text" inputmode="numeric" value="${wt||''}" data-in="stepWeekAvg"></label>
     <span class="muted small">Tagesziel erreicht: Kachel wird grün. Der Wochendurchschnitt zählt zusätzlich in die Wochenbewertung und erscheint im Kalender.</span></div>`;
   return{title:'Schrittziele',html}},
-workoutGoals(){const t=S.settings.weekly;
-  const html=`<div class="panel"><div class="rowflex" style="align-items:center"><span>Einheiten pro Woche</span><div class="stepper"><button data-a="weekly" data-d="-1" aria-label="weniger">−</button><b>${t}</b><button data-a="weekly" data-d="1" aria-label="mehr">+</button></div></div>
-    <span class="muted small">Jede gebuchte Einheit füllt den Balken um 1/${t}. Jeden Montag beginnt er neu.</span></div>
-    <div class="list"><button class="rowbtn" data-a="push" data-v="workout"><span class="grow">Trainingsplan und Vorlagen</span><span class="muted">›</span></button></div>`;
+workoutGoals(){const t=S.settings.weekly,sp=activeSplit(),m=S.settings.weeklyMode||'count';
+  const html=`<div class="panel"><b>Wochenziel</b><div class="seg">${[['split','Split pro Woche'],['count','Feste Anzahl']].map(([k,x])=>`<button class="${m===k?'on':''}" data-a="woMode" data-v="${k}">${x}</button>`).join('')}</div>
+    ${m==='split'?(splits().length?`<span class="small">Welcher Split soll jede Woche komplett sein?</span><div class="chips">${splits().map(x=>`<button class="${sp&&sp.id===x.id?'on':''}" data-a="splitAct" data-id="${x.id}">${esc(x.name)} · ${x.ids.length}</button>`).join('')}</div>
+      <span class="muted small">${sp?`Ziel: alle ${sp.ids.length} Einheiten von „${esc(sp.name)}“ (${splitTpls(sp).map(x=>esc(x.name)).join(', ')}) einmal pro Woche. Jede Einheit zählt einmal.`:''}</span>`:'<span class="small muted">Noch kein Split angelegt.</span>')
+    :`<div class="rowflex" style="align-items:center"><span>Einheiten pro Woche</span><div class="stepper"><button data-a="weekly" data-d="-1" aria-label="weniger">−</button><b>${t}</b><button data-a="weekly" data-d="1" aria-label="mehr">+</button></div></div><span class="muted small">Jede gebuchte Einheit zählt, egal welche.</span>`}</div>
+    <div class="list"><button class="rowbtn" data-a="push" data-v="workout"><span class="grow">Splits und Einheiten</span><span class="muted">›</span></button></div>`;
   return{title:'Trainingsziel',html}},
 goalHub(){const R=goalCalc(),row=(v,t,sub)=>`<button class="rowbtn" data-a="push" data-v="${v}"><span class="grow"><b>${t}</b><br><span class="muted small">${sub}</span></span><span class="muted">›</span></button>`,tg=effNutrition();
   const html=`<div class="list">${row('goals','Ziele & Planung',R.missing?'Ziel, Priorität, Tempo, Kalorien':`${GOAL_TYPES.find(x=>x[0]===R.type)[1]} · ${PRIOS.find(x=>x[0]===R.g.prio)[1]} · ${fmtInt(R.intake)} kcal`)}</div>
     <div class="list">${row('nutrGoals','Ernährung',(()=>{const M=macroCalc();return M.missing?'Automatisch, sobald ein Ziel steht':`${fmtInt(M.kcal)} kcal · ${fmtInt(M.prot)} g Protein · ${M.custom?'eigene Vorgaben':'automatisch'}`})())}
       ${row('stepGoals','Schritte',`${fmtInt(S.settings.stepGoal)} pro Tag${S.settings.stepWeekAvg?' · Wochen-Ø '+fmtInt(S.settings.stepWeekAvg):''}`)}
-      ${row('workoutGoals','Krafttraining',`${S.settings.weekly} Einheiten pro Woche`)}
+      ${row('workoutGoals','Krafttraining',splitMode()?`Split „${esc(activeSplit().name)}“ einmal pro Woche`:`${S.settings.weekly} Einheiten pro Woche`)}
       ${row('body','Körpermaße',Object.keys(S.settings.measureGoals||{}).length?Object.keys(S.settings.measureGoals).length+' Ziele':'Ziele optional')}
       ${row('waterGoal','Trinken',`${fmt1(waterGoal(todayKey())/1000)} l heute`)}
       ${row('supps','Supplements',S.supps.length?S.supps.length+' im Plan':'Plan erstellen')}</div>`;
