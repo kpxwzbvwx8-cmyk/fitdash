@@ -60,6 +60,19 @@ button.rowbtn{cursor:pointer}
 .muted{color:var(--muted)} .small{font-size:13px} .tiny{font-size:12px}
 .num{font-variant-numeric:tabular-nums}
 .cards{display:flex;flex-direction:column;gap:12px}
+.cards.lay-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lay-grid .card{padding:13px;gap:8px;border-radius:18px}.lay-grid .card .val{font-size:22px}.lay-grid .card .line2{flex-direction:column;align-items:flex-start;gap:2px}
+.lay-grid .card .detail{font-size:12px}.lay-grid .card .head{font-size:14px}.lay-grid .card .head .small{display:none}
+.lay-grid .card>:not(.head):not(.line2):not(.bar),.lay-compact .card>:not(.head):not(.line2):not(.bar){display:none}
+.cards.lay-compact{gap:8px}.lay-compact .card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 10px;padding:11px 14px;border-radius:16px}
+.lay-compact .card .head{font-size:15px}.lay-compact .card .head .small{display:none}.lay-compact .card .line2{display:contents}
+.lay-compact .card .val{font-size:18px;grid-column:2;grid-row:1}.lay-compact .card .detail{display:none}.lay-compact .card .bar{grid-column:1/-1;height:5px}
+html[data-size="s"] main,html[data-size="s"] header{zoom:.9}html[data-size="l"] main,html[data-size="l"] header{zoom:1.12}
+.laysel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.laysel button{min-width:0;overflow-wrap:anywhere}
+.lay-grid .card .line2~.line2,.lay-grid .card .bar~.bar,.lay-compact .card .line2~.line2,.lay-compact .card .bar~.bar{display:none}.lay-compact .card .head>[aria-hidden]{display:none}.laysel button{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--surface-2);border:2px solid transparent;border-radius:14px;padding:10px;cursor:pointer}
+.laysel button.on{border-color:var(--accent);background:var(--accent-soft)}
+.lprev{display:grid;gap:3px;width:100%;margin-bottom:4px}.lprev i{display:block;background:var(--muted);opacity:.35;border-radius:4px}
+.lp-list i{height:14px}.lp-grid{grid-template-columns:1fr 1fr}.lp-grid i{height:14px}.lp-compact i{height:7px}
 .card{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:2px solid transparent;border-radius:20px;padding:16px;color:var(--fg);font:inherit;text-align:left;cursor:pointer;width:100%}
 .card .head{display:flex;align-items:center;gap:8px;font-weight:600}
 .card .head svg{width:20px;height:20px}
@@ -457,7 +470,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
   <button data-tab="track"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Tracken</button>
   <button data-tab="cal"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Kalender</button>
   <button data-tab="stats"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Statistik</button>
-  <button data-tab="more"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mehr</button>
+  <button data-tab="more"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Einstellungen</button>
 </div></nav>
 <div class="toast" id="toast" hidden></div>
 <div class="modal" id="modal" hidden></div>
@@ -465,7 +478,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.21";
+const APP_VERSION="2026-12-08.23";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -809,6 +822,30 @@ function ppkControl(id){const v=S.settings.proteinPerKg;
     <div class="chips">${PPK_PRESETS.map(p=>`<button class="${v===p?'on':''}" data-a="ppkSet" data-v="${p}">${p.toLocaleString('de-DE')}</button>`).join('')}<button class="${!v?'on':''}" data-a="ppkSet" data-v="">Aus</button></div>
     <span class="muted tiny ppk-info">${ppkInfo()}</span>
     <span class="muted tiny">Richtwerte: 1,2–1,6 Erhalt · 1,6–2,2 Muskelaufbau oder Abnehmen mit Krafttraining.</span></div>`}
+/* Makros: automatisch aus Plan (Kalorien) + Regeln, optional eigene Vorgaben mit Machbarkeitsprüfung */
+function macroCalc(o){o=o||S.settings.macroOver||{};const R=goalCalc(),w=latestWeight(),kg=R&&!R.missing?R.kg:w?w.v:null;if(!kg)return{missing:true};
+  const refW=R&&!R.missing?R.refW:kg,corr=G().corr,planK=corr?corr.kcal:G().plan&&G().plan.intake?G().plan.intake:R&&!R.missing?R.intake:null;
+  const kcal=o.kcal||planK;if(!kcal)return{missing:true};
+  const autoPpk=R&&!R.missing?R.ppk:1.8,type=R&&!R.missing?R.type:'keep';
+  const prot=o.prot?Math.round(o.protMode==='gkg'?o.prot*refW:o.prot):Math.round(autoPpk*refW);
+  const fatFloor=Math.round(Math.max(0.5*kg,kcal*0.15/9)),fatAuto=Math.round(Math.max(0.8*kg,kcal*0.25/9));
+  let fat=o.fatMax?Math.min(fatAuto,o.fatMax):fatAuto,carbs=(kcal-prot*4-fat*9)/4;const I=[];let ok=true;
+  if(o.carbsMax&&carbs>o.carbsMax){carbs=o.carbsMax;fat=(kcal-prot*4-carbs*4)/9;if(o.fatMax&&fat>o.fatMax+0.5){ok=false;I.push(['bad','Kalorienziel nicht erreichbar',`Mit max. ${fmtInt(o.fatMax)} g Fett und max. ${fmtInt(o.carbsMax)} g Kohlenhydraten kommst du nur auf ${fmtInt(prot*4+o.fatMax*9+o.carbsMax*4)} kcal statt ${fmtInt(kcal)} kcal. Eine der Grenzen anheben oder mehr Protein.`])}}
+  if(carbs<0){ok=false;I.push(['bad','Passt nicht in deine Kalorien',`${fmtInt(prot)} g Protein (${fmtInt(prot*4)} kcal) und mindestens ${fmtInt(fatFloor)} g Fett (${fmtInt(fatFloor*9)} kcal) sind zusammen mehr als ${fmtInt(kcal)} kcal. Protein senken oder Kalorien erhöhen.`]);carbs=0}
+  if(fat<fatFloor-0.5){if(o.fatMax&&o.fatMax<fatFloor){ok=false;I.push(['bad','Zu wenig Fett',`Mindestens ca. ${fmtInt(fatFloor)} g Fett pro Tag (0,5 g/kg bzw. 15 % der Kalorien) braucht der Körper für Hormone und fettlösliche Vitamine.`])}}
+  const ppk=prot/refW;
+  if(ppk>3)I.push(['warn','Sehr viel Protein',`${fmt1(ppk)} g/kg bringt keinen Zusatznutzen für Muskeln, verdrängt aber Kohlenhydrate fürs Training. Sinnvoll sind 1,6–2,2 g/kg.`]);
+  else if(ppk<1.2&&type!=='keep')I.push(['warn','Wenig Protein für dein Ziel',`${fmt1(ppk)} g/kg. Für Muskelaufbau und -erhalt sind 1,6–2,2 g/kg sinnvoll.`]);
+  if(ok&&carbs<50)I.push(['warn','Sehr wenig Kohlenhydrate',`${fmtInt(carbs)} g. Möglich, aber Kraft und Trainingsvolumen leiden oft. Für Muskelaufbau eher 2–5 g/kg.`]);
+  if(o.kcal&&planK&&Math.abs(o.kcal-planK)>=100)I.push(['warn','Weicht von deinem Plan ab',`Dein Plan sieht ${fmtInt(planK)} kcal vor. Mit ${fmtInt(o.kcal)} kcal ${o.kcal<planK?'nimmst du schneller ab':'kommst du langsamer voran'} als geplant, der Plan-Abgleich zeigt das.`]);
+  if(o.kcal&&o.kcal<(S.profile.sex==='w'?1200:1500)){ok=false;I.push(['bad','Zu wenig Kalorien',`Unter ${S.profile.sex==='w'?'1.200':'1.500'} kcal pro Tag ist ohne ärztliche Begleitung nicht sinnvoll.`])}
+  return{ok,kcal,planK,prot,ppk,fat:Math.round(fat),fatFloor,carbs:Math.round(carbs),fiber:o.fiber||30,refW,type,I,custom:!!(o.kcal||o.prot||o.fatMax||o.carbsMax||o.fiber)}}
+function applyMacros(){const M=macroCalc();if(M.missing||!M.ok)return M;const n=S.settings.nutrition=S.settings.nutrition||{},o=S.settings.macroOver||{};
+  n.kcal=M.type==='lose'?{min:null,max:M.kcal}:{min:M.kcal-100,max:M.kcal+100};
+  S.settings.proteinPerKg=o.prot?(o.protMode==='gkg'?o.prot:null):Math.round(M.ppk*10)/10;n.protein={min:M.prot,max:null};
+  n.fat={min:M.fatFloor,max:Math.max(M.fat,M.fatFloor)+(o.fatMax?0:10)};if(o.fatMax)n.fat.max=Math.min(n.fat.max,o.fatMax);
+  n.carbs=o.carbsMax?{min:null,max:o.carbsMax}:{min:null,max:null};n.fiber={min:M.fiber,max:null};
+  if(S.days[todayKey()])upsertDay(todayKey(),{});return M}
 function effNutrition(){
   const n=JSON.parse(JSON.stringify(S.settings.nutrition||{})),ppk=S.settings.proteinPerKg,w=latestWeight();
   if(ppk&&w){n.protein={min:Math.round(ppk*w.v),max:n.protein?n.protein.max??null:null}}
@@ -1546,7 +1583,7 @@ const cur=()=>stacks[tab][stacks[tab].length-1];
 function push(o){stacks[tab].push(o);render();window.scrollTo(0,0)}
 function back(){if(stacks[tab].length>1){stacks[tab].pop();render()}}
 function switchTab(t){if(t===tab&&stacks[t].length>1){stacks[t]=[stacks[t][0]]}tab=t;render();window.scrollTo(0,0)}
-function applyTheme(){const t=S.settings.theme||'system',r=document.documentElement;
+function applyTheme(){const t=S.settings.theme||'system',r=document.documentElement;r.dataset.size=S.settings.uiSize||'m';
   if(t==='system')delete r.dataset.theme;else r.dataset.theme=t;
   let m=document.querySelector('meta[name="theme-color"]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.appendChild(m)}
   m.content=getComputedStyle(document.body).getPropertyValue('--bg').trim()||'#f2f4f7'}
@@ -1579,13 +1616,22 @@ dashboard(){
   if(nw.length){const sh=nw.slice(0,4);
     html+=`<h2 style="margin-top:4px">Jetzt wichtig</h2><div class="list nowlist">${sh.map(n=>n.kind==='supp'?`<div><span class="ico ico-supps">${ICON.supps}</span><span class="grow"><b>${esc(n.title)}</b><br><span class="muted small">${esc(n.body)}</span></span><button class="btn sm ${n.late?'primary':''}" data-a="supTakeAt" data-m="${n.m}" aria-label="${esc(n.title)} abhaken">${n.items.length>1?'Alle ✓':'✓'}</button></div>`
       :`<button class="rowbtn" data-a="push" data-v="${n.go}" ${n.pid?`data-id="${n.pid}"`:''}><span class="ico ${n.kind==='stock'?'ico-supps':'ico-'+({steps:'steps',nutr:'nutrition',workout:'workout',week:'workout',body:'body',sync:'steps'}[n.kind]||'steps')}">${BELL_SVG}</span><span class="grow"><b>${esc(n.title)}</b><br><span class="muted small">${esc(n.body)}</span></span><span class="muted">›</span></button>`).join('')}${nw.length>4?`<button class="rowbtn" data-a="push" data-v="supps"><span class="grow link">${nw.length-4} weitere</span><span class="muted">›</span></button>`:''}</div>`}
-  html+='<div class="cards">'+S.settings.dashboard.map(k=>k==='workout'?workoutGroup(tk,d):card(k,tk,d)).join('')+'</div>';
+  html+=`<div class="cards lay-${S.settings.dashLayout||'list'}">`+S.settings.dashboard.map(k=>k==='workout'?workoutGroup(tk,d):card(k,tk,d)).join('')+'</div>';
   const rec=allRecords().events.slice(-12).reverse();
   if(rec.length) html+=`<h2>Bestleistungen</h2><div class="medals" role="list">${rec.map(r=>`<button class="medal" role="listitem" data-a="push" data-v="records" aria-label="Bestleistung ${esc(r.name)} am ${fmtDay(r.date)}"><span class="disc">${ICON.workout}</span><span class="nm">${esc(r.name)}</span><span class="dt">${fmt1(r.w)} kg × ${r.r} · ${parseYmd(r.date).toLocaleDateString('de-DE',{day:'numeric',month:'short'})}</span></button>`).join('')}</div>`;
   if(!S.settings.dashboard.length) html+='<p class="muted">Keine Ziele ausgewählt.</p>';
   html+=`<button class="btn ghost wide" data-a="push" data-v="customize">Dashboard anpassen</button>`;
   return{title:'Heute',sub:new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}),html};
 },
+appearance(){const st=S.settings,seg=(f,opts,cur)=>`<div class="seg" role="radiogroup">${opts.map(([k,t])=>`<button class="${cur===k?'on':''}" role="radio" aria-checked="${cur===k}" data-a="setView" data-f="${f}" data-v="${k}">${t}</button>`).join('')}</div>`;
+  const prev=k=>`<div class="lprev lp-${k}">${Array.from({length:k==='grid'?4:3},()=>'<i></i>').join('')}</div>`;
+  const html=`<div class="panel"><b>Farbschema</b>${seg('theme',[['system','Automatisch'],['light','Hell'],['dark','Dunkel']],st.theme||'system')}</div>
+    <div class="panel"><b>Dashboard-Layout</b><div class="laysel">${[['list','Liste','große Kacheln untereinander'],['grid','Raster','kleine Kacheln, 2 nebeneinander'],['compact','Kompakt','schmale Zeilen, alles auf einen Blick']].map(([k,t,x])=>`<button class="${(st.dashLayout||'list')===k?'on':''}" data-a="setView" data-f="dashLayout" data-v="${k}">${prev(k)}<b>${t}</b><span class="tiny muted">${x}</span></button>`).join('')}</div></div>
+    <div class="panel"><b>Schriftgröße</b>${seg('uiSize',[['s','Klein'],['m','Normal'],['l','Groß']],st.uiSize||'m')}<span class="muted tiny">Verkleinert oder vergrößert alle Inhalte, die Leiste unten bleibt gleich.</span></div>
+    <div class="panel"><b>Krafttraining</b>${seg('woView',[['cards','Karten zum Wischen'],['list','Liste']],st.woView||'cards')}</div>
+    <div class="panel"><label class="check"><input type="checkbox" ${st.foldStats?'checked':''} data-in="foldStats"><span class="grow">Statistiken & Wochenübersichten eingeklappt<br><span class="muted tiny">Diagramme und Verläufe erst beim Antippen öffnen</span></span></label></div>
+    <div class="list"><button class="rowbtn" data-a="push" data-v="customize"><span class="grow"><b>Dashboard-Kacheln</b><br><span class="muted small">Welche Kacheln, in welcher Reihenfolge</span></span><span class="muted">›</span></button></div>`;
+  return{title:'Ansicht & Layout',html}},
 customize(){
   const shown=S.settings.dashboard,hidden=Object.keys(GOALS).filter(k=>!shown.includes(k));
   let html='<h2>Angezeigte Ziele</h2><div class="list">'+shown.map((k,i)=>`<div>${ICON[k]}<span class="grow">${GOALS[k].t}</span>
@@ -1650,7 +1696,7 @@ workout(c){
   const weekSess=S.sessions.filter(x=>x.date>=ymd(ws)&&x.date<ymd(addDays(ws,7))).sort((a,b)=>a.date.localeCompare(b.date)||a.ts-b.ts);
   const n=nextTraining(),sug=n&&(n.today||n.next),done=new Set(weekSess.map(x=>x.templateId).filter(Boolean));
   const si=sug?S.templates.findIndex(x=>x.id===sug.id):0,ordered=S.templates.length?[...S.templates.slice(si),...S.templates.slice(0,si)]:[];
-  const open=S.templates.filter(x=>!done.has(x.id)),view=c.view||'cards';
+  const open=S.templates.filter(x=>!done.has(x.id)),view=c.view||S.settings.woView||'cards';
   const lastOf=id=>sortedSessions().find(x=>x.templateId===id);
   const topSet=e=>{const ok=e.sets.filter(x=>x.r>0);if(!ok.length)return '';const b=ok.reduce((a,x)=>e1rm(x.w,x.r)>e1rm(a.w,a.r)?x:a);return b.w>0?`${fmt1(b.w)} kg × ${b.r}`:`${b.r} Wdh.`};
   const tag=tp=>done.has(tp.id)?'<span class="chip st-met">diese Woche erledigt</span>':n&&n.today&&n.today.id===tp.id?'<span class="chip st-pending">heute laut Plan</span>':sug&&sug.id===tp.id?'<span class="chip st-nodata">als Nächstes</span>':'';
@@ -1868,29 +1914,10 @@ photos(c){
 profile(c){
   const p=S.profile,w=latestWeight(),b=bmiVal(),a=ageYears(),bf=bodyFat(),f=goalForecast(),bmr=curBMR();
   const prim=bf[0];
-  let goal='';
-  if(p.targetWeight&&w){
-    const st=p.goalStart&&p.goalStart.weight?p.goalStart:{weight:w.v,date:w.k};
-    const total=p.targetWeight-st.weight,doneKg=w.v-st.weight,prog=total?doneKg/total:1;
-    goal=`<div class="panel"><div class="rowflex"><b>Ziel: ${fmt1(p.targetWeight)} kg</b><span class="muted small">noch ${fmt1(Math.abs(p.targetWeight-w.v))} kg</span></div>
-      ${bar(Math.max(0,prog),prog>=1?'good':'',true)}
-      <span class="muted tiny">Start ${fmt1(st.weight)} kg am ${fmtDay(st.date)} · bisher ${doneKg>0?'+':''}${fmt1(doneKg)} kg</span>
-      ${f&&f.reached?'<b class="pos">Zielgewicht erreicht.</b>':`
-      <div class="fc"><span class="muted tiny">Nach Gewichtstrend</span><b>${f&&f.trendWeeks?weeksText(f.trendWeeks):f&&f.trendPerWeek!=null?'Trend geht gerade in die andere Richtung':'Noch zu wenig Wiegungen'}</b>
-        <span class="muted tiny">${f&&f.trendPerWeek!=null?`${f.trendPerWeek>0?'+':''}${fmt1(f.trendPerWeek)} kg pro Woche, berechnet aus den letzten 6 Wochen`:'Braucht mindestens 3 Wiegungen über 7 Tage'}</span></div>
-      <div class="fc"><span class="muted tiny">Nach Kalorienbilanz</span><b>${f&&f.defWeeks?weeksText(f.defWeeks):f&&f.defAvg!=null?'Bilanz passt gerade nicht zur Richtung':'Noch zu wenig Ernährungsdaten'}</b>
-        <span class="muted tiny">${f&&f.defAvg!=null?`Ø ${f.defAvg>=0?'Defizit':'Überschuss'} ${fmtInt(Math.abs(f.defAvg))} kcal pro Tag ≈ ${f.defPerWeek>0?'+':''}${fmt1(f.defPerWeek)} kg pro Woche`:'Braucht Ernährungsdaten an mindestens 5 der letzten 14 Tage'}</span></div>
-      ${(()=>{const g=goalPlan();if(!g||g.reached)return '';if(g.missing)return '<span class="small muted">Für einen Kalorienplan fehlen Größe, Geburtsdatum oder Geschlecht.</span>';
-        return `<div class="fc" style="background:var(--accent-soft)"><span class="tiny">Dein Plan bei ${g.dir<0?'−':'+'}${g.pace.toLocaleString('de-DE')} kg pro Woche</span>
-          <div class="seg" style="margin:6px 0">${[0.25,0.5,0.75,1].map(p=>`<button class="${g.pace===p?'on':''}" data-a="pace" data-p="${p}">${p.toLocaleString('de-DE')} kg</button>`).join('')}</div>
-          <b>${fmtInt(g.intake)} kcal pro Tag essen</b>
-          <span class="small">Ziel erreicht in ca. ${Math.round(g.weeks)} Wochen · ${g.date.toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'})}</span>
-          <span class="muted tiny">Verbrauch ≈ ${fmtInt(g.tdee)} kcal/Tag (Ruheenergie + Ø aktive Energie der letzten 14 Tage${g.actEstimated?', aktiv geschätzt mit 300 kcal':''}).</span>
-          ${g.belowBmr?'<span class="small st-missed">Das liegt unter deinem Grundumsatz. Wähle ein langsameres Tempo.</span>':''}
-          <div style="margin-top:8px">${ppkControl('ppkPlan')}</div>
-          <button class="btn sm primary" data-a="applyPlan" style="margin-top:6px">Als Ernährungsziel übernehmen</button></div>`})()}
-      <span class="muted tiny">Trend = was deine Waage tatsächlich zeigt. Bilanz = was Essen minus Verbrauch rechnerisch ergibt (7.700 kcal ≈ 1 kg). Liegen beide weit auseinander, stimmen meist Kalorienangaben oder Verbrauch nicht ganz.</span>`}</div>`;
-  }
+  let goal='';const pl=activePlan();
+  if(pl&&pl.targetW&&w&&pl.origin&&pl.origin.w){const st0=pl.origin.w,total=pl.targetW-st0,doneKg=w.v-st0,prog=total?doneKg/total:1;
+    goal=`<div class="panel"><div class="rowflex"><b>Ziel: ${fmt1(pl.targetW)} kg</b><span class="muted small">noch ${fmt1(Math.abs(pl.targetW-w.v))} kg</span></div>
+      ${bar(Math.max(0,Math.min(1,prog)),prog>=1?'good':'',true)}<span class="muted tiny">Start ${fmt1(st0)} kg am ${fmtDay(pl.origin.start)} · bisher ${doneKg>0?'+':''}${fmt1(doneKg)} kg</span></div>`}
   const top=`<div class="panel"><div class="kpis">
       <div class="kpi"><b>${w?fmt1(w.v):'–'}</b><span>kg${w?' · '+fmtDay(w.k):''}</span></div>
       <div class="kpi"><b>${b?fmt1(b):'–'}</b><span>BMI${b?' · '+bmiCat(b)[0]:''}</span></div>
@@ -1899,9 +1926,9 @@ profile(c){
       <div class="kpi"><b>${p.height?fmtInt(p.height):'–'}</b><span>cm Größe</span></div>
       <div class="kpi"><b>${bmr?fmtInt(bmr):'–'}</b><span>kcal Grundumsatz*</span></div></div>
       ${b?`<div class="bmiwrap" aria-label="BMI ${fmt1(b)} auf der Skala von 15 bis 35"><div class="bmi"><i class="z1"></i><i class="z2"></i><i class="z3"></i><i class="z4"></i></div><span class="bmimark" style="left:${Math.max(1,Math.min(99,(b-15)/20*100))}%"></span></div><div class="scale tiny muted"><span style="left:0">15</span><span style="left:17.5%">18,5</span><span style="left:50%">25</span><span style="left:75%">30</span><span style="left:100%">35</span></div>`:''}
-      <span class="muted tiny">*Mifflin-St-Jeor-Formel. Wird für das Kaloriendefizit genutzt, wenn Apple Health keine Ruheenergie liefert.</span></div>
+      <span class="muted tiny">*${S.settings.bmr?'Eigener Wert':'Automatisch nach Mifflin-St Jeor aus Gewicht, Größe, Alter und Geschlecht'}. Gilt an Tagen ohne Ruhe-kcal aus Apple Health.</span></div>
     ${(()=>{const t=weightTrend(60);return t.length>=2?`<div class="panel"><div class="rowflex"><span>Trendgewicht <span class="muted tiny">(geglättet)</span></span><b class="num">${fmt1(t[t.length-1].ema)} kg</b></div><span class="muted tiny">Tägliche Schwankungen durch Wasser und Essen werden herausgerechnet. Den Verlauf siehst du unter Statistik → Gewicht.</span></div>`:''})()}
-    <h2>Zielgewicht</h2>${planCard(true)}<div class="btnrow"><button class="btn primary" data-a="push" data-v="goals">Ziele & Planung</button><button class="btn" data-a="push" data-v="goalHub">Alle Ziele</button></div>${goal||'<div class="panel muted small">Trag unten ein Zielgewicht ein, dann berechne ich, wann du es erreichst.</div>'}
+    <h2>Ziel & Plan</h2>${goal}${planCard(true)}${activePlan()?'':''}<div class="btnrow"><button class="btn primary" data-a="push" data-v="goals">${activePlan()?'Ziel oder Tempo ändern':'Ziel festlegen'}</button>${activePlan()&&activePlan().start?'<button class="btn" data-a="push" data-v="planTrack">Verlauf</button>':''}</div>
     <h2>Körperfett</h2><div class="list">${bf.length?bf.map((x,i)=>`<div><span class="grow"><b>${x.method}</b>${i===0?' <span class="chip st-met" style="padding:0 6px">Hauptwert</span>':''}<br><span class="muted tiny">${x.note}</span></span><b class="num">${fmt1(x.v)} %</b></div>`).join(''):'<div class="muted">Noch nicht berechenbar.</div>'}
       ${bfMissing().length?`<div class="small muted">Für die genaue Umfang-Methode fehlt: ${bfMissing().join(', ')}. Umfänge trägst du in der Kachel „Körpermaße“ auf dem Dashboard ein.</div>`:''}</div>`;
   const html=`<div class="list"><button class="rowbtn" data-a="push" data-v="photos"><span class="grow"><b>Fortschrittsfotos</b><br><span class="muted small">${PHOTOS.length?PHOTOS.length+' Fotos · zuletzt '+fmtDay(PHOTOS[0].date):'Fotos mit Datum ablegen und vergleichen'}</span></span><span class="muted">›</span></button></div>
@@ -1912,8 +1939,9 @@ profile(c){
       <div class="field">Geschlecht (für Körperfett und Grundumsatz)<div class="sexsel"><button class="btn sm ${p.sex==='m'?'primary':''}" data-a="pfSex" data-s="m">männlich</button><button class="btn sm ${p.sex==='w'?'primary':''}" data-a="pfSex" data-s="w">weiblich</button></div></div>
       <label class="field" for="pfHeight">Größe in cm<input id="pfHeight" type="text" inputmode="numeric" value="${p.height??''}" data-in="prof" data-f="height"></label>
       <label class="field" for="pfBirth">Geburtsdatum<input id="pfBirth" type="date" max="${todayKey()}" value="${p.birth??''}" data-in="prof" data-f="birth"></label>
-      <label class="field" for="pfTarget">Zielgewicht in kg<input id="pfTarget" type="text" inputmode="decimal" value="${p.targetWeight!=null?fmtRaw(p.targetWeight):''}" data-in="prof" data-f="targetWeight"></label>
-      <span class="muted tiny">Alle Werte sind Schätzungen und ersetzen keine ärztliche Untersuchung.</span></div>`;
+      <span class="muted tiny">Alle Werte sind Schätzungen und ersetzen keine ärztliche Untersuchung.</span></div>
+    ${fold('mBmr','Grundumsatz',curBMR()?`${fmtInt(curBMR())} kcal · ${bmrSrc()}`:'Profil ergänzen',`${bmrLine()}<span class="small">Wird automatisch nach Mifflin-St Jeor aus deinem aktuellen Gewicht, Größe, Alter und Geschlecht berechnet und passt sich bei jeder Wiegung an.</span>
+      <label class="field" for="bmr">Eigener Wert (optional, überschreibt die Berechnung)<input id="bmr" type="text" inputmode="numeric" placeholder="${estBMR()?'automatisch: '+fmtInt(estBMR()):'z. B. 1750'}" value="${S.settings.bmr??''}" data-in="bmr"></label><span class="muted tiny">Leer lassen = automatisch. Sind Ruhe-kcal aus Apple Health da, zählen an diesen Tagen die gemessenen Werte.</span>`)}`;
   return{title:'Profil',top,html};
 },
 stats(c){
@@ -1946,7 +1974,7 @@ stats(c){
         <li>Alle 1–2 Wochen messen reicht. Tägliche Werte schwanken zu stark.</li></ul></details>
       <h2>Maße eintragen</h2><div class="panel"><label class="field" for="mDate">Datum<input id="mDate" type="date" value="${todayKey()}"></label>
       ${ms.map((x,i)=>`<label class="field" for="m-${i}"><span><b style="color:var(--fg)">${esc(x)}</b> (${mUnit(x)})</span><span class="tiny">${esc(howto(x))}</span><input id="m-${i}" type="text" inputmode="decimal" placeholder="${latestMeasure(x)?fmtRaw(latestMeasure(x).v):mUnit(x)}"></label>`).join('')}
-      <button class="btn primary" data-a="saveMeasures">Speichern</button><span class="muted tiny">Leere Felder werden nicht überschrieben. Weitere Maße legst du unter „Mehr“ an.</span></div>
+      <button class="btn primary" data-a="saveMeasures">Speichern</button><span class="muted tiny">Leere Felder werden nicht überschrieben. Weitere Maße legst du unter „Einstellungen“ an.</span></div>
       <h2>Einträge</h2><div class="list">${bodyRows.filter(k=>ms.some(x=>S.body[k][x]!=null)).slice(0,15).map(k=>`<div><span class="grow">${fmtDay(k)}<br><span class="muted tiny">${ms.filter(x=>S.body[k][x]!=null).map(x=>`${esc(x)} ${fmt1(S.body[k][x])}`).join(' · ')}</span></span><button class="xbtn" data-a="delBody" data-k="${k}" data-f="measures" aria-label="Maße löschen">×</button></div>`).join('')||'<div class="muted">Noch keine Einträge.</div>'}</div>`;
   }else{
     if(!S.templates.length) return{title:'Statistik',html:html+'<p class="muted">Lege zuerst unter Krafttraining eine Vorlage an.</p>'};
@@ -1978,34 +2006,32 @@ sync(c){
     <details class="fold"><summary><span class="grow"><b>FatSecret mit Apple Health verbinden</b></span></summary><div class="fb"><ol class="steps-guide">
       <li>FatSecret öffnen und zu <b>Ich</b> bzw. <b>Profil</b> gehen, dann <b>Einstellungen</b> öffnen.</li>
       <li><b>Apple Health</b> bzw. <b>Health-App</b> wählen und das Schreiben von Ernährungsdaten erlauben.</li>
-      <li>Prüfen: In der Health-App unter <b>Ernährung → Protein</b> sollte FatSecret als Quelle stehen.</li></ol></div></details>`;
+      <li>Prüfen: In der Health-App unter <b>Ernährung → Protein</b> sollte FatSecret als Quelle stehen.</li></ol></div></details>
+    ${fold('mShortcut','Kurzbefehl für den Sync',esc(S.settings.shortcut),`<label class="field" for="scname">Name deines Kurzbefehls<input id="scname" type="text" value="${esc(S.settings.shortcut)}" data-in="scname"></label><span class="muted tiny">Muss genau so heißen wie in der Kurzbefehle-App.</span>`)}`;
   return{title:'Synchronisieren',top,html};
 },
 more(){
   const th=S.settings.theme||'system',row=(v,t,sub,ico)=>`<button class="rowbtn" data-a="push" data-v="${v}">${ico?`<span class="ico ${ico[1]}">${ico[0]}</span>`:''}<span class="grow"><b>${t}</b>${sub?`<br><span class="muted small">${sub}</span>`:''}</span><span class="muted">›</span></button>`;
-  const html=`<div class="panel"><span class="small muted">Darstellung</span><div class="seg" role="radiogroup" aria-label="Darstellung">${[['system','Automatisch'],['light','Hell'],['dark','Dunkel']].map(([k,t])=>`<button class="${th===k?'on':''}" role="radio" aria-checked="${th===k}" data-a="theme" data-t="${k}">${t}</button>`).join('')}</div>
-      <label class="check"><input type="checkbox" ${S.settings.foldStats?'checked':''} data-in="foldStats"><span class="grow">Statistiken & Wochenübersichten eingeklappt<br><span class="muted tiny">Diagramme, Verläufe und Wochenübersichten erst beim Antippen öffnen</span></span></label></div>
+  const LAY={list:'Liste',grid:'Raster',compact:'Kompakt'},SZ={s:'klein',m:'normal',l:'groß'};
+  const html=`<h2>Ansicht</h2><div class="list">${row('appearance','Ansicht & Layout',`${{system:'Automatisch',light:'Hell',dark:'Dunkel'}[th]} · Dashboard ${LAY[S.settings.dashLayout||'list']} · Schrift ${SZ[S.settings.uiSize||'m']}`,['<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>','ico-steps'])}
+      ${row('customize','Dashboard-Kacheln','Auswahl und Reihenfolge',[ICON.workout,'ico-workout'])}</div>
     <h2>Bereiche</h2><div class="list">
-      ${row('goals','Ziele & Planung',(()=>{const R=goalCalc();return R.missing?'Ziel, Priorität, Tempo':`${GOAL_TYPES.find(x=>x[0]===R.type)[1]} · ${fmtInt(R.intake)} kcal/Tag`})(),['<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>','ico-nutrition'])}
+      ${row('goalHub','Ziele',(()=>{const R=goalCalc();return R.missing?'Ziel, Tempo, Ernährung, Schritte, Training':`${GOAL_TYPES.find(x=>x[0]===R.type)[1]} · ${fmtInt((macroCalc().kcal)||R.intake)} kcal · ${fmtInt(S.settings.stepGoal)} Schritte · ${S.settings.weekly}× Training`})(),['<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>','ico-nutrition'])}
       ${row('profile','Profil',S.profile.name||'Größe, Gewicht, Zielgewicht',[ICON.body,'ico-body'])}
       ${row('supps','Supplements',S.supps.length?S.supps.length+' im Plan':'Plan erstellen',[ICON.supps,'ico-supps'])}
       ${row('foods','Meine Lebensmittel',Object.keys(S.foods||{}).length+' gespeichert',[ICON.nutrition,'ico-nutrition'])}
       ${row('sync','Sync & Kurzbefehl',S.lastSync?'Zuletzt '+new Date(S.lastSync).toLocaleString('de-DE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Einrichten',['<svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></svg>','ico-steps'])}
       ${row('notify','Erinnerungen',NS().enabled?'An':'Aus',[BELL_SVG,'ico-steps'])}
-      ${row('customize','Dashboard anpassen','Kacheln ein- und ausblenden',[ICON.steps.replace('',''),'ico-workout'])}</div>
+      </div>
     <h2>Einstellungen</h2>
-    <div class="list"><button class="rowbtn" data-a="push" data-v="goalHub"><span class="ico ico-nutrition"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg></span><span class="grow"><b>Alle Ziele einstellen</b><br><span class="muted small">Ernährung, Schritte, Training, Trinken</span></span><span class="muted">›</span></button></div>
     ${fold('mBackup','Datensicherung',S.lastBackup?'Letztes Backup: '+new Date(S.lastBackup).toLocaleDateString('de-DE',{day:'numeric',month:'long'}):'Noch kein Backup',`<span class="muted small">Deine Daten liegen nur auf diesem iPhone. Sichere ab und zu ein Backup, z. B. in „Dateien“ oder iCloud Drive. Fotos sind nicht enthalten.</span>
       <button class="btn primary" data-a="backupShare">Backup als Datei sichern</button>
       <label class="btn" for="restoreFile" style="cursor:pointer">Aus Datei wiederherstellen</label><input id="restoreFile" type="file" accept=".json,application/json" hidden>
       ${fold('mBackupTxt','Als Text sichern oder einfügen','',`<button class="btn" data-a="backupCopy">Backup als Text kopieren</button><label class="field" for="restorebox">Backup-Text einsetzen<textarea id="restorebox" placeholder="Backup-Text hier einsetzen"></textarea></label><button class="btn sm" data-a="restore">Wiederherstellen</button>`,{cls:'inner'})}`,{open:backupDue()})}
-    ${fold('mShortcut','Kurzbefehl für den Sync',esc(S.settings.shortcut),`<label class="field" for="scname">Name deines Kurzbefehls<input id="scname" type="text" value="${esc(S.settings.shortcut)}" data-in="scname"></label><span class="muted tiny">Muss genau so heißen wie in der Kurzbefehle-App.</span>`)}
-    ${fold('mBmr','Grundumsatz',curBMR()?`${fmtInt(curBMR())} kcal · ${bmrSrc()}`:'Profil ergänzen',`${bmrLine()}<span class="small">Wird automatisch nach Mifflin-St Jeor aus deinem aktuellen Gewicht, Größe, Alter und Geschlecht berechnet und passt sich bei jeder Wiegung an.</span>
-      <label class="field" for="bmr">Eigener Wert (optional, überschreibt die Berechnung)<input id="bmr" type="text" inputmode="numeric" placeholder="${estBMR()?'automatisch: '+fmtInt(estBMR()):'z. B. 1750'}" value="${S.settings.bmr??''}" data-in="bmr"></label><span class="muted tiny">Leer lassen = automatisch. Sind Ruhe-kcal aus Apple Health da, zählen an diesen Tagen die gemessenen Werte.</span>`)}
     ${fold('mApp','App',`Version ${APP_VERSION}`,`<button class="btn" data-a="updateNow">Nach Update suchen und neu laden</button><span class="muted tiny">Updates laden normalerweise beim Öffnen automatisch. Deine Daten bleiben erhalten.</span>
       <span class="small"><b>Auf den Home-Bildschirm:</b> In Safari unten auf <b>Teilen</b> tippen, dann <b>Zum Home-Bildschirm</b>. Danach öffnet sich FitDash wie eine normale App.</span>`)}
     ${fold('mReset','Alle Daten löschen','',S._confirmReset?`<span>Wirklich alle Daten löschen? Das lässt sich nicht rückgängig machen.</span><div class="rowflex"><button class="btn" data-a="resetNo">Abbrechen</button><button class="btn danger" data-a="resetYes">Alles löschen</button></div>`:`<span class="muted small">Löscht Tage, Trainings, Maße, Supplements und Lebensmittel auf diesem Gerät.</span><button class="btn danger" data-a="reset">Alle Daten löschen</button>`,{cls:'danger'})}`;
-  return{title:'Mehr',html};
+  return{title:'Einstellungen',html};
 }
 };
 
@@ -2235,7 +2261,7 @@ const A={
   clearDemo(){S=defaults();save();toast('Beispieldaten gelöscht');render()},
   toggleGoal(el){const k=el.dataset.k,a=S.settings.dashboard;S.settings.dashboard=a.includes(k)?a.filter(x=>x!==k):[...a,k];save();render()},
   moveGoal(el){const a=S.settings.dashboard,i=a.indexOf(el.dataset.k),j=i+Number(el.dataset.d);if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();render()},
-  woView(el){cur().view=el.dataset.v;render()},
+  woView(el){cur().view=el.dataset.v;S.settings.woView=el.dataset.v;save();render()},
   startOn(el){const k=$('#tDate').value;if(!k){toast('Bitte ein Datum wählen');return}el.dataset.k=k>todayKey()?todayKey():k;A.startSession(el)},
   weekly(el){S.settings.weekly=Math.max(1,Math.min(14,S.settings.weekly+Number(el.dataset.d)));save();render()},
   planMine(){$('#planbox').value=MY_PLAN;cur().text=MY_PLAN;cur().preview=parsePlan(MY_PLAN);render();$('#planbox').value=MY_PLAN},
@@ -2316,6 +2342,7 @@ const A={
   photoDel(){cur().confirmDel=true;render()},
   async photoDelYes(){const c=cur();for(const id of c.sel||[])await idbDel(id);c.sel=[];c.confirmDel=false;await loadPhotos();render();toast('Gelöscht')},
   theme(el){S.settings.theme=el.dataset.t;save();applyTheme();render()},
+  setView(el){S.settings[el.dataset.f]=el.dataset.v;save();applyTheme();render()},
   pfSex(el){S.profile.sex=el.dataset.s;save();render()},
   pfSaveWeight(){const v=parseNum($('#pfWeight').value);if(!v||v<20){toast('Bitte ein Gewicht in kg eingeben');return}
     (S.body[todayKey()]=S.body[todayKey()]||{}).weight=Math.round(v*10)/10;save();render();toast('Gewicht gespeichert')},
@@ -2338,6 +2365,7 @@ const A={
   recapOpen(el){closeRecap();tab='cal';stacks.cal=[stacks.cal[0],{v:'week',k:el.dataset.k}];render();window.scrollTo(0,0)}
 };
 const INPUTS={
+  mo(el){const o=moDraft||(moDraft={...(S.settings.macroOver||{})}),v=parseNum(el.value);o[el.dataset.f]=v&&v>0?v:null;const box=$('#mores');if(box)box.innerHTML=macroRes(macroCalc(o))},
   prof(el){const f=el.dataset.f,p=S.profile,v=el.value.trim();
     if(f==='name')p.name=v;
     else if(f==='birth')p.birth=v||null;
@@ -2830,6 +2858,7 @@ function goalResHtml(R){
       <div class="kpis"><div class="kpi"><b>${fmtInt(R.prot)} g</b><span>Eiweiß (${fmt1(R.ppk)} g/kg)</span></div><div class="kpi"><b>${fmtInt(R.carbs)} g</b><span>Kohlenhydrate</span></div><div class="kpi"><b>${fmtInt(R.fat)} g</b><span>Fett</span></div></div>
       ${R.weeks!=null?`<div class="fc"><span class="tiny muted">Zielgewicht ${fmt1(R.tw)} kg erreicht in</span><b>ca. ${R.weeks<1.5?Math.max(1,Math.round(R.weeks*7))+' Tagen':Math.round(R.weeks)+' Wochen'} · ${R.date.toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'})}</b><span class="tiny muted">bei ${R.pace.toLocaleString('de-DE')} kg pro Woche (${fmt1(R.pct)} % deines Gewichts)</span></div>`:''}
       ${R.issues.length?`<div class="isslist">${R.issues.map(([sv,t,x])=>`<div class="iss iss-${sv==='bad'?'bad':sv==='warn'?'warn':'tip'}"><i class="isd"></i><span class="grow"><b>${esc(t)}</b><span class="small">${esc(x)}</span></span></div>`).join('')}</div>`:''}
+      ${Object.keys(S.settings.macroOver||{}).some(k=>k!=='protMode'&&S.settings.macroOver[k])?'<span class="small st-pending">Du hast eigene Ernährungsvorgaben. Sie bleiben beim Übernehmen erhalten und werden mit den neuen Kalorien neu gerechnet.</span>':''}
       <button class="btn ${R.level==='bad'?'':'primary'}" data-a="goalApply" ${R.level==='bad'?'disabled':''}>Als Ernährungsziele übernehmen</button>
       ${R.level==='bad'?'<span class="muted tiny">Übernehmen geht erst, wenn das Ziel realisierbar ist.</span>':''}</div>`}
 function goalStepsHtml(R){if(R.missing)return '';const g=R.g,cur=R.cur;
@@ -2867,13 +2896,10 @@ Object.assign(A,{
     save();render()},
   goalApply(){const R=goalCalc();if(R.missing||R.level==='bad')return;
     S.settings.nutrition=S.settings.nutrition||{};
-    S.settings.nutrition.kcal=R.type==='lose'?{min:null,max:R.intake}:{min:R.intake-100,max:R.intake+100};
-    S.settings.proteinPerKg=R.ppk;S.settings.nutrition.protein={min:R.prot,max:null};
-    if(!S.settings.nutrition.fiber)S.settings.nutrition.fiber={min:30,max:null};
     S.profile.pace=R.pace||S.profile.pace;const tr=weightTrend(60),sw=tr.length?tr[tr.length-1].ema:R.kg;
     {const old=G().plan;S.goal=Object.assign(G(),S.goal||{},{plan:newPlan({pace:R.pace,type:R.type,prio:R.g.prio,targetW:R.tw,intake:R.intake},old,'Neues Ziel übernommen')})};delete S.goal.corr;
     if(R.tw)S.profile.goalStart={date:todayKey(),weight:Math.round(sw*10)/10};
-    if(S.days[todayKey()])upsertDay(todayKey(),{});save();render();
+    applyMacros();save();render();
     toast(`Übernommen: ${R.type==='lose'?'max. ':'ca. '}${fmtInt(R.intake)} kcal, ${fmtInt(R.prot)} g Eiweiß`)},
   goalSteps(){const R=goalCalc();if(R.missing)return;S.settings.stepGoal=R.stepTarget;S.settings.stepWeekAvg=R.stepTarget;upsertDay(todayKey(),{});save();render();toast(`Schrittziel: ${fmtInt(R.stepTarget)} pro Tag`)}
 });
@@ -2883,14 +2909,26 @@ Object.assign(INPUTS,{
 });
 
 Object.assign(VIEWS,{
-nutrGoals(){const tg=effNutrition();
-  const html=`<button class="btn primary wide" data-a="push" data-v="goals">Aus deinem Ziel berechnen lassen ›</button>${bmrLine()}
-    <div class="panel">${NUTR.map(([k,t,u])=>`<div><div style="font-weight:600;margin-bottom:4px">${t} <span class="muted">(${u})</span></div>
+nutrGoals(){const tg=effNutrition(),o=S.settings.macroOver||{},M=macroCalc(),R=goalCalc();
+  if(M.missing)return{title:'Ernährung',html:`<div class="panel"><b>Noch kein Plan</b><span class="small">Leg unter Ziele & Planung dein Ziel fest. Kalorien und Makros werden daraus automatisch berechnet.</span><button class="btn primary" data-a="push" data-v="goals">Ziel festlegen ›</button></div>${bmrLine()}`};
+  const fld=(f,t,u,ph)=>`<label class="field" for="mo-${f}">${t}<span class="minmax" style="grid-template-columns:1fr auto"><input id="mo-${f}" type="text" inputmode="decimal" placeholder="${ph}" value="${fmtRaw(o[f])}" data-in="mo" data-f="${f}"><span class="muted small">${u}</span></span></label>`;
+  const html=`<div class="panel"><div class="rowflex"><b>Deine Tagesziele</b><span class="chip ${M.custom?'st-pending':'st-met'}">${M.custom?'eigene Vorgaben':'automatisch'}</span></div>
+      <div id="mores">${macroRes(M)}</div>
+      <span class="muted tiny">${G().corr?'Aufholphase aktiv · ':''}Kalorien aus deinem Plan${R&&!R.missing?` (${GOAL_TYPES.find(x=>x[0]===R.type)[1]}, ${fmt1(R.pace||0)} kg/Woche)`:''}. Makros passen sich bei jeder Wiegung an.</span>
+      <button class="btn sm" data-a="push" data-v="goals">Ziel & Tempo ändern ›</button></div>
+    ${bmrLine()}
+    ${fold('moFold','Eigene Vorgaben',M.custom?'aktiv':'optional, z. B. mehr Protein oder weniger Fett',`<span class="small">Leere Felder rechnet FitDash automatisch. Was übrig bleibt, wird auf Kohlenhydrate und Fett verteilt. Nicht machbare Kombinationen werden erkannt.</span>
+      <div class="seg segsm">${[['g','Protein in g/Tag'],['gkg','Protein in g/kg']].map(([k,x])=>`<button class="${(o.protMode||'g')===k?'on':''}" data-a="moMode" data-v="${k}">${x}</button>`).join('')}</div>
+      ${fld('prot','Protein',(o.protMode||'g')==='gkg'?'g/kg':'g',(o.protMode||'g')==='gkg'?'auto '+fmt1(M.prot/M.refW):'auto '+M.prot)}
+      ${fld('fatMax','Fett höchstens','g','auto '+M.fat)}
+      ${fld('carbsMax','Kohlenhydrate höchstens','g','keine Grenze')}
+      ${fld('fiber','Ballaststoffe mindestens','g','30')}
+      ${fld('kcal','Kalorien abweichend vom Plan','kcal','Plan: '+fmtInt(M.planK))}
+      <div class="btnrow"><button class="btn primary" data-a="moApply">Übernehmen</button><button class="btn" data-a="moReset">Auf automatisch</button></div>`,{open:M.custom})}
+    ${fold('nuManual','Werte direkt bearbeiten','Für Sonderfälle, wird beim nächsten Plan-Update überschrieben',`${NUTR.map(([k,t,u])=>`<div><div style="font-weight:600;margin-bottom:4px">${t} <span class="muted">(${u})</span></div>
       <div class="minmax"><input aria-label="${t} Minimum" id="min-${k}" type="text" inputmode="decimal" placeholder="Min" value="${fmtRaw(tg[k]?.min)}" data-in="target" data-k="${k}" data-m="min">
-      <span class="muted">–</span><input aria-label="${t} Maximum" id="max-${k}" type="text" inputmode="decimal" placeholder="Max" value="${fmtRaw(tg[k]?.max)}" data-in="target" data-k="${k}" data-m="max"></div></div>`).join('')}
-      ${ppkControl('ppk')}
-      <span class="muted small">Min und Max sind optional. Ein leeres Feld bedeutet kein Ziel.</span></div>`;
-  return{title:'Ernährungsziele',html}},
+      <span class="muted">–</span><input aria-label="${t} Maximum" id="max-${k}" type="text" inputmode="decimal" placeholder="Max" value="${fmtRaw(tg[k]?.max)}" data-in="target" data-k="${k}" data-m="max"></div></div>`).join('')}`)}`;
+  return{title:'Ernährung',html}},
 stepGoals(){const g=S.settings.stepGoal,wt=S.settings.stepWeekAvg;
   const html=`<button class="btn primary wide" data-a="push" data-v="goals">Vorschlag berechnen lassen ›</button>
     <div class="panel"><label class="field" for="stepGoal">Tagesziel (Schritte pro Tag)<input id="stepGoal" type="text" inputmode="numeric" value="${g}" data-in="stepGoal"></label>
@@ -2904,13 +2942,13 @@ workoutGoals(){const t=S.settings.weekly;
   return{title:'Trainingsziel',html}},
 goalHub(){const R=goalCalc(),row=(v,t,sub)=>`<button class="rowbtn" data-a="push" data-v="${v}"><span class="grow"><b>${t}</b><br><span class="muted small">${sub}</span></span><span class="muted">›</span></button>`,tg=effNutrition();
   const html=`<div class="list">${row('goals','Ziele & Planung',R.missing?'Ziel, Priorität, Tempo, Kalorien':`${GOAL_TYPES.find(x=>x[0]===R.type)[1]} · ${PRIOS.find(x=>x[0]===R.g.prio)[1]} · ${fmtInt(R.intake)} kcal`)}</div>
-    <div class="list">${row('nutrGoals','Ernährung',tg.kcal?targetText(tg.kcal,'kcal'):'Noch kein Kalorienziel')}
+    <div class="list">${row('nutrGoals','Ernährung',(()=>{const M=macroCalc();return M.missing?'Automatisch, sobald ein Ziel steht':`${fmtInt(M.kcal)} kcal · ${fmtInt(M.prot)} g Protein · ${M.custom?'eigene Vorgaben':'automatisch'}`})())}
       ${row('stepGoals','Schritte',`${fmtInt(S.settings.stepGoal)} pro Tag${S.settings.stepWeekAvg?' · Wochen-Ø '+fmtInt(S.settings.stepWeekAvg):''}`)}
       ${row('workoutGoals','Krafttraining',`${S.settings.weekly} Einheiten pro Woche`)}
       ${row('body','Körpermaße',Object.keys(S.settings.measureGoals||{}).length?Object.keys(S.settings.measureGoals).length+' Ziele':'Ziele optional')}
       ${row('waterGoal','Trinken',`${fmt1(waterGoal(todayKey())/1000)} l heute`)}
       ${row('supps','Supplements',S.supps.length?S.supps.length+' im Plan':'Plan erstellen')}</div>`;
-  return{title:'Ziele einstellen',html}}
+  return{title:'Ziele',html}}
 });
 
 /* ==========================================================================
@@ -3049,14 +3087,23 @@ planAdjust(){const st=planStatus();if(!st||st.pending||st.paused)return{title:'N
       ${o.ok?`<button class="btn ${o===O.opts.find(x=>x.ok)?'primary':''}" data-a="adjApply" data-o="${o.id}">Übernehmen</button>`:''}</div>`).join('')}`;
   return{title:'Neu justieren',html}}
 });
-function setKcal(type,intake){S.settings.nutrition=S.settings.nutrition||{};S.settings.nutrition.kcal=type==='lose'?{min:null,max:intake}:{min:intake-100,max:intake+100};if(S.days[todayKey()])upsertDay(todayKey(),{})}
+function setKcal(type,intake){const g=G();if(g.plan&&!g.corr)g.plan.intake=intake;S.settings.nutrition=S.settings.nutrition||{};S.settings.nutrition.kcal=type==='lose'?{min:null,max:intake}:{min:intake-100,max:intake+100};applyMacros()}
 function checkCorrection(){const g=S.goal;if(!g||!g.corr)return;if(todayKey()>g.corr.until){const p=activePlan();setKcal(p?p.type:'lose',g.corr.planKcal);delete g.corr;save();setTimeout(()=>toast('Aufholphase beendet: Kalorienziel wieder auf Plan'),600)}}
 function planLog(p){const L=(p.log||[]).slice().reverse(),rs=L.filter(x=>/^Neustart/.test(x.t)).length,o=p.origin||{},cur=latestWeight();
   const tot=o.w&&cur?cur.v-o.w:null,wk=o.start?(parseYmd(todayKey())-parseYmd(o.start))/864e5/7:0;
   return `<h2>Planhistorie</h2><div class="panel">${o.start&&o.start!==p.start?`<span class="small">Ursprünglicher Planbeginn: <b>${fmtDay(o.start)}</b> mit ${fmt1(o.w)} kg${tot!=null?` · seitdem <b>${tot>0?'+':''}${fmt1(tot)} kg</b> in ${Math.max(1,Math.round(wk))} Wochen`:''}</span>`:''}
     ${rs?`<span class="small st-pending">${rs}× neu gestartet. Neustarts setzen das Soll zurück, die Gesamtbilanz oben bleibt ehrlich.</span>`:''}
     <div class="list flat">${L.map(x=>`<div><span class="muted small num" style="min-width:72px">${fmtDay(x.d)}</span><span class="grow small">${esc(x.t)}</span></div>`).join('')}</div></div>`}
+function macroRes(M){if(M.missing)return '';
+  return `<div class="kpis"><div class="kpi"><b>${fmtInt(M.kcal)}</b><span>kcal</span></div><div class="kpi"><b>${fmtInt(M.prot)} g</b><span>Protein (${fmt1(M.ppk)} g/kg)</span></div></div>
+    <div class="kpis"><div class="kpi"><b>${fmtInt(M.carbs)} g</b><span>Kohlenhydrate</span></div><div class="kpi"><b>${fmtInt(M.fat)} g</b><span>Fett (mind. ${fmtInt(M.fatFloor)})</span></div><div class="kpi"><b>${fmtInt(M.fiber)} g</b><span>Ballaststoffe</span></div></div>
+    ${M.I.map(([sv,t,x])=>`<div class="iss iss-${sv}"><i class="isd"></i><span class="grow"><b>${esc(t)}</b><span class="small">${esc(x)}</span></span></div>`).join('')}
+    ${M.ok?'':'<span class="small st-missed">So nicht übernehmbar. Passe die Vorgaben an.</span>'}`}
+let moDraft=null;
 Object.assign(A,{
+  moMode(el){const o=moDraft||(moDraft={...(S.settings.macroOver||{})});o.protMode=el.dataset.v;o.prot=null;S.settings.macroOver={...(S.settings.macroOver||{}),protMode:el.dataset.v,prot:null};moDraft=null;save();render()},
+  moApply(){const o=moDraft||S.settings.macroOver||{},M=macroCalc(o);if(M.missing||!M.ok){toast('Nicht machbar, bitte Vorgaben anpassen');return}S.settings.macroOver=o;moDraft=null;applyMacros();save();render();toast('Ernährungsziele aktualisiert')},
+  moReset(){S.settings.macroOver={};moDraft=null;applyMacros();save();render();toast('Wieder automatisch')},
   planRestart(){const g=G(),p=g.plan;if(!p)return;S.goal=Object.assign(g,S.goal||{},{plan:newPlan(p,p,'Neustart nach Pause')});delete S.goal.corr;save();render();toast('Plan startet mit deiner nächsten Wiegung')},
   adjApply(el){const st=planStatus(),O=adjustOptions(st),o=O.opts.find(x=>x.id===el.dataset.o);if(!o||!o.ok)return;const g=S.goal=Object.assign(G(),S.goal||{}),p=activePlan();
     if(o.kind==='catchup'){g.corr={until:ymd(addDays(new Date(),o.weeks*7)),kcal:o.intake,planKcal:O.planIntake};p.log.push({d:todayKey(),t:`Aufholphase ${o.weeks} Wochen mit ${fmtInt(o.intake)} kcal`});setKcal(p.type,o.intake)}
@@ -3101,7 +3148,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 applyTheme();
 if(S.demo&&!S.supps.length&&!S.suppSeeded){seedSupps(S);S.suppSeeded=true}
-checkCorrection();
+checkCorrection();if(!S.settings.macroV&&!S.demo&&G().plan){S.settings.macroV=1;try{applyMacros();save()}catch(e){}}
 // Deep-Link aus einer Mitteilung, z. B. ./#supps
 function openGo(go){if(!go||!VIEWS[go])return;tab='home';stacks.home=[stacks.home[0]];if(go!=='dashboard')stacks.home.push({v:go});render();window.scrollTo(0,0)}
 render();
