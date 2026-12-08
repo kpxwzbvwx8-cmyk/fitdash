@@ -139,7 +139,7 @@ details{background:var(--surface);border-radius:var(--r);padding:12px 16px}
 details summary{font-weight:600;cursor:pointer}
 details[open] summary{margin-bottom:10px}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
-nav.tabs .in{display:grid;grid-template-columns:repeat(6,1fr);width:100%;max-width:560px}
+nav.tabs .in{display:grid;grid-template-columns:repeat(5,1fr);width:100%;max-width:560px}
 nav.tabs button{border:0;background:none;color:var(--muted);font:inherit;font-size:11px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;cursor:pointer}
 nav.tabs button svg{width:24px;height:24px}
 nav.tabs button.on{color:var(--accent)}
@@ -414,6 +414,17 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 .chart .pband{fill:var(--good);opacity:.12}.chart .pline{fill:none;stroke:var(--good);stroke-width:2;stroke-dasharray:5 4}.chart .ptoday{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 3}
 .lg{display:inline-block;width:14px;height:3px;border-radius:2px}.lg-plan{background:var(--good)}.lg-band{height:8px;background:var(--good);opacity:.25}.lg-trend{background:var(--accent)}
 .adjopt{gap:8px}.adjopt.off{opacity:.6}
+.syncbox{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:12px 14px;border-left:5px solid var(--warn)}
+.syncbox.step2{border-left-color:var(--accent);background:var(--accent-soft)}
+.tcar{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.tcar::-webkit-scrollbar{display:none}
+.tcard{flex:0 0 86%;scroll-snap-align:center;background:var(--surface);border-radius:22px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:8px;border-top:5px solid var(--c-gym)}
+.tcard.done{border-top-color:var(--good)}.tcard .chip{align-self:flex-start;padding:0;font-size:12px}
+.tname{font-family:var(--font-display);font-size:22px;line-height:1.15}
+.tex{display:flex;flex-direction:column;border-top:1px solid var(--line);margin-top:2px}.tex>div{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.tex>div:last-child{border-bottom:0}
+.segsm button{font-size:13px;padding:6px 12px}
+.rowlink{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}
+.exd{gap:8px}.setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+.sg{display:flex;flex-direction:column;align-items:center;background:var(--surface-2);border-radius:10px;padding:6px 4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -430,7 +441,6 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
   <button data-tab="track"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Tracken</button>
   <button data-tab="cal"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Kalender</button>
   <button data-tab="stats"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Statistik</button>
-  <button data-tab="sync"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></svg>Sync</button>
   <button data-tab="more"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mehr</button>
 </div></nav>
 <div class="toast" id="toast" hidden></div>
@@ -439,7 +449,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.17";
+const APP_VERSION="2026-12-08.18";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -1537,7 +1547,11 @@ dashboard(){
   const tk=todayKey(),d=S.days[tk]||{};
   let html='';
   if(S.demo) html+=`<div class="banner"><div><b>Beispieldaten</b><br><span class="small">So sieht FitDash nach ein paar Wochen aus.</span></div><button class="btn sm primary" data-a="clearDemo">Löschen und starten</button></div>`;
-  html+=`<div class="syncline"><span>${S.lastSync?'Zuletzt synchronisiert: '+new Date(S.lastSync).toLocaleString('de-DE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Noch nicht synchronisiert'}</span><button class="link" data-a="tab" data-t="sync">Jetzt synchronisieren</button></div>`;
+  {const last=S.lastSync?new Date(S.lastSync).toLocaleString('de-DE',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'noch nie',url=`shortcuts://run-shortcut?name=${encodeURIComponent(S.settings.shortcut)}`;
+    html+=syncedToday()&&!pendingSync?`<div class="syncline"><span>Synchronisiert: ${last}</span><a class="link" href="${url}" data-a="markSync">Erneut</a></div>`
+      :`<div class="syncbox${pendingSync?' step2':''}"><span class="ico ico-steps"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></svg></span>
+        <span class="grow"><b>${pendingSync?'Jetzt Daten einfügen':'Heute noch nicht synchronisiert'}</b><br><span class="muted small">${pendingSync?'Der Kurzbefehl hat die Werte kopiert.':'Zuletzt: '+last}</span></span>
+        ${pendingSync?`<button class="btn sm primary" data-a="pasteClip">Einfügen</button>`:`<a class="btn sm primary" href="${url}" data-a="markSync">Sync starten</a>`}</div>`}
   if(backupDue()) html+=`<div class="banner" style="background:var(--surface-2)"><div><b>Backup fällig</b><br><span class="small">${S.lastBackup?'Letztes Backup: '+new Date(S.lastBackup).toLocaleDateString('de-DE',{day:'numeric',month:'long'}):'Du hast noch kein Backup gemacht.'}</span></div><button class="btn sm primary" data-a="backupShare">Jetzt sichern</button></div>`;
   const nw=nudges().filter(n=>!n.hidden&&n.kind!=='supp');
   if(nw.length){const sh=nw.slice(0,4);
@@ -1608,33 +1622,45 @@ nutrition(){
     <button class="btn wide" data-a="tab" data-t="track">Essen tracken ›</button>`;
   return{title:'Ernährung',status:nutrStatus(tk),top,html};
 },
-workout(){
-  const c=weekCount(weekStart(new Date())),t=S.settings.weekly;
-  const top=`<h2>Diese Woche</h2><div class="panel"><div class="rowflex"><b style="font-family:var(--font-display);font-size:20px">${c} von ${t} Einheiten</b><span class="muted num">${Math.round(Math.min(c/t,1)*100)} %</span></div>
-    ${bar(c/t,c>=t?'good':'',true)}
-    <button class="btn sm" data-a="push" data-v="workoutGoals" style="align-self:flex-start">Ziel einstellen · ${t} pro Woche</button></div>`;
-  const ss=sortedSessions().slice(0,30);
-  const ws0=weekStart(new Date()),vw=volume(ymd(ws0),ymd(addDays(ws0,7))),v4=volume(ymd(addDays(ws0,-28)),ymd(ws0));
-  const groups=MUSCLES.map(m=>m[0]).concat('Sonstige').filter(g=>vw[g]||v4[g]);
-  const volHtml=groups.length?`<h2>Statistik</h2>${statFold('woVol','Sätze pro Muskelgruppe','Diese Woche',`${groups.map(g=>{const n=vw[g]||0,avg=(v4[g]||0)/4;return `<div class="vol"><span>${g}</span><span class="vb"><span class="rng" style="left:${10/24*100}%;right:${(1-20/24)*100}%"></span><i style="width:${Math.min(1,n/24)*100}%"></i></span><b class="num" style="text-align:right">${n}</b></div><span class="muted tiny" style="margin:-6px 0 0 0">Ø letzte 4 Wochen: ${fmt1(avg)} Sätze</span>`}).join('')}
-    <span class="muted tiny">Diese Woche. Gestrichelt: 10–20 Sätze pro Woche, ein üblicher Richtwert für Muskelaufbau. Zuordnung über den Übungsnamen.</span>
-    <button class="btn sm" data-a="push" data-v="records">Bestleistungen ansehen</button>`)}`:'';
-  const html=`${volHtml}<h2>Trainingsplan · Vorlagen</h2><div class="list">
-    ${S.templates.map(tp=>`<button class="rowbtn" data-a="push" data-v="template" data-id="${tp.id}"><span class="grow"><b>${esc(tp.name)}</b><br><span class="muted small">${esc(tp.exercises.map(e=>e.name).join(' · '))||'Keine Übungen'}</span></span><span class="muted">›</span></button>`).join('')}
-    <button class="rowbtn" data-a="newTemplate"><span class="link">+ Neue Trainingseinheit anlegen</span></button>
-    <button class="rowbtn" data-a="push" data-v="planImport"><span class="link">Trainingsplan als Text einfügen</span></button></div>
-    ${fold('woHist','Gebuchte Trainings',ss.length?`${ss.length} zuletzt · ${esc(ss[0].title)} am ${fmtDay(ss[0].date)}`:'Noch nichts gebucht',`<div class="list flat">${ss.length?ss.map(s=>`<button class="rowbtn" data-a="editSession" data-id="${s.id}"><span class="grow"><b>${esc(s.title)}</b><br><span class="muted small">${fmtDayLong(s.date)}</span></span><span class="muted">›</span></button>`).join(''):'<div class="muted">Noch nichts gebucht.</div>'}</div>`)}`;
-  return{title:'Krafttraining',status:weekStatus(weekStart(new Date())),top,html};
+workout(c){
+  const ws=weekStart(new Date()),cnt=weekCount(ws),t=S.settings.weekly,tk=todayKey(),daysLeft=7-wdIdx(tk);
+  const weekSess=S.sessions.filter(x=>x.date>=ymd(ws)&&x.date<ymd(addDays(ws,7))).sort((a,b)=>a.date.localeCompare(b.date)||a.ts-b.ts);
+  const n=nextTraining(),sug=n&&(n.today||n.next),done=new Set(weekSess.map(x=>x.templateId).filter(Boolean));
+  const si=sug?S.templates.findIndex(x=>x.id===sug.id):0,ordered=S.templates.length?[...S.templates.slice(si),...S.templates.slice(0,si)]:[];
+  const open=S.templates.filter(x=>!done.has(x.id)),view=c.view||'cards';
+  const lastOf=id=>sortedSessions().find(x=>x.templateId===id);
+  const topSet=e=>{const ok=e.sets.filter(x=>x.r>0);if(!ok.length)return '';const b=ok.reduce((a,x)=>e1rm(x.w,x.r)>e1rm(a.w,a.r)?x:a);return b.w>0?`${fmt1(b.w)} kg × ${b.r}`:`${b.r} Wdh.`};
+  const tag=tp=>done.has(tp.id)?'<span class="chip st-met">diese Woche erledigt</span>':n&&n.today&&n.today.id===tp.id?'<span class="chip st-pending">heute laut Plan</span>':sug&&sug.id===tp.id?'<span class="chip st-nodata">als Nächstes</span>':'';
+  const card=tp=>{const last=lastOf(tp.id);return `<div class="tcard${done.has(tp.id)?' done':''}">${tag(tp)}<b class="tname">${esc(tp.name)}</b>
+    <span class="muted small">${tp.exercises.length} Übungen · zuletzt ${last?fmtDay(last.date):'noch nie'}</span>
+    <div class="tex">${tp.exercises.slice(0,7).map(e=>{const pe=last&&last.exercises.find(x=>norm(x.name)===norm(e.name));return `<div><span class="grow">${esc(e.name)}</span><span class="tiny muted num">${pe&&topSet(pe)?topSet(pe):e.sets+' × '+repRange(e)}</span></div>`}).join('')}${tp.exercises.length>7?`<div class="muted tiny">+ ${tp.exercises.length-7} weitere</div>`:''}</div>
+    <div class="btnrow"><button class="btn primary" data-a="startSession" data-id="${tp.id}">Heute trainieren</button><button class="btn" data-a="push" data-v="template" data-id="${tp.id}">Details</button></div></div>`};
+  const top=`<div class="panel"><div class="rowflex"><b style="font-family:var(--font-display);font-size:20px">${cnt} von ${t} Einheiten</b><button class="link small" data-a="push" data-v="workoutGoals">Ziel ${t}/Woche</button></div>
+    ${bar(cnt/t,cnt>=t?'good':'k-workout',true)}<span class="muted small">${cnt>=t?'Wochenziel geschafft.':`Noch ${t-cnt} offen · ${daysLeft} Tag${daysLeft>1?'e':''} bis Sonntag`}</span></div>`;
+  const html=`${S.templates.length?`<div class="rowflex" style="align-items:center;margin-top:6px"><h2 style="margin:0">Trainings</h2><div class="seg segsm">${[['cards','Karten'],['list','Liste']].map(([k,x])=>`<button class="${view===k?'on':''}" data-a="woView" data-v="${k}">${x}</button>`).join('')}</div></div>
+    ${view==='cards'?`<div class="tcar">${ordered.map(card).join('')}</div>${ordered.length>1?'<span class="muted tiny" style="text-align:center">← wischen für weitere Trainings →</span>':''}`
+      :`<div class="list">${ordered.map(tp=>{const last=lastOf(tp.id);return `<div><button class="grow rowlink" data-a="push" data-v="template" data-id="${tp.id}"><b>${esc(tp.name)}</b> ${tag(tp)}<br><span class="muted small">${tp.exercises.length} Übungen · zuletzt ${last?fmtDay(last.date):'noch nie'}</span></button><button class="btn sm primary" data-a="startSession" data-id="${tp.id}">Start</button></div>`}).join('')}</div>`}`
+    :'<div class="panel"><b>Noch kein Trainingsplan</b><span class="small muted">Leg deine Einheiten an oder füge deinen Plan als Text ein.</span></div>'}
+    <div class="btnrow"><button class="btn" data-a="newTemplate">+ Neue Einheit</button><button class="btn" data-a="push" data-v="planImport">Plan als Text</button></div>
+    <h2>Diese Woche · ${weekLabel(ws)}</h2><div class="list">${weekSess.length?weekSess.map(x=>{const d0=x.ts?new Date(x.ts):null,tm=d0&&ymd(d0)===x.date&&(d0.getHours()||d0.getMinutes())?d0.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'';const sets=x.exercises.reduce((a,e)=>a+e.sets.filter(z=>z.r>0).length,0);
+      return `<button class="rowbtn" data-a="editSession" data-id="${x.id}"><span class="ico ico-workout">${ICON.workout}</span><span class="grow"><b>${esc(x.title)}</b><br><span class="muted small">${fmtDay(x.date)}${tm?' · '+tm:''} · ${x.exercises.length} Übungen · ${sets} Sätze</span></span><span class="muted">›</span></button>`}).join(''):'<div class="muted">Diese Woche noch kein Training.</div>'}</div>
+    ${open.length&&cnt<t?`<div class="panel"><span class="small"><b>Noch offen diese Woche:</b></span><div class="chips">${open.map(tp=>`<button data-a="startSession" data-id="${tp.id}">${esc(tp.name)} ▸</button>`).join('')}</div></div>`:''}
+    <h2>Statistik</h2>${(()=>{const ws0=weekStart(new Date()),vw=volume(ymd(ws0),ymd(addDays(ws0,7))),v4=volume(ymd(addDays(ws0,-28)),ymd(ws0)),groups=MUSCLES.map(m=>m[0]).concat('Sonstige').filter(g=>vw[g]||v4[g]);
+      return groups.length?statFold('woVol','Sätze pro Muskelgruppe','Diese Woche',`${groups.map(g=>{const k=vw[g]||0,avg=(v4[g]||0)/4;return `<div class="vol"><span>${g}</span><span class="vb"><span class="rng" style="left:${10/24*100}%;right:${(1-20/24)*100}%"></span><i style="width:${Math.min(1,k/24)*100}%"></i></span><b class="num" style="text-align:right">${k}</b></div><span class="muted tiny" style="margin-top:-6px">Ø letzte 4 Wochen: ${fmt1(avg)}</span>`}).join('')}<span class="muted tiny">Gestrichelt: 10–20 Sätze pro Woche, ein üblicher Richtwert für Muskelaufbau.</span><button class="btn sm" data-a="push" data-v="records">Bestleistungen ansehen</button>`):''})()}
+    ${(()=>{const ss=sortedSessions().slice(0,40);return statFold('woHist','Alle Trainings',ss.length?`${S.sessions.length} gebucht`:'Noch nichts gebucht',`<div class="list flat">${ss.map(x=>`<button class="rowbtn" data-a="editSession" data-id="${x.id}"><span class="grow"><b>${esc(x.title)}</b><br><span class="muted small">${fmtDayLong(x.date)}</span></span><span class="muted">›</span></button>`).join('')||'<div class="muted">Noch nichts gebucht.</div>'}</div>`)})()}`;
+  return{title:'Krafttraining',status:weekStatus(ws),top,html};
 },
 template(c){
   const tp=S.templates.find(t=>t.id===c.id); if(!tp) return{title:'Vorlage',html:'<p class="muted">Diese Vorlage gibt es nicht mehr.</p>'};
-  const last=sortedSessions().find(s=>s.templateId===tp.id);
-  const html=`<button class="btn primary wide" data-a="startSession" data-id="${tp.id}">Training starten und Werte eintragen</button>
-    ${last?`<span class="muted small">Zuletzt gebucht: ${fmtDayLong(last.date)}</span>`:''}
-    <h2>Übungen</h2><div class="list">${tp.exercises.length?tp.exercises.map(e=>{const pe=last&&last.exercises.find(x=>norm(x.name)===norm(e.name));
-      return `<div><span class="grow"><b>${esc(e.name)}</b><br><span class="muted small">${e.sets} Sätze × ${repRange(e)} Wdh.</span>${pe&&pe.sets.length?`<br><span class="muted tiny">Letztes Mal: (${setsSummary(pe.sets)})</span>`:''}</span></div>`}).join(''):'<div class="muted">Keine Übungen. Tippe auf „Vorlage bearbeiten“.</div>'}</div>
+  const hist=sortedSessions().filter(s=>s.templateId===tp.id),last=hist[0];
+  const html=`<div class="panel"><button class="btn primary wide" data-a="startSession" data-id="${tp.id}">Heute trainieren</button>
+      <div class="minmax" style="grid-template-columns:1fr auto"><input id="tDate" type="date" max="${todayKey()}" value="${ymd(addDays(new Date(),-1))}" aria-label="Datum"><button class="btn sm" data-a="startOn" data-id="${tp.id}">An diesem Tag buchen</button></div>
+      <span class="muted small">${last?`Zuletzt: ${fmtDayLong(last.date)} · ${hist.length}× trainiert`:'Noch nie trainiert'}</span></div>
+    <h2>Übungen</h2>${tp.exercises.length?tp.exercises.map(e=>{const pe=last&&last.exercises.find(x=>norm(x.name)===norm(e.name)),rec=allRecords().best[norm(e.name)];
+      return `<div class="panel exd"><div class="rowflex"><b>${esc(e.name)}</b><span class="muted small">${e.sets} × ${repRange(e)} Wdh.${e.rest?` · ${e.rest} s Pause`:''}</span></div>
+        ${pe&&pe.sets.length?`<div class="setgrid">${pe.sets.map((x,i)=>`<span class="sg"><span class="tiny muted">Satz ${i+1}</span><b class="num">${x.w>0?fmt1(x.w)+' kg':'KG'}</b><span class="small num">× ${x.r}</span></span>`).join('')}</div><span class="muted tiny">Letztes Mal (${fmtDay(last.date)})${rec?` · Bestwert ≈ ${fmt1(rec.v)} kg (1RM)`:''}</span>`:'<span class="muted tiny">Noch keine Werte.</span>'}</div>`}).join(''):'<div class="panel muted">Keine Übungen. Tippe auf „Vorlage bearbeiten“.</div>'}
     <button class="btn wide" data-a="editTemplate" data-id="${tp.id}">Vorlage bearbeiten</button>`;
-  return{title:tp.name,html};
+  return{title:tp.name,sub:`${tp.exercises.length} Übungen`,html};
 },
 tedit(c){
   const d=c.draft;
@@ -1941,6 +1967,7 @@ more(){
       ${row('profile','Profil',S.profile.name||'Größe, Gewicht, Zielgewicht',[ICON.body,'ico-body'])}
       ${row('supps','Supplements',S.supps.length?S.supps.length+' im Plan':'Plan erstellen',[ICON.supps,'ico-supps'])}
       ${row('foods','Meine Lebensmittel',Object.keys(S.foods||{}).length+' gespeichert',[ICON.nutrition,'ico-nutrition'])}
+      ${row('sync','Sync & Kurzbefehl',S.lastSync?'Zuletzt '+new Date(S.lastSync).toLocaleString('de-DE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Einrichten',['<svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></svg>','ico-steps'])}
       ${row('notify','Erinnerungen',NS().enabled?'An':'Aus',[BELL_SVG,'ico-steps'])}
       ${row('customize','Dashboard anpassen','Kacheln ein- und ausblenden',[ICON.steps.replace('',''),'ico-workout'])}</div>
     <h2>Einstellungen</h2>
@@ -2170,22 +2197,23 @@ function importText(text){
   if(done.length){S.lastSync=Date.now();save()}
   return done;
 }
+function showSync(c){tab='home';if(c.err){stacks.home=[stacks.home[0],c]}else{stacks.home=[stacks.home[0]];pendingSync=false;toast(c.msg||'Daten übernommen')}render();window.scrollTo(0,0)}
 function doImport(text){
   const done=importText(text);
   const bad=importText.bad||[];
   const noHourMsg='';
-  if(bad.length&&!done.length){const c=stacks.sync[0];c.msg=null;c.err=`Das Datum wurde nicht erkannt: „${esc(bad[0])}“. Bitte schick diesen Text an Claude oder stell im Kurzbefehl beim Startdatum das Format „ISO 8601“ ein.`;tab='sync';stacks.sync=[c];render();return}
-  if(!done.length&&noHourMsg){const c=stacks.sync[0];c.msg=null;c.err=noHourMsg;tab='sync';stacks.sync=[c];render();return}
+  if(bad.length&&!done.length){const c=stacks.sync[0];c.msg=null;c.err=`Das Datum wurde nicht erkannt: „${esc(bad[0])}“. Bitte schick diesen Text an Claude oder stell im Kurzbefehl beim Startdatum das Format „ISO 8601“ ein.`;showSync(c);return}
+  if(!done.length&&noHourMsg){const c=stacks.sync[0];c.msg=null;c.err=noHourMsg;showSync(c);return}
   if(!done.length){
     const c=stacks.sync[0];c.msg=null;
     c.err=String(text||'').trim()?`Im eingefügten Text wurden keine Werte erkannt. Angekommen ist: „${esc(String(text).trim().slice(0,160))}“`:'Die Zwischenablage war leer. Der Kurzbefehl hat nichts kopiert: Prüfe, ob am Ende „In Zwischenablage kopieren“ mit „Text“ steht.';
-    tab='sync';stacks.sync=[c];render();const b=$('#pastebox');if(b)b.value=String(text||'');return}
+    showSync(c);const b=$('#pastebox');if(b)b.value=String(text||'');return}
   stacks.sync[0].err=noHourMsg||null;
   [...new Set(done)].forEach(x=>{if((S.foodLog||{})[x]&&S.foodLog[x].length)syncFoodDay(x)});save();
   const days=[...new Set(done)].sort(),k=days[days.length-1],d=S.days[k]||{};
   const c=stacks.sync[0]; c.msg=days.length>1?`${days.length} Tage übernommen (${fmtDay(days[0])} bis ${fmtDay(k)}).${bad.length?` ${bad.length} Block/Blöcke mit unbekanntem Datum übersprungen.`:''}`:`${fmtDayLong(k)}: ${fmtInt(d.steps)} Schritte, ${fmtInt(d.kcal)} kcal, ${fmt1(d.protein)} g Protein`;
   toast('Daten übernommen');
-  tab='sync';stacks.sync=[c];render();
+  showSync(c);
 }
 
 /* ---------- Aktionen ---------- */
@@ -2195,6 +2223,8 @@ const A={
   clearDemo(){S=defaults();save();toast('Beispieldaten gelöscht');render()},
   toggleGoal(el){const k=el.dataset.k,a=S.settings.dashboard;S.settings.dashboard=a.includes(k)?a.filter(x=>x!==k):[...a,k];save();render()},
   moveGoal(el){const a=S.settings.dashboard,i=a.indexOf(el.dataset.k),j=i+Number(el.dataset.d);if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();render()},
+  woView(el){cur().view=el.dataset.v;render()},
+  startOn(el){const k=$('#tDate').value;if(!k){toast('Bitte ein Datum wählen');return}el.dataset.k=k>todayKey()?todayKey():k;A.startSession(el)},
   weekly(el){S.settings.weekly=Math.max(1,Math.min(14,S.settings.weekly+Number(el.dataset.d)));save();render()},
   planMine(){$('#planbox').value=MY_PLAN;cur().text=MY_PLAN;cur().preview=parsePlan(MY_PLAN);render();$('#planbox').value=MY_PLAN},
   planPreview(){const t=$('#planbox').value;cur().text=t;cur().preview=parsePlan(t);render();$('#planbox').value=t},
@@ -2241,7 +2271,7 @@ const A={
     try{const t=await navigator.clipboard.readText();const b=$('#pastebox');if(b)b.value=t||'';
       if(t&&t.trim()){setTimeout(()=>doImport(t),300);return}
       doImport('');return}catch(e){}
-    const b=$('#pastebox');b.focus();toast('Lang ins Feld drücken und „Einsetzen“ wählen');
+    if(!$('#pastebox')){tab='home';stacks.home=[stacks.home[0],{v:'sync'}];render()}const b=$('#pastebox');if(b)b.focus();toast('Lang ins Feld drücken und „Einsetzen“ wählen');
   },
   importBox(){doImport($('#pastebox').value)},
   manualToday(){push({v:'day',k:todayKey()})},
@@ -3019,7 +3049,7 @@ document.addEventListener('paste',e=>{
 });
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'){
-    if(pendingSync&&tab==='sync'){pendingSync=false;toast('Jetzt „2 · Daten einfügen“ tippen')}
+    if(pendingSync){toast('Jetzt „Einfügen“ tippen');if(tab!=='home'||stacks.home.length>1){tab='home';stacks.home=[stacks.home[0]]}}
     render();   // neuer Tag oder neue Woche: Werte neu berechnen
     checkRecap();
   }
