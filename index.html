@@ -326,6 +326,10 @@ table.wkgrid{width:100%;border-collapse:collapse;font-size:13px}
 .pcard{border-left:5px solid var(--line)}
 .pcard[data-st="ok"]{border-left-color:var(--good)}.pcard[data-st="low"],.pcard[data-st="high"]{border-left-color:var(--warn)}.pcard[data-st="over"],.pcard[data-st="vlow"]{border-left-color:var(--bad)}
 .pbars{display:flex;flex-direction:column;gap:10px;background:var(--surface-2);border-radius:12px;padding:10px 12px}
+.sgroups .grp{display:flex!important;align-items:center;gap:8px;background:var(--surface-2)!important;padding:7px 12px 7px 16px!important}
+.sgroups .grp.late b{color:var(--bad)} .sgroups .grp.done b{color:var(--good)}
+.ghd{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:4px 0;cursor:pointer}
+.rtrack .mk.beyond{background:var(--bad)}
 .pbars .trow{border-bottom-color:color-mix(in srgb,var(--line) 70%,transparent)}
 .grp{background:var(--surface-2)!important;padding:8px 16px!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -352,7 +356,7 @@ table.wkgrid{width:100%;border-collapse:collapse;font-size:13px}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.3";
+const APP_VERSION="2026-12-08.5";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -930,7 +934,7 @@ function perUnit(p,g){return convAmt(+g.amount||0,g.unit,ingU(g),g.key)/(+p.per|
 function fmtA(v,u,key){const s=v>=100?fmtInt(v):v>=10?fmt1(v):fmt2(v);return `${s} ${u}`+(key==='vitD'?` (${fmtInt(v*40)} IE)`:'')}
 function doseAmtTxt(p,d){const gs=(p.ings||[]).filter(g=>+g.amount>0);if(!gs.length)return '';
   if(gs.length>2)return `${gs.length} Wirkstoffe`;
-  return gs.map(g=>{const v=perUnit(p,g)*(d.qty||0);if(p.form==='pulver'&&ingU(g)==='g'&&Math.abs(v-(d.qty||0))<1e-6)return '';return fmtA(v,ingU(g),g.key)}).filter(Boolean).join(' + ')}
+  return gs.map(g=>{const v=perUnit(p,g)*(d.qty||0);if(p.form==='pulver'&&ingU(g)==='g'&&Math.abs(v-(d.qty||0))<1e-6)return '';return fmtA(v,ingU(g),g.key)+(gs.length>1?' '+ingName(g):'')}).filter(Boolean).join(' + ')}
 function relTxt(d){const s=SLOTS[d.slot]||SLOTS.frei,parts=[];if(s.ref)parts.push(s.t.replace(/^Z/,'z').replace(/^V/,'v').replace(/^N/,'n').replace(/^M/,'m'));
   if(d.meal&&d.meal!=='egal'&&d.meal!==s.meal)parts.push(MEALS[d.meal][1]);if(d.train&&d.train!=='egal'&&d.train!==s.train)parts.push(TRAINREL[d.train][1]);return parts.join(', ')}
 function daysTxt(p){const m=p.days||{mode:'daily'};let t=m.mode==='days'?((m.wd||[]).length===7?'täglich':(m.wd||[]).sort().map(i=>WD_SHORT[i]).join(', ')):m.mode==='training'?'an Trainingstagen':'täglich';
@@ -943,7 +947,7 @@ function cyclePause(p,k){if(!p.cycle||!p.since)return false;const wk=Math.floor(
 function supDue(p,k){if(p.paused)return false;if(p.since&&k<p.since)return false;if(cyclePause(p,k))return false;const m=p.days||{mode:'daily'};
   if(m.mode==='days')return (m.wd||[]).includes(wdIdx(k));if(m.mode==='training')return isTrainingDay(k);return true}
 function dayDoses(k){const log=S.suppLog[k]||[],out=[];
-  S.supps.forEach(p=>{if(!supDue(p,k))return;(p.doses||[]).forEach(d=>{const e=log.find(x=>x.pid===p.id&&x.did===d.id);if(!e&&p.createdMin!=null&&k===p.since&&doseMin(d)<p.createdMin)return;out.push({p,d,m:doseMin(d),e,state:e?(e.skip?'skip':'taken'):'open'})})});
+  S.supps.forEach(p=>{if(!supDue(p,k))return;(p.doses||[]).forEach(d=>{const e=log.find(x=>x.pid===p.id&&x.did===d.id);out.push({p,d,m:doseMin(d),e,state:e?(e.skip?'skip':'taken'):'open'})})});
   return out.sort((a,b)=>a.m-b.m||a.p.name.localeCompare(b.p.name))}
 function suppDay(k){const dd=dayDoses(k),isT=k===todayKey(),nm=nowMin();const r={due:dd.length,taken:0,skip:0,open:0,late:0,next:null,list:dd};
   dd.forEach(x=>{if(x.state==='taken')r.taken++;else if(x.state==='skip')r.skip++;else{r.open++;if(!isT||nm>x.m+30)r.late++;else if(!r.next)r.next=x}});
@@ -1010,8 +1014,8 @@ const IXN=[
   {a:'zinc',b:'magnesium',t:'hemmt',gap:120,txt:'Zink und Magnesium nutzen teils dieselben Aufnahmewege. Der Effekt ist eher klein, mit Abstand bist du auf der sicheren Seite.'},
   {a:'vitD',b:'vitK2',t:'kombi',txt:'Ergänzen sich: K2 hilft, das durch Vitamin D aufgenommene Calcium in die Knochen zu lenken.'},
   {a:'vitD',b:'magnesium',t:'foerdert',loose:true,txt:'Magnesium wird gebraucht, um Vitamin D im Körper zu aktivieren. Gleichzeitig nehmen muss nicht sein.'},
-  {a:'vitD',b:'omega3',t:'foerdert',txt:'Vitamin D ist fettlöslich. Das Öl der Omega-3-Kapseln verbessert die Aufnahme, wenn beides zur selben Mahlzeit kommt.'},
-  {a:'vitD',b:'nigella',t:'foerdert',txt:'Schwarzkümmelöl liefert Fett, das die Aufnahme von Vitamin D verbessert, wenn beides zur selben Mahlzeit kommt.'},
+  {a:'vitD',b:'omega3',t:'foerdert',fat:true,txt:'Vitamin D ist fettlöslich. Das Öl der Omega-3-Kapseln verbessert die Aufnahme, wenn beides zur selben Mahlzeit kommt.'},
+  {a:'vitD',b:'nigella',t:'foerdert',fat:true,txt:'Schwarzkümmelöl liefert Fett, das die Aufnahme von Vitamin D verbessert, wenn beides zur selben Mahlzeit kommt.'},
   {a:'ashwagandha',b:'nigella',t:'hinweis',txt:'Beide können Blutzucker und Blutdruck leicht senken. Für Gesunde meist unkritisch. Wer Medikamente dafür nimmt, sollte das ärztlich abklären.'},
   {a:'omega3',b:'nigella',t:'hinweis',txt:'Beide können in hohen Mengen die Blutgerinnung leicht beeinflussen. Nur relevant bei Blutverdünnern oder vor Operationen.'}
 ];
@@ -1029,18 +1033,18 @@ function analyze(list){
     if(I.part){t.st='info';t.v=I.avg?t.avg:t.max;t.msg=`Teil von ${ING[I.part].n}.`;return}
     const r=t.r=I.rec(P),v=t.v=I.avg?t.avg:t.max;Object.assign(t,rateVal(v,r,I,false));
     const pids=Object.keys(t.parts);
-    if(['over','high','low','vlow'].includes(t.st))issues.push({sev:t.st==='over'?'bad':'warn',cat:'dose',key:t.key,pids,title:`${I.n}: ${fmtA(v,I.u,t.key)} ${I.avg&&t.days<7?'im Schnitt pro Tag':'pro Tag'}`,txt:t.msg});
-    if(r.dose)events.filter(e=>e.am[t.key]).forEach(e=>{const rd=rateVal(e.am[t.key],r.dose,I,true);if(rd.st==='high'||rd.st==='over')issues.push({sev:'warn',cat:'dose',key:t.key,pids:[e.p.id],title:`${e.p.name} um ${fromMin(e.m)}: ${fmtA(e.am[t.key],I.u)} auf einmal`,txt:rd.msg})})});
+    if(['over','high','low','vlow'].includes(t.st))issues.push({sev:t.st==='over'?'bad':'warn',cat:'dose',key:t.key,pids,fid:`amt:${t.key}`,fix:{type:'amt',key:t.key,dir:t.st==='low'||t.st==='vlow'?'up':'down'},title:`${I.n}: ${fmtA(v,I.u,t.key)} ${I.avg&&t.days<7?'im Schnitt pro Tag':'pro Tag'}`,txt:t.msg});
+    if(r.dose)events.filter(e=>e.am[t.key]).forEach(e=>{const rd=rateVal(e.am[t.key],r.dose,I,true);if(rd.st==='high'||rd.st==='over')issues.push({sev:'warn',cat:'dose',key:t.key,pids:[e.p.id],fid:`split:${e.p.id}:${e.d.id}`,fix:{type:'split',pid:e.p.id,did:e.d.id},title:`${e.p.name} um ${fromMin(e.m)}: ${fmtA(e.am[t.key],I.u)} auf einmal`,txt:rd.msg})})});
   if(totals.omega3&&(totals.epa||totals.dha)){const o=totals.omega3,e=totals.epa?totals.epa.max:0,h=totals.dha?totals.dha.max:0;o.msg=`${o.msg} Davon EPA ${fmtInt(e)} mg, DHA ${fmtInt(h)} mg pro Tag.`}
   // Zeitpunkt und Bezug zum Essen
   const bed=toMin(ST().bed);
   events.forEach(e=>{const meal=e.d.meal||'egal',nm=`${e.p.name} (${fromMin(e.m)})`,ks=Object.keys(e.am),pid=[e.p.id];
     const fatHere=events.some(o=>o!==e&&Math.abs(o.m-e.m)<=30&&Object.keys(o.am).some(k=>ING[k]&&ING[k].fatSource)&&o.wds.some(w=>e.wds.includes(w)));
-    if(ks.some(k=>ING[k]&&ING[k].fat&&!ING[k].fatSource)&&['egal','nuechtern','vor'].includes(meal)&&!fatHere)issues.push({sev:'tip',cat:'timing',pids:pid,title:`${nm}: mit Fett nehmen`,txt:'Fettlösliche Vitamine werden zu einer Mahlzeit mit etwas Fett deutlich besser aufgenommen. Stell den Bezug auf „Zu einer Mahlzeit mit Fett“.'});
-    if(ks.includes('magnesium')&&e.p.variant==='citrat'&&(e.d.slot==='schlafen'||(bed-e.m+1440)%1440<120))issues.push({sev:'tip',cat:'timing',pids:pid,title:`${nm}: Citrat lieber tagsüber`,txt:MG_VARIANT.citrat.tip});
-    if(ks.includes('magnesium')&&e.p.variant==='bisglycinat'&&e.m<toMin('14:00'))issues.push({sev:'tip',cat:'timing',pids:pid,title:`${nm}: Bisglycinat passt abends`,txt:MG_VARIANT.bisglycinat.tip});
+    if(ks.some(k=>ING[k]&&ING[k].fat&&!ING[k].fatSource)&&['egal','nuechtern','vor'].includes(meal)&&!fatHere)issues.push({sev:'tip',cat:'timing',pids:pid,fid:`meal:${e.p.id}:${e.d.id}`,fix:{type:'meal',pid:e.p.id,did:e.d.id,meal:'fett'},title:`${nm}: mit Fett nehmen`,txt:'Fettlösliche Vitamine werden zu einer Mahlzeit mit etwas Fett deutlich besser aufgenommen. Stell den Bezug auf „Zu einer Mahlzeit mit Fett“.'});
+    if(ks.includes('magnesium')&&e.p.variant==='citrat'&&(e.d.slot==='schlafen'||(bed-e.m+1440)%1440<120))issues.push({sev:'tip',cat:'timing',pids:pid,fid:`slot:${e.p.id}:${e.d.id}`,fix:{type:'slot',pid:e.p.id,did:e.d.id,slot:'mittag'},title:`${nm}: Citrat lieber tagsüber`,txt:MG_VARIANT.citrat.tip});
+    if(ks.includes('magnesium')&&e.p.variant==='bisglycinat'&&e.m<toMin('14:00'))issues.push({sev:'tip',cat:'timing',pids:pid,fid:`slot:${e.p.id}:${e.d.id}`,fix:{type:'slot',pid:e.p.id,did:e.d.id,slot:'schlafen'},title:`${nm}: Bisglycinat passt abends`,txt:MG_VARIANT.bisglycinat.tip});
     if(ks.includes('zinc')&&meal==='nuechtern')issues.push({sev:'info',cat:'timing',pids:pid,title:`${nm}: nüchtern`,txt:'Nüchtern wird Zink am besten aufgenommen. Wenn dir davon übel wird, nimm es zu einer leichten Mahlzeit ohne Vollkorn.'});
-    if((ks.includes('nigella')||ks.includes('omega3'))&&['egal','nuechtern'].includes(meal))issues.push({sev:'tip',cat:'timing',pids:pid,title:`${nm}: zum Essen`,txt:'Öle nüchtern machen oft Aufstoßen oder Magendruck. Zu einer Mahlzeit verträgst du sie besser.'});
+    if((ks.includes('nigella')||ks.includes('omega3'))&&['egal','nuechtern'].includes(meal))issues.push({sev:'tip',cat:'timing',pids:pid,fid:`meal:${e.p.id}:${e.d.id}`,fix:{type:'meal',pid:e.p.id,did:e.d.id,meal:'zu'},title:`${nm}: zum Essen`,txt:'Öle nüchtern machen oft Aufstoßen oder Magendruck. Zu einer Mahlzeit verträgst du sie besser.'});
     if(ks.includes('creatine')&&meal==='nuechtern')issues.push({sev:'info',cat:'timing',pids:pid,title:`${nm}: nüchtern`,txt:'Funktioniert auch nüchtern. Zu einer Mahlzeit mit Kohlenhydraten und Protein wird Kreatin etwas besser gespeichert.'})});
   // Wirkstoff-Hinweise
   if(totals.vitK2)issues.push({sev:'info',cat:'info',key:'vitK2',pids:Object.keys(totals.vitK2.parts),title:'Vitamin K2 und Blutverdünner',txt:'Wer gerinnungshemmende Medikamente wie Marcumar nimmt, darf Vitamin K nur nach ärztlicher Rücksprache ergänzen.'});
@@ -1053,15 +1057,64 @@ function analyze(list){
     const shareDay=same||pair;const title=`${na} + ${nb}`;
     if(r.t==='hemmt'){
       if(!shareDay)issues.push({sev:'good',cat:'ixn',pids,title:`${title}: nie am selben Tag`,txt:r.txt});
-      else if(pair&&gap<r.gap)issues.push({sev:'warn',cat:'ixn',pids,title:`${title}: zu nah beieinander`,txt:`${r.txt} ${pair[0].p.name} (${fromMin(pair[0].m)}) und ${pair[1].p.name} (${fromMin(pair[1].m)}) liegen nur ${gapTxt(gap)} auseinander. Besser mind. ${gapTxt(r.gap)} Abstand.`});
+      else if(pair&&gap<r.gap)issues.push({sev:'warn',cat:'ixn',pids,fid:`gap:${r.a}:${r.b}`,fix:{type:'gap',cands:[...A,...B].filter(e=>!(e.am[r.a]&&e.am[r.b])).flatMap(e=>MOVE_SLOTS.map(slot=>({pid:e.p.id,did:e.d.id,slot})))},title:`${title}: zu nah beieinander`,txt:`${r.txt} ${pair[0].p.name} (${fromMin(pair[0].m)}) und ${pair[1].p.name} (${fromMin(pair[1].m)}) liegen nur ${gapTxt(gap)} auseinander. Besser mind. ${gapTxt(r.gap)} Abstand.`});
       else if(same&&!pair)issues.push({sev:'info',cat:'ixn',pids,title:`${title}: im selben Produkt`,txt:r.txt+' Bei Kombipräparaten lässt sich das nicht trennen.'});
       else issues.push({sev:'good',cat:'ixn',pids,title:`${title}: Abstand passt`,txt:`${r.txt} Dein Plan hält mind. ${gapTxt(r.gap)} Abstand ein.`})}
     else if(r.t==='foerdert'){const tog=same||(pair&&gap<=45);
-      issues.push(tog?{sev:'good',cat:'ixn',pids,title:`${title}: zusammen ✓`,txt:r.txt}:{sev:r.loose?'good':'tip',cat:'ixn',pids,title:`${title}: ${r.loose?'ergänzen sich':'am besten zusammen'}`,txt:r.txt})}
+      if(r.fat&&!tog&&A.every(a=>events.some(o=>o!==a&&Math.abs(o.m-a.m)<=30&&Object.keys(o.am).some(k=>ING[k]&&ING[k].fatSource)&&o.wds.some(w=>a.wds.includes(w)))))return;
+      issues.push(tog?{sev:'good',cat:'ixn',pids,title:`${title}: zusammen ✓`,txt:r.txt}:{sev:r.loose?'good':'tip',cat:'ixn',pids,title:`${title}: ${r.loose?'ergänzen sich':'am besten zusammen'}`,txt:r.txt,...(r.loose?{}:{fid:`tog:${r.a}:${r.b}`,fix:{type:'tog',cands:[...B.flatMap(b=>A.filter(a=>SLOTS[a.d.slot]&&SLOTS[a.d.slot].ref).map(a=>({pid:b.p.id,did:b.d.id,slot:a.d.slot}))),...A.flatMap(a=>B.filter(b=>SLOTS[b.d.slot]&&SLOTS[b.d.slot].ref).map(b=>({pid:a.p.id,did:a.d.id,slot:b.d.slot})))]}})})}
     else if(r.t==='kombi')issues.push({sev:'good',cat:'ixn',pids,title:`${title}: ergänzen sich`,txt:r.txt});
     else issues.push({sev:'info',cat:'ixn',pids,title,txt:r.txt})});
   issues.sort((a,b)=>SEV_ORDER[a.sev]-SEV_ORDER[b.sev]);
   return{P,totals,issues,events}}
+
+/* ---------- Beheben: Meldungen automatisch lösen ---------- */
+// Sucht möglichst kleine Änderungen am Plan, bis die gewählten Meldungen verschwinden.
+const MOVE_SLOTS=['morgens','fruehstueck','mittag','abend','schlafen'];
+const FIX_ORDER={amt:0,split:1,slot:2,meal:3,gap:4,tog:5};
+const stepOf=p=>p.form==='pulver'?0.5:1;
+const wdOf=p=>{const m=p.days||{mode:'daily'};return m.mode==='days'?[...(m.wd||[])]:[0,1,2,3,4,5,6]};
+const badCount=A=>A.issues.filter(i=>['bad','warn','tip'].includes(i.sev)).length;
+function setSlot(d,slot){const s=SLOTS[slot],keepFat=d.meal==='fett'&&['zu','nach'].includes(s.meal);d.slot=slot;d.time=fromMin(doseMin(d));if(!keepFat)d.meal=s.meal||'egal';d.train=s.train||'egal'}
+const slotName=d=>{const s=SLOTS[d.slot];return s&&s.ref?s.t.charAt(0).toLowerCase()+s.t.slice(1):'um '+fromMin(doseMin(d))};
+function bestMove(L,cands,fid){let best=null;
+  cands.forEach(c=>{const T=JSON.parse(JSON.stringify(L)),p=T.find(x=>x.id===c.pid),d=p&&p.doses.find(x=>x.id===c.did);if(!d||d.slot===c.slot)return;
+    const old=doseMin(d);setSlot(d,c.slot);const A=analyze(T),still=A.issues.some(i=>i.fid===fid);
+    const sc=(still?1000:0)+10*badCount(A)+Math.abs(doseMin(d)-old)/60;if(!best||sc<best.sc)best={sc,T,c,still,old,neu:doseMin(d),name:p.name,d}});
+  return best&&!best.still?best:null}
+function applyFix(L,is,A){const f=is.fix,P=id=>L.find(x=>x.id===id),D=(p,id)=>p&&p.doses.find(x=>x.id===id);
+  if(f.type==='meal'){const p=P(f.pid),d=D(p,f.did);if(!d||d.meal===f.meal)return null;d.meal=f.meal;return{pid:p.id,txt:`${p.name}: jetzt ${MEALS[f.meal][1]}`}}
+  if(f.type==='slot'){const p=P(f.pid),d=D(p,f.did);if(!d||d.slot===f.slot)return null;setSlot(d,f.slot);return{pid:p.id,txt:`${p.name}: jetzt ${slotName(d)} (${fromMin(doseMin(d))})`}}
+  if(f.type==='split'){const p=P(f.pid),d=D(p,f.did),st=p?stepOf(p):1;if(!d||+d.qty<=st)return null;
+    const a=Math.ceil(+d.qty/2/st)*st,b=Math.round((+d.qty-a)*100)/100,used=p.doses.map(x=>x.slot);d.qty=a;
+    const slot=(doseMin(d)<toMin('14:00')?['abend','mittag','fruehstueck']:['fruehstueck','mittag','abend']).find(s=>!used.includes(s))||'abend';
+    const nd={id:uid(),slot:'frei',time:'08:00',qty:b,meal:d.meal,train:'egal'};setSlot(nd,slot);p.doses.push(nd);
+    return{pid:p.id,txt:`${p.name}: aufgeteilt in ${qtyTxt(p,a)} ${slotName(d)} und ${qtyTxt(p,b)} ${slotName(nd)}`}}
+  if(f.type==='amt'){const t=A.totals[f.key];if(!t)return null;const avg=ING[f.key]&&ING[f.key].avg,ids=Object.keys(t.parts).sort((a,b)=>t.parts[b]-t.parts[a]);
+    for(const id of ids){const p=P(id);if(!p||!p.doses.length)continue;const st=stepOf(p),big=p.doses.reduce((a,b)=>+b.qty>+a.qty?b:a);
+      if(f.dir==='up'){
+        if(avg&&wdOf(p).length<7){const n=wdOf(p).length+1;p.days=n>=7?{mode:'daily',wd:[]}:{mode:'days',wd:spreadDays(n)};return{pid:p.id,txt:`${p.name}: jetzt ${daysTxt(p)}`}}
+        big.qty=Math.round((+big.qty+st)*100)/100;return{pid:p.id,txt:`${p.name}: ${qtyTxt(p,big.qty)} ${slotName(big)}`}}
+      if(avg){if(+big.qty>st){big.qty=Math.round((+big.qty-st)*100)/100;return{pid:p.id,txt:`${p.name}: ${qtyTxt(p,big.qty)} ${slotName(big)}`}}
+        const n=wdOf(p).length;if(n>1){p.days={mode:'days',wd:spreadDays(n-1,f.key==='zinc'?1:0)};return{pid:p.id,txt:`${p.name}: jetzt ${daysTxt(p)}`}}continue}
+      if(+big.qty>st){big.qty=Math.round((+big.qty-st)*100)/100;return{pid:p.id,txt:`${p.name}: ${qtyTxt(p,big.qty)} ${slotName(big)}`}}
+      if(p.doses.length>1){p.doses=p.doses.filter(x=>x!==big);return{pid:p.id,txt:`${p.name}: Einnahme ${slotName(big)} entfernt`}}
+      const others=ids.filter(x=>x!==id).map(P).filter(Boolean);if(!others.length)continue;
+      const used=new Set(others.flatMap(wdOf)),comp=[0,1,2,3,4,5,6].filter(w=>!used.has(w));
+      if(comp.length&&comp.length<wdOf(p).length){p.days={mode:'days',wd:comp};return{pid:p.id,txt:`${p.name}: jetzt ${daysTxt(p)}, im Wechsel mit ${others.map(o=>o.name).join(', ')}`}}
+      if(!comp.length&&others.length===1){const o=others[0];p.days={mode:'days',wd:[0,2,4]};o.days={mode:'days',wd:[1,3,5,6]};
+        return{pid:p.id,txt:`${p.name} (Mo, Mi, Fr) und ${o.name} (Di, Do, Sa, So) im Wechsel`}}}
+    return null}
+  if(f.type==='gap'||f.type==='tog'){const b=bestMove(L,f.cands,is.fid);if(!b)return null;L.splice(0,L.length,...b.T);
+    return{pid:b.c.pid,txt:`${b.name}: von ${fromMin(b.old)} auf ${fromMin(b.neu)} verschoben (${slotName(b.d)})`}}
+  return null}
+function autoFix(list,fids){const L=JSON.parse(JSON.stringify(list)),log=[],failed=[];
+  const first=analyze(L).issues.filter(i=>i.fix&&fids.includes(i.fid)).sort((a,b)=>FIX_ORDER[a.fix.type]-FIX_ORDER[b.fix.type]);
+  first.forEach(i0=>{let ok=false;for(let g=0;g<25;g++){const A=analyze(L),is=A.issues.find(i=>i.fid===i0.fid&&i.fix);if(!is){ok=true;break}
+      const r=applyFix(L,is,A);if(!r)break;log.push(r)}
+    if(!ok)failed.push(i0)});
+  return{list:L,log,failed}}
+const planLine=p=>`${daysTxt(p)} · ${p.doses.map(d=>`${fromMin(doseMin(d))} ${qtyTxt(p,d.qty)}${d.meal&&d.meal!==((SLOTS[d.slot]||{}).meal||'egal')?' '+(MEALS[d.meal][1]||'unabhängig vom Essen'):''}`).join(', ')}`;
 
 /* ---------- Protokoll ---------- */
 function supLogSet(k,pid,did,mode){const L=S.suppLog[k]=S.suppLog[k]||[],p=S.supps.find(x=>x.id===pid),d=p&&p.doses.find(x=>x.id===did);if(!p||!d)return;
@@ -1086,16 +1139,23 @@ function doseRow(x,k){const tk=todayKey(),isT=k===tk,late=x.state==='open'&&(k<t
   return `<div class="sdose ${x.state}${late?' late':''}"><span class="tm num">${fromMin(x.m)}</span>
     <span class="grow"><b>${esc(x.p.name)}</b><span class="sub">${esc(sub)}</span>${st||x.state==='open'?`<span class="sub">${st?`<span class="${late?'st-missed':x.state==='taken'?'st-met':''}">${st}</span>`:''}${x.state!=='taken'?`${st?' · ':''}<button class="link tiny" data-a="supSkip" data-k="${k}" data-pid="${x.p.id}" data-did="${x.d.id}">${x.state==='skip'?'Rückgängig':'Auslassen'}</button>`:''}</span>`:''}</span>
     <button class="chk" data-a="supToggle" data-k="${k}" data-pid="${x.p.id}" data-did="${x.d.id}" aria-pressed="${x.state==='taken'}" aria-label="${esc(x.p.name)} ${x.state==='taken'?'nicht genommen':'als genommen markieren'}">${x.state==='taken'?CHECK_SVG:''}</button></div>`}
+function suppGroups(k,collapse){const tk=todayKey(),list=dayDoses(k),c=cur(),exp=c.gexp||{};if(!list.length)return '';
+  const groups=[];list.forEach(x=>{const g=groups[groups.length-1];if(g&&g.m===x.m)g.items.push(x);else groups.push({m:x.m,items:[x]})});
+  return `<div class="list sgroups">${groups.map(g=>{const open=g.items.filter(x=>x.state==='open').length,done=g.items.length-open,sl=SLOTS[g.items[0].d.slot];
+    const late=open&&(k<tk||(k===tk&&nowMin()>g.m+30)),fold=collapse&&!open&&!exp[g.m];
+    const label=sl&&sl.ref?sl.t:'';
+    return `<div class="grp${late?' late':''}${!open?' done':''}"><button class="grow ghd" data-a="grpToggle" data-m="${g.m}" aria-expanded="${!fold}"><b class="num">${fromMin(g.m)}</b> <span class="muted small">${esc(label)}${label?' · ':''}${done}/${g.items.length}${!open?' ✓':late?' · offen':''}</span></button>
+      ${open>1?`<button class="btn sm${late?' primary':''}" data-a="supTakeAt" data-m="${g.m}" data-k="${k}">Alle ✓</button>`:''}</div>${fold?'':g.items.map(x=>doseRow(x,k)).join('')}`}).join('')}</div>`}
 function issueHtml(i){return `<div class="iss iss-${i.sev}"><i class="isd" aria-hidden="true"></i><span class="grow"><b>${esc(i.title)}</b><span class="small">${esc(i.txt)}</span></span></div>`}
 function rangeBar(v,r,u,key){if(!r||(r.lo==null&&r.hi==null))return '';
   const lo=r.lo,hi=r.hi,ov=r.over!=null&&(hi==null||r.over>hi)?r.over:(r.over!=null?r.over:null);
-  const top=Math.max(v*1.12,(ov||hi||lo||1)*1.3,(hi||0)*1.3,(lo||0)*1.6)||1,pc=x=>Math.max(0,Math.min(100,x/top*100));
+  const top=Math.max((ov||hi||lo||1)*1.3,(hi||0)*1.3,(lo||0)*1.6)||1,pc=x=>Math.max(0,Math.min(100,x/top*100));
   const Z=[];let x0=0;const add=(to,c)=>{if(to>x0){Z.push([x0,to,c]);x0=to}};
   if(lo){add(lo*0.5,'zb');add(lo,'zw')}
   if(hi!=null){add(hi,'zg');if(ov!=null&&ov>hi){add(ov,'zw');add(top,'zb')}else if(ov!=null)add(top,'zb');else add(top,'zw')}else add(top,'zg');
   const f=x=>fmtA(x,u||'',null).trim();
   const ticks=[lo,hi,ov&&ov!==hi?ov:null].filter(x=>x!=null&&x>0);
-  return `<div class="rbar2" aria-hidden="true"><div class="rtrack">${Z.map(([a,b,c])=>`<i class="z ${c}" style="left:${pc(a)}%;width:${pc(b)-pc(a)}%"></i>`).join('')}<i class="mk" style="left:${pc(v)}%"></i></div>
+  return `<div class="rbar2" aria-hidden="true"><div class="rtrack">${Z.map(([a,b,c])=>`<i class="z ${c}" style="left:${pc(a)}%;width:${pc(b)-pc(a)}%"></i>`).join('')}<i class="mk${v>top?' beyond':''}" style="left:${Math.min(98.5,pc(v))}%"></i></div>
     <div class="rticks">${ticks.map(t=>`<span style="left:${pc(t)}%">${f(t)}</span>`).join('')}</div>
     <div class="rlab"><span>${lo?'zu wenig':''}</span><span>passt</span><span>zu viel</span></div></div>`}
 const ST_LABEL={vlow:'zu wenig',low:'knapp',ok:'passt',high:'viel',over:'zu viel',info:'Info'};
@@ -1131,7 +1191,9 @@ function productForm(d,prefix,idx){   // prefix/idx: welcher Entwurf (Einzel-Bea
   return `<label class="field">Name<input type="text" value="${esc(d.name)}" data-in="dN" ${a}></label>
     <div class="field"><span>Darreichungsform</span><div class="chips">${Object.entries(FORMS).map(([k,f])=>`<button class="${d.form===k?'on':''}" data-a="dForm" data-f="${k}" ${a}>${f.t}</button>`).join('')}</div></div>
     <div class="field"><span>Wirkstoffgehalt laut Packung</span>
-      <div class="perline small">Angaben pro <input class="w60" type="text" inputmode="decimal" value="${esc(d.per)}" data-in="dPer" ${a} aria-label="Bezugsmenge"> ${uw.many}</div>
+      ${d.form==='pulver'||d.form==='fluessig'||d.perMulti||(parseNum(d.per)||1)!==1?`<div class="perline small">Gehalt bezieht sich auf <input class="w60" type="text" inputmode="decimal" value="${esc(d.per)}" data-in="dPer" ${a} aria-label="Bezugsmenge"> ${uw.many}${d.form!=='pulver'&&d.form!=='fluessig'?' zusammen':''}</div>
+        <span class="muted tiny">${d.form==='pulver'?'Wie viel Wirkstoff steckt in wie viel Gramm Pulver (reines Kreatin: 1 g = 1 g).':d.form==='fluessig'?'Wie viel Wirkstoff steckt in wie viel ml.':'Nur ändern, wenn die Packung den Gehalt für mehrere Stück zusammen angibt (z. B. „2 Kapseln enthalten 1.000 mg“). Wie viele du nimmst, stellst du unten bei der Einnahme ein.'}</span>`
+        :`<div class="perline small">Gehalt pro <b>1 ${uw.one}</b> <button class="link tiny" data-a="dPerMulti" ${a}>Packung nennt Gehalt für mehrere?</button></div>`}
       ${d.ings.map((g,i)=>`<div class="ingrow"><select data-in="dIng" data-i="${i}" data-f="key" ${a} aria-label="Wirkstoff">${ingOptions(g.key)}</select>
         <input type="text" inputmode="decimal" value="${esc(g.amount)}" placeholder="Menge" data-in="dIng" data-i="${i}" data-f="amount" ${a} aria-label="Menge">
         <select data-in="dIng" data-i="${i}" data-f="unit" ${a} aria-label="Einheit">${ingUnits(g.key==='custom'?null:g.key).map(u=>`<option ${g.unit===u?'selected':''}>${u}</option>`).join('')}</select>
@@ -1143,7 +1205,7 @@ function doseForm(d,prefix,idx){const a=`data-p="${prefix}" data-x="${idx}"`,uw=
   return `${d.doses.map((x,i)=>`<div class="doseblk"><div class="rowflex"><b class="small">Einnahme ${i+1}</b>${d.doses.length>1?`<button class="xbtn" data-a="dDoseRm" data-i="${i}" ${a} aria-label="Einnahme entfernen">×</button>`:''}</div>
       <div class="grid2"><label class="field">Wann<select data-in="dDose" data-i="${i}" data-f="slot" ${a}>${Object.entries(SLOTS).map(([k,s])=>`<option value="${k}" ${x.slot===k?'selected':''}>${s.t}</option>`).join('')}</select></label>
         <label class="field">Uhrzeit<input type="time" value="${fromMin(doseMin(x))}" data-in="dDose" data-i="${i}" data-f="time" ${a}></label></div>
-      <div class="grid2"><label class="field">Menge (${uw.many})<input type="text" inputmode="decimal" value="${esc(x.qty)}" data-in="dDose" data-i="${i}" data-f="qty" ${a}></label>
+      <div class="grid2"><label class="field">${d.form==='pulver'?'Gramm':d.form==='fluessig'?'Milliliter':'Anzahl '+uw.many} pro Einnahme<input type="text" inputmode="decimal" value="${esc(x.qty)}" data-in="dDose" data-i="${i}" data-f="qty" ${a}></label>
         <label class="field">Essen<select data-in="dDose" data-i="${i}" data-f="meal" ${a}>${Object.entries(MEALS).map(([k,m])=>`<option value="${k}" ${x.meal===k?'selected':''}>${m[0]}</option>`).join('')}</select></label></div>
       <label class="field">Training<select data-in="dDose" data-i="${i}" data-f="train" ${a}>${Object.entries(TRAINREL).map(([k,m])=>`<option value="${k}" ${x.train===k?'selected':''}>${m[0]}</option>`).join('')}</select></label></div>`).join('')}
     <button class="btn sm" data-a="dDoseAdd" ${a} style="align-self:flex-start">+ Einnahme</button>
@@ -1167,10 +1229,10 @@ function planCheckHtml(c){const A=analyze(c.list.map(fromDraft)),bad=A.issues.fi
   return `<h2>Tagesplan</h2><div class="panel">${timeline(c.list.map(fromDraft))}</div>
     <h2>Woche</h2><div class="panel">${weekGrid(c.list.map(fromDraft))}</div>
     <h2>Mengen-Check</h2><div class="panel">${Object.values(A.totals).filter(t=>!t.part).map(t=>totalRow(t)).join('')||'<span class="muted small">Noch keine Mengen.</span>'}</div>
-    <h2>Hinweise</h2><div class="isslist">${[...bad,...good].map(issueHtml).join('')||'<div class="panel muted small">Keine Hinweise.</div>'}</div>`}
+    <h2>Hinweise</h2>${A.issues.some(i=>i.fix)?`<button class="btn primary wide" data-a="fixStart" data-src="plan" style="margin-bottom:8px">Beheben (${A.issues.filter(i=>i.fix).length})</button>`:''}<div class="isslist">${[...bad,...good].map(issueHtml).join('')||'<div class="panel muted small">Keine Hinweise.</div>'}</div>`}
 
 /* ---------- Benachrichtigungen ---------- */
-const NOTIFY_DEF={enabled:false,supps:true,lead:0,follow:30,steps:true,stepsAt:'18:00',nutr:true,nutrAt:'20:00',workout:true,workoutAt:'09:00',week:true,sync:true,syncAt:'21:00',stock:true,body:true,quiet:true,quietFrom:'23:30',quietTo:'06:30'};
+const NOTIFY_DEF={enabled:true,supps:true,lead:0,follow:30,steps:true,stepsAt:'18:00',nutr:true,nutrAt:'20:00',workout:true,workoutAt:'09:00',week:true,sync:true,syncAt:'21:00',stock:true,body:true,quiet:true,quietFrom:'23:30',quietTo:'06:30'};
 const NS=()=>Object.assign({},NOTIFY_DEF,S.settings.notify||{});
 const notifSupported=()=>'Notification' in window;
 const isStandalone=()=>!!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
@@ -1182,8 +1244,8 @@ function nudges(now=new Date()){
   Object.keys(grp).map(Number).sort((a,b)=>a-b).forEach(m=>{const xs=grp[m],at=m-(+N.lead||0),late=mins>m+30,one=xs.length===1,sl=SLOTS[xs[0].d.slot];
     if(mins<at)return;const when=sl&&sl.ref?sl.t:fromMin(m);
     out.push({id:`s:${tk}:${m}`,kind:'supp',at,m,late,items:xs.map(x=>({pid:x.p.id,did:x.d.id})),go:'supps',
-      title:one?`${late?'Noch offen':'Zeit für'}: ${xs[0].p.name}`:`${late?'Noch offen':'Jetzt'}: ${xs.length} Supplements ${when.toLowerCase().startsWith('zum')||when.toLowerCase().startsWith('vor')||when.toLowerCase().startsWith('nach')||when.toLowerCase().startsWith('morgens')?when.charAt(0).toLowerCase()+when.slice(1):'um '+when}`,
-      body:one?[qtyTxt(xs[0].p,xs[0].d.qty),relTxt(xs[0].d)||fromMin(m)].filter(Boolean).join(' · '):xs.map(x=>`${x.p.name} (${qtyTxt(x.p,x.d.qty)})`).join(', ')});
+      title:`Supplement-Erinnerung · ${fromMin(m)}${sl&&sl.ref?' '+sl.t.charAt(0).toLowerCase()+sl.t.slice(1):''}`,
+      body:(late?'Noch nicht abgehakt: ':'Jetzt dran: ')+xs.map(x=>`${x.p.name} (${qtyTxt(x.p,x.d.qty)})`).join(', ')});
     if(N.follow>0&&mins>=m+(+N.follow))out.push({id:`s2:${tk}:${m}`,kind:'supp2',at:m+(+N.follow),go:'supps',hidden:true,title:`Noch nicht abgehakt (${fromMin(m)})`,body:xs.map(x=>x.p.name).join(', ')})});
   const d=S.days[tk]||{};
   if(en.includes('steps')&&mins>=toMin(N.stepsAt)){const g=S.settings.stepGoal,st=d.steps||0;
@@ -1270,10 +1332,12 @@ dashboard(){
   if(S.demo) html+=`<div class="banner"><div><b>Beispieldaten</b><br><span class="small">So sieht FitDash nach ein paar Wochen aus.</span></div><button class="btn sm primary" data-a="clearDemo">Löschen und starten</button></div>`;
   html+=`<div class="syncline"><span>${S.lastSync?'Zuletzt synchronisiert: '+new Date(S.lastSync).toLocaleString('de-DE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Noch nicht synchronisiert'}</span><button class="link" data-a="tab" data-t="sync">Jetzt synchronisieren</button></div>`;
   if(backupDue()) html+=`<div class="banner" style="background:var(--surface-2)"><div><b>Backup fällig</b><br><span class="small">${S.lastBackup?'Letztes Backup: '+new Date(S.lastBackup).toLocaleDateString('de-DE',{day:'numeric',month:'long'}):'Du hast noch kein Backup gemacht.'}</span></div><button class="btn sm primary" data-a="backupShare">Jetzt sichern</button></div>`;
-  const nw=nudges().filter(n=>!n.hidden);
+  const nw=nudges().filter(n=>!n.hidden&&n.kind!=='supp');
   if(nw.length){const sh=nw.slice(0,4);
     html+=`<h2 style="margin-top:4px">Jetzt wichtig</h2><div class="list nowlist">${sh.map(n=>n.kind==='supp'?`<div><span class="ico ico-supps">${ICON.supps}</span><span class="grow"><b>${esc(n.title)}</b><br><span class="muted small">${esc(n.body)}</span></span><button class="btn sm ${n.late?'primary':''}" data-a="supTakeAt" data-m="${n.m}" aria-label="${esc(n.title)} abhaken">${n.items.length>1?'Alle ✓':'✓'}</button></div>`
       :`<button class="rowbtn" data-a="push" data-v="${n.go}" ${n.pid?`data-id="${n.pid}"`:''}><span class="ico ${n.kind==='stock'?'ico-supps':'ico-'+({steps:'steps',nutr:'nutrition',workout:'workout',week:'workout',body:'body',sync:'steps'}[n.kind]||'steps')}">${BELL_SVG}</span><span class="grow"><b>${esc(n.title)}</b><br><span class="muted small">${esc(n.body)}</span></span><span class="muted">›</span></button>`).join('')}${nw.length>4?`<button class="rowbtn" data-a="push" data-v="supps"><span class="grow link">${nw.length-4} weitere</span><span class="muted">›</span></button>`:''}</div>`}
+  if(S.supps.length&&S.settings.dashboard.includes('supps')&&dayDoses(tk).length){const sd=suppDay(tk);
+    html+=`<div class="rowflex" style="margin-top:4px;align-items:baseline"><h2 style="margin:0">Supplements heute</h2><button class="link small" data-a="push" data-v="supps">${sd.taken}/${sd.due} · Details ›</button></div>${suppGroups(tk,true)}`}
   html+='<div class="cards">'+S.settings.dashboard.map(k=>k==='workout'?workoutGroup(tk,d):card(k,tk,d)).join('')+'</div>';
   const rec=allRecords().events.slice(-12).reverse();
   if(rec.length) html+=`<h2>Bestleistungen</h2><div class="medals" role="list">${rec.map(r=>`<button class="medal" role="listitem" data-a="push" data-v="records" aria-label="Bestleistung ${esc(r.name)} am ${fmtDay(r.date)}"><span class="disc">${ICON.workout}</span><span class="nm">${esc(r.name)}</span><span class="dt">${fmt1(r.w)} kg × ${r.r} · ${parseYmd(r.date).toLocaleDateString('de-DE',{day:'numeric',month:'short'})}</span></button>`).join('')}</div>`;
@@ -2077,11 +2141,11 @@ supps(c){
     return{title:'Supplements',html}}
   const top=`<div class="panel"><div class="rowflex"><span><b class="bigval num">${sd.taken} / ${sd.due}</b> <span class="muted small">Einnahmen heute</span></span>${suppChip(sd)}</div>${bar(sd.due?(sd.taken+sd.skip)/sd.due:0,!sd.open&&sd.due?'good':'k-supps')}
       <span class="muted tiny">Kreis antippen = genommen. Nochmal antippen macht es rückgängig.</span></div>
-    ${sd.due?`<div class="list">${sd.list.map((x,i,a)=>{const open=a.filter(y=>y.m===x.m&&y.state==='open').length,first=a.findIndex(y=>y.m===x.m)===i;
-      return (first&&open>1?`<div class="grp"><span class="grow small"><b>${fromMin(x.m)}</b> <span class="muted">· ${open} offen</span></span><button class="btn sm" data-a="supTakeAt" data-m="${x.m}">Alle abhaken</button></div>`:'')+doseRow(x,tk)}).join('')}</div>`:'<div class="panel muted small">Heute ist nichts geplant.</div>'}`;
+    ${sd.due?suppGroups(tk,false):'<div class="panel muted small">Heute ist nichts geplant.</div>'}`;
   const warn=A.issues.filter(i=>i.sev!=='good'),good=A.issues.filter(i=>i.sev==='good'),all=[...warn,...good],show=c.all?all:all.slice(0,4);
   const cnt=s=>A.issues.filter(i=>i.sev===s).length;
   let html=`<h2>Check</h2><div class="panel"><div class="kpis"><div class="kpi"><b class="${cnt('bad')?'neg':''}">${cnt('bad')+cnt('warn')}</b><span>beachten</span></div><div class="kpi"><b>${cnt('tip')+cnt('info')}</b><span>Tipps</span></div><div class="kpi"><b class="pos">${cnt('good')}</b><span>passt</span></div></div></div>
+    ${A.issues.some(i=>i.fix)?`<button class="btn primary" data-a="fixStart" data-src="saved">Beheben (${A.issues.filter(i=>i.fix).length})</button>`:''}
     <div class="isslist">${show.map(issueHtml).join('')}</div>${all.length>4?`<button class="btn sm ghost" data-a="supAll">${c.all?'Weniger anzeigen':`Alle ${all.length} Hinweise anzeigen`}</button>`:''}
     <h2>Mengen vs. Empfehlung</h2><div class="panel">${Object.values(A.totals).filter(t=>!t.part).map(t=>totalRow(t)).join('')}${profileNote(P)}</div>
     <h2>Tagesplan</h2><div class="panel">${timeline(S.supps)}</div>
@@ -2209,6 +2273,7 @@ Object.assign(A,{
     save();leaveEdit();toast(`Plan gespeichert: ${ps.length} Supplement${ps.length>1?'s':''}`)},
   dOpen(el){const c=cur(),x=el.dataset.x;c.open[x]=!c.open[x];render()},
   dForm(el){draftRef(el).form=el.dataset.f;render()},
+  dPerMulti(el){draftRef(el).perMulti=true;render()},
   dIngAdd(el){draftRef(el).ings.push({key:'custom',name:'',amount:'',unit:'mg'});render()},
   dIngRm(el){draftRef(el).ings.splice(Number(el.dataset.i),1);render()},
   dDoseAdd(el){const d=draftRef(el),l=d.doses[d.doses.length-1];d.doses.push(mkDose('abend',l?l.qty:'1'));render()},
@@ -2224,7 +2289,8 @@ Object.assign(A,{
   supEdit(el){const p=S.supps.find(x=>x.id===el.dataset.pid);if(p)push({v:'suppEdit',draft:toDraft(p)})},
   supToggle(el){supLogSet(el.dataset.k,el.dataset.pid,el.dataset.did,'take');runNotify();render()},
   supTake(el){supLogSet(el.dataset.k||todayKey(),el.dataset.pid,el.dataset.did,'take');runNotify();render();toast('Abgehakt')},
-  supTakeAt(el){const k=todayKey(),m=Number(el.dataset.m),xs=dayDoses(k).filter(x=>x.m===m&&x.state==='open');xs.forEach(x=>supLogSet(k,x.p.id,x.d.id,'take'));runNotify();render();toast(xs.length>1?`${xs.length} abgehakt`:'Abgehakt')},
+  grpToggle(el){const c=cur();c.gexp=c.gexp||{};c.gexp[el.dataset.m]=!c.gexp[el.dataset.m];render()},
+  supTakeAt(el){const k=el.dataset.k||todayKey(),m=Number(el.dataset.m),xs=dayDoses(k).filter(x=>x.m===m&&x.state==='open');xs.forEach(x=>supLogSet(k,x.p.id,x.d.id,'take'));runNotify();render();toast(xs.length>1?`${xs.length} abgehakt`:'Abgehakt')},
   supSkip(el){supLogSet(el.dataset.k,el.dataset.pid,el.dataset.did,'skip');runNotify();render()},
   supPause(el){const p=S.supps.find(x=>x.id===el.dataset.pid);p.paused=!p.paused;save();render();toast(p.paused?'Pausiert':'Fortgesetzt')},
   supRefill(el){const p=S.supps.find(x=>x.id===el.dataset.pid);p.stock=Math.round(((p.stock||0)+(p.pack||0))*100)/100;save();render();toast('Vorrat aufgefüllt')},
@@ -2254,6 +2320,37 @@ Object.assign(INPUTS,{
   eF(el){const d=cur().draft;d[el.dataset.f]=el.type==='checkbox'?el.checked:el.value},
   suppTime(el){if(!el.value)return;S.settings.suppTimes=Object.assign(ST(),{[el.dataset.k]:el.value});save()},
   nf(el){const f=el.dataset.f;S.settings.notify=Object.assign(NS(),{[f]:el.type==='checkbox'?el.checked:el.value});save();if(el.type==='checkbox')render()}
+});
+
+Object.assign(VIEWS,{
+suppFix(c){
+  if(!c.result){const A=analyze(c.base),fx=A.issues.filter(i=>i.fix),rest=A.issues.filter(i=>!i.fix&&i.sev!=='good');
+    const html=`<div class="panel small"><span>Wähle, welche Meldungen FitDash lösen soll. Der neue Plan bleibt so nah wie möglich an deinem jetzigen: erst Mengen, dann Uhrzeiten, immer mit der kleinsten Änderung. Du siehst das Ergebnis, bevor etwas gespeichert wird.</span></div>
+      ${fx.length?`<div class="rowflex"><span class="small muted">${c.sel.length} von ${fx.length} ausgewählt</span><button class="link small" data-a="fixAll">${c.sel.length===fx.length?'Keine':'Alle'} auswählen</button></div>
+      <div class="list">${fx.map(i=>{const on=c.sel.includes(i.fid);return `<button class="rowbtn pick${on?' on':''}" data-a="fixPick" data-f="${esc(i.fid)}" aria-pressed="${on}"><span class="pickbox" aria-hidden="true">${on?CHECK_SVG:''}</span><span class="grow"><b><i class="dot ${i.sev==='bad'?'missed':i.sev==='tip'?'booked':'pending'}" style="display:inline-block;margin-right:6px"></i>${esc(i.title)}</b><br><span class="muted small">${esc(i.txt)}</span></span></button>`}).join('')}</div>
+      <button class="btn primary wide" data-a="fixRun" ${c.sel.length?'':'disabled'}>${c.sel.length} Meldung${c.sel.length===1?'':'en'} beheben</button>`:'<div class="panel muted">Nichts automatisch zu beheben.</div>'}
+      ${rest.length?`<h2>Nur Hinweise</h2><span class="muted small">Diese Meldungen betreffen deine Gesundheit oder Medikamente und lassen sich nicht per Plan lösen.</span><div class="isslist">${rest.map(issueHtml).join('')}</div>`:''}`;
+    return{title:'Beheben',sub:'Meldungen auswählen',html}}
+  const R=c.result,A=analyze(R.list),open=A.issues.filter(i=>i.sev!=='good'&&i.sev!=='info');
+  const changed=R.list.filter(p=>{const o=c.base.find(x=>x.id===p.id);return !o||planLine(o)!==planLine(p)});
+  const html=`${changed.length?`<h2>Änderungen</h2><div class="list">${changed.map(p=>{const o=c.base.find(x=>x.id===p.id);return `<div style="flex-direction:column;align-items:stretch;gap:3px"><b>${esc(p.name)}</b><span class="small muted"><s>${esc(planLine(o))}</s></span><span class="small">→ ${esc(planLine(p))}</span></div>`}).join('')}</div>`:'<div class="panel muted small">Keine Änderung nötig.</div>'}
+    ${R.failed.length?`<div class="isslist">${R.failed.map(i=>`<div class="iss iss-warn"><i class="isd"></i><span class="grow"><b>Nicht automatisch lösbar: ${esc(i.title)}</b><span class="small">Hier musst du selbst entscheiden, z. B. ein Supplement pausieren oder eine andere Packung nehmen.</span></span></div>`).join('')}</div>`:''}
+    <h2>Neuer Tagesplan</h2><div class="panel">${timeline(R.list)}</div><div class="panel">${weekGrid(R.list)}</div>
+    <h2>Danach noch offen</h2><div class="isslist">${open.map(issueHtml).join('')||'<div class="iss iss-good"><i class="isd"></i><span class="grow"><b>Alles im grünen Bereich</b><span class="small">Keine Warnungen mehr in deinem Plan.</span></span></div>'}</div>
+    <div class="rowflex"><button class="btn" data-a="fixBack">‹ Auswahl ändern</button><button class="btn primary" data-a="fixApply" ${changed.length?'':'disabled'}>Übernehmen</button></div>`;
+  return{title:'Beheben',sub:'Vorschlag prüfen',html}}
+});
+Object.assign(A,{
+  fixStart(el){const c=cur(),src=el.dataset.src,base=src==='plan'?c.list.map(fromDraft):JSON.parse(JSON.stringify(S.supps));
+    const fx=analyze(base).issues.filter(i=>i.fix);push({v:'suppFix',src,base,sel:fx.filter(i=>i.sev!=='tip'||true).map(i=>i.fid),result:null})},
+  fixPick(el){const c=cur(),f=el.dataset.f;c.sel=c.sel.includes(f)?c.sel.filter(x=>x!==f):[...c.sel,f];render()},
+  fixAll(){const c=cur(),fx=analyze(c.base).issues.filter(i=>i.fix);c.sel=c.sel.length===fx.length?[]:fx.map(i=>i.fid);render()},
+  fixRun(){const c=cur();c.result=autoFix(c.base,c.sel);render();window.scrollTo(0,0)},
+  fixBack(){cur().result=null;render()},
+  fixApply(){const c=cur(),R=c.result;R.log.forEach(l=>{const p=R.list.find(x=>x.id===l.pid);if(p){p.why=(p.why||[]).filter(w=>!w.startsWith('Angepasst:'));p.why.push('Angepasst: '+l.txt+'.')}});
+    const st=stacks[tab];st.pop();
+    if(c.src==='plan'){const pl=st[st.length-1];if(pl&&pl.v==='suppPlan')pl.list=R.list.map(toDraft);render();window.scrollTo(0,0);toast('Plan angepasst, noch nicht gespeichert')}
+    else{S.supps=R.list.map(p=>Object.assign({},S.supps.find(x=>x.id===p.id)||{},p));save();runNotify();render();window.scrollTo(0,0);toast('Plan angepasst und gespeichert')}}
 });
 
 /* ---------- Events ---------- */
