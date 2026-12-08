@@ -490,7 +490,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.32";
+const APP_VERSION="2026-12-08.33";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -912,19 +912,19 @@ function macroCalc(o){o=o||S.settings.macroOver||{};const R=goalCalc(),w=latestW
   const RP=pl&&R&&!R.missing?goalCalc({pace:pl.pace,type:pl.type,prio:pl.prio,byDate:pl.byDate||null}):R,planK=corr?corr.kcal:RP&&!RP.missing?RP.intake:pl&&pl.intake?pl.intake:null;
   const kcal=o.kcal||planK;if(!kcal)return{missing:true};
   const autoPpk=R&&!R.missing?R.ppk:1.8,type=R&&!R.missing?R.type:'keep';
-  const pBase=o.protBase==='body'?kg:refW,prot=o.prot?Math.round(o.protMode==='gkg'?o.prot*pBase:o.prot):Math.round(autoPpk*refW);
+  const pBase=o.protBase==='ref'?refW:kg,prot=o.prot?Math.round(o.protMode==='gkg'?o.prot*pBase:o.prot):Math.round(autoPpk*kg);
   const fatFloor=Math.round(Math.max(0.5*kg,kcal*0.15/9)),fatAuto=Math.round(Math.max(0.8*kg,kcal*0.25/9));
   let fat=o.fatMax?Math.min(fatAuto,o.fatMax):fatAuto,carbs=(kcal-prot*4-fat*9)/4;const I=[];let ok=true;
   if(o.carbsMax&&carbs>o.carbsMax){carbs=o.carbsMax;fat=(kcal-prot*4-carbs*4)/9;if(o.fatMax&&fat>o.fatMax+0.5){ok=false;I.push(['bad','Kalorienziel nicht erreichbar',`Mit max. ${fmtInt(o.fatMax)} g Fett und max. ${fmtInt(o.carbsMax)} g Kohlenhydraten kommst du nur auf ${fmtInt(prot*4+o.fatMax*9+o.carbsMax*4)} kcal statt ${fmtInt(kcal)} kcal. Eine der Grenzen anheben oder mehr Protein.`])}}
   if(carbs<0){ok=false;I.push(['bad','Passt nicht in deine Kalorien',`${fmtInt(prot)} g Protein (${fmtInt(prot*4)} kcal) und mindestens ${fmtInt(fatFloor)} g Fett (${fmtInt(fatFloor*9)} kcal) sind zusammen mehr als ${fmtInt(kcal)} kcal. Protein senken oder Kalorien erhöhen.`]);carbs=0}
   if(fat<fatFloor-0.5){if(o.fatMax&&o.fatMax<fatFloor){ok=false;I.push(['bad','Zu wenig Fett',`Mindestens ca. ${fmtInt(fatFloor)} g Fett pro Tag (0,5 g/kg bzw. 15 % der Kalorien) braucht der Körper für Hormone und fettlösliche Vitamine.`])}}
-  const ppk=prot/refW,ppkBody=prot/kg;
+  const ppk=prot/kg,ppkBody=prot/kg,ppkRef=prot/refW;
   if(ppk>3)I.push(['warn','Sehr viel Protein',`${fmt1(ppk)} g/kg bringt keinen Zusatznutzen für Muskeln, verdrängt aber Kohlenhydrate fürs Training. Sinnvoll sind 1,6–2,2 g/kg.`]);
   else if(ppk<1.2&&type!=='keep')I.push(['warn','Wenig Protein für dein Ziel',`${fmt1(ppk)} g/kg. Für Muskelaufbau und -erhalt sind 1,6–2,2 g/kg sinnvoll.`]);
   if(ok&&carbs<50)I.push(['warn','Sehr wenig Kohlenhydrate',`${fmtInt(carbs)} g. Möglich, aber Kraft und Trainingsvolumen leiden oft. Für Muskelaufbau eher 2–5 g/kg.`]);
   if(o.kcal&&planK&&Math.abs(o.kcal-planK)>=100)I.push(['warn','Weicht von deinem Plan ab',`Dein Plan sieht ${fmtInt(planK)} kcal vor. Mit ${fmtInt(o.kcal)} kcal ${o.kcal<planK?'nimmst du schneller ab':'kommst du langsamer voran'} als geplant, der Plan-Abgleich zeigt das.`]);
   if(o.kcal&&o.kcal<(S.profile.sex==='w'?1200:1500)){ok=false;I.push(['bad','Zu wenig Kalorien',`Unter ${S.profile.sex==='w'?'1.200':'1.500'} kcal pro Tag ist ohne ärztliche Begleitung nicht sinnvoll.`])}
-  return{ok,kcal,planK,prot,ppk,ppkBody,kg,autoPpk,fat:Math.round(fat),fatFloor,carbs:Math.round(carbs),fiber:o.fiber||30,refW,type,I,custom:!!(o.kcal||o.prot||o.fatMax||o.carbsMax||o.fiber)}}
+  return{ok,kcal,planK,prot,ppk,ppkBody,ppkRef,kg,autoPpk,fat:Math.round(fat),fatFloor,carbs:Math.round(carbs),fiber:o.fiber||30,refW,type,I,custom:!!(o.kcal||o.prot||o.fatMax||o.carbsMax||o.fiber)}}
 let macroSig='';
 function autoMacros(){if(S.demo||!G().plan)return;const w=latestWeight(),e=energyBase(),sig=[w&&w.v,w&&w.k,e&&Math.round(e.tdee/10),JSON.stringify(S.settings.macroOver||{}),G().corr&&G().corr.kcal,G().plan.pace,todayKey()].join('|');
   if(sig===macroSig||S.settings.macroSig===sig){macroSig=sig;return}macroSig=sig;try{const M=applyMacros();if(M&&!M.missing&&M.ok){S.settings.macroSig=sig;save()}}catch(e){}}
@@ -2994,7 +2994,7 @@ function goalCalc(over={}){
   if(type==='lose'&&g.stepShare>0){const want=Math.abs(delta)*g.stepShare/100;stepExtra=want/kps;stepTarget=Math.max(health,Math.round(((cur||health)+stepExtra)/500)*500)}
   const stepBonus=cur?Math.max(0,stepTarget-cur)*kps:0;   // mehr Schritte als bisher = mehr Verbrauch
   const tdee=e.tdee+stepBonus,intake=Math.round((tdee+delta)/10)*10;
-  const ppk=PROT_PER_KG[type][g.prio],prot=Math.round(ppk*refW),fat=Math.round(Math.max(0.8*kg,intake*0.25/9)),carbs=Math.max(0,Math.round((intake-prot*4-fat*9)/4));
+  const ppk=bmi&&bmi>=30?Math.min(PROT_PER_KG[type][g.prio],1.6):PROT_PER_KG[type][g.prio],prot=Math.round(ppk*kg),fat=Math.round(Math.max(0.8*kg,intake*0.25/9)),carbs=Math.max(0,Math.round((intake-prot*4-fat*9)/4));
   const floor=P.sex==='w'?1200:1500;
   const weeks=byW!=null?Math.max(0,byW):tw&&pace>0&&type!=='keep'?Math.abs(tw-kg)/pace:null;
   // sicherstes schnellstes Tempo: Gesundheitsgrenze und Kalorien-Untergrenze
@@ -3060,7 +3060,7 @@ Object.assign(VIEWS,{goals(){
       <li><b>Abnehmen:</b> 0,5–1 % des Körpergewichts pro Woche, um Muskeln zu erhalten (Helms et al. 2014). Mit „Muskeln zuerst“ höchstens ca. 0,5 %.</li>
       <li><b>Zunehmen:</b> ca. 0,25–0,5 % pro Woche bei 10–20 % Überschuss (Iraki et al. 2019). Mit „Fettabbau zuerst“ langsamer.</li>
       <li><b>Energie:</b> 1 kg Körpergewicht ≈ 7.700 kcal. Untergrenze: Grundumsatz bzw. 1.500 kcal (Männer) / 1.200 kcal (Frauen).</li>
-      <li><b>Protein:</b> 1,8–2,4 g pro kg, im Defizit am höchsten (ISSN, Helms et al.). Bei BMI ab 30 bezogen auf das Gewicht bei BMI 25.</li>
+      <li><b>Protein:</b> bezogen auf dein aktuelles Gewicht. 1,8–2,4 g pro kg, im Defizit am höchsten (ISSN, Helms et al.). Bei BMI ab 30 höchstens 1,6 g pro kg aktuellem Gewicht.</li>
       <li><b>Fett:</b> ca. 25 % der Kalorien, mind. 0,8 g/kg. Rest Kohlenhydrate.</li>
       <li><b>Schritte:</b> ca. 0,5 kcal je kg Körpergewicht und 1.000 Schritte. Gesundheits-Minimum nach Paluch et al. 2022.</li></ul>
       <span class="muted tiny">Alles Richtwerte. Prüf nach 2–3 Wochen am Gewichtstrend, ob es passt, und justiere nach.</span>`)}`;
@@ -3278,14 +3278,14 @@ function planLog(p){const L=(p.log||[]).slice().reverse(),rs=L.filter(x=>/^Neust
   return `<h2>Planhistorie</h2><div class="panel">${o.start&&o.start!==p.start?`<span class="small">Ursprünglicher Planbeginn: <b>${fmtDay(o.start)}</b> mit ${fmt1(o.w)} kg${tot!=null?` · seitdem <b>${tot>0?'+':''}${fmt1(tot)} kg</b> in ${Math.max(1,Math.round(wk))} Wochen`:''}</span>`:''}
     ${rs?`<span class="small st-pending">${rs}× neu gestartet. Neustarts setzen das Soll zurück, die Gesamtbilanz oben bleibt ehrlich.</span>`:''}
     <div class="list flat">${L.map(x=>`<div><span class="muted small num" style="min-width:72px">${fmtDay(x.d)}</span><span class="grow small">${esc(x.t)}</span></div>`).join('')}</div></div>`}
-function protCtl(M,o){const isK=o.prot&&o.protMode==='gkg',isG=o.prot&&o.protMode!=='gkg',base=o.protBase==='body'?'body':'ref',refDiff=Math.abs(M.refW-M.kg)>1;
-  const cur=isK?o.prot:Math.round((base==='body'?M.ppkBody:M.ppk)*10)/10;
+function protCtl(M,o){const isK=o.prot&&o.protMode==='gkg',isG=o.prot&&o.protMode!=='gkg',base=o.protBase==='ref'?'ref':'body',refDiff=Math.abs(M.refW-M.kg)>1;
+  const cur=isK?o.prot:Math.round((base==='ref'?M.ppkRef:M.ppkBody)*10)/10;
   return `<div class="protctl"><div class="rowflex" style="align-items:center"><b>Protein mindestens</b><span class="chip ${o.prot?'st-pending':'st-met'}">${isK?'eigene Vorgabe':isG?'eigene Vorgabe (g)':'automatisch'}</span></div>
-    <span class="small">Aktuell: <b>${fmt1(cur)} g pro kg</b> ${base==='body'?'Körpergewicht':refDiff?`Bezugsgewicht (${fmtInt(M.refW)} kg)`:'Körpergewicht'} = <b>${fmtInt(M.prot)} g</b> am Tag${refDiff?` · entspricht ${fmt1(base==='body'?M.ppk:M.ppkBody)} g/kg ${base==='body'?`Bezugsgewicht`:'Körpergewicht'}`:''}</span>
+    <span class="small">Aktuell: <b>${fmt1(cur)} g pro kg</b> ${base==='body'?'Körpergewicht':refDiff?`Bezugsgewicht (${fmtInt(M.refW)} kg)`:'Körpergewicht'} = <b>${fmtInt(M.prot)} g</b> am Tag${refDiff&&base==='ref'?` · entspricht ${fmt1(M.ppkBody)} g/kg Körpergewicht`:''}</span>
     <div class="chips">${[1.6,1.8,2,2.2,2.4].map(v=>`<button class="${isK&&Math.abs(o.prot-v)<0.01?'on':''}" data-a="protSet" data-v="${v}">${v.toLocaleString('de-DE')}</button>`).join('')}<button class="${!o.prot?'on':''}" data-a="protSet" data-v="">Auto (${fmt1(M.autoPpk)})</button></div>
     <div class="minmax" style="grid-template-columns:1fr auto auto"><input id="protK" type="text" inputmode="decimal" placeholder="eigener Wert, z. B. 2,1" value="${isK&&![1.6,1.8,2,2.2,2.4].includes(o.prot)?fmtRaw(o.prot):''}" aria-label="Protein in Gramm pro Kilogramm"><span class="muted small">g/kg</span><button class="btn sm" data-a="protSet" data-in="1">OK</button></div>
-    ${refDiff?`<div class="seg segsm">${[['ref',`Bezugsgewicht ${fmtInt(M.refW)} kg`],['body',`Körpergewicht ${fmt1(M.kg)} kg`]].map(([k,t])=>`<button class="${base===k?'on':''}" data-a="protBase" data-v="${k}">${t}</button>`).join('')}</div>
-    <span class="muted tiny">Bezugsgewicht = Gewicht bei BMI 25. Bei viel Körperfett üblich, weil Fettgewebe kein Protein braucht. Wird bei jeder Wiegung neu gerechnet.</span>`:'<span class="muted tiny">Wird bei jeder Wiegung mit deinem aktuellen Gewicht neu gerechnet.</span>'}</div>`}
+    ${refDiff?`<div class="seg segsm">${[['body',`Aktuelles Gewicht ${fmt1(M.kg)} kg`],['ref',`Bezugsgewicht ${fmtInt(M.refW)} kg`]].map(([k,t])=>`<button class="${base===k?'on':''}" data-a="protBase" data-v="${k}">${t}</button>`).join('')}</div>
+    <span class="muted tiny">Standard ist dein aktuelles Gewicht (letzte Wiegung), neu gerechnet bei jeder Wiegung. Bei BMI ab 30 empfiehlt FitDash dann höchstens 1,6 g/kg, weil Fettgewebe kein Protein braucht. Alternativ: Bezugsgewicht = Gewicht bei BMI 25.</span>`:'<span class="muted tiny">Wird bei jeder Wiegung mit deinem aktuellen Gewicht neu gerechnet.</span>'}</div>`}
 function macroRes(M){if(M.missing)return '';
   return `<div class="kpis"><div class="kpi"><b>${fmtInt(M.kcal)}</b><span>kcal</span></div><div class="kpi"><b>${fmtInt(M.prot)} g</b><span>Protein (${fmt1(M.ppk)} g/kg)</span></div></div>
     <div class="kpis"><div class="kpi"><b>${fmtInt(M.carbs)} g</b><span>Kohlenhydrate</span></div><div class="kpi"><b>${fmtInt(M.fat)} g</b><span>Fett (mind. ${fmtInt(M.fatFloor)})</span></div><div class="kpi"><b>${fmtInt(M.fiber)} g</b><span>Ballaststoffe</span></div></div>
