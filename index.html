@@ -427,6 +427,8 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 @keyframes shspin{0%,60%{transform:rotate(0)}100%{transform:rotate(360deg)}}
 .shbtn{background:#fff;color:#2c56cc;font-weight:700;font-size:15px;border-radius:999px;padding:9px 14px;white-space:nowrap}
 .step2 .shbtn{color:#14915a}
+.synchero.backup{background:linear-gradient(135deg,#d9730d 0%,#e8a317 100%);box-shadow:0 10px 26px -8px rgba(217,115,13,.55)}.backup .shbtn{color:#c0650b}
+.synchero+.synchero{margin-top:0}
 .syncok{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);padding:2px 4px}
 .sdot{width:9px;height:9px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px var(--good-soft,rgba(20,145,90,.18))}
 @media (prefers-reduced-motion:reduce){.shico.spin .i{animation:none}}
@@ -463,7 +465,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.19";
+const APP_VERSION="2026-12-08.20";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -643,8 +645,8 @@ const setsSummary=sets=>sets.map(s=>`${fmt1(s.w)} kg × ${s.r}`).join(', ');
 const KCAL_PER_KG=7700;
 const WD=['Mo','Di','Mi','Do','Fr','Sa','So'];
 const kc=(f,v)=>{v=+v||0;return v>KCAL_MAX[f]*1.5?0:v};
-function burnedFor(d){if(!d)return 0;const rest=kc('resting',d.resting)>0?kc('resting',d.resting):(S.settings.bmr||estBMR()||0);return kc('active',d.active)+rest}
-function restingMissing(keys){return !S.settings.bmr&&!estBMR()&&keys.some(k=>hasNutr(S.days[k])&&!(S.days[k].resting>0))}
+function burnedFor(d){if(!d)return 0;const rest=kc('resting',d.resting)>0?kc('resting',d.resting):(curBMR()||0);return kc('active',d.active)+rest}
+function restingMissing(keys){return !curBMR()&&keys.some(k=>hasNutr(S.days[k])&&!(S.days[k].resting>0))}
 function deficitRows(ws){
   return Array.from({length:7},(_,i)=>{const k=ymd(addDays(ws,i)),d=S.days[k];
     const has=hasNutr(d);return{k,eaten:has?d.kcal||0:null,burned:d?burnedFor(d):null,def:has?burnedFor(d)-(d.kcal||0):null}});
@@ -678,7 +680,7 @@ function weekSummaryHtml(sm){
       <div class="kpi"><b class="${defCls(sm.defAvg)}">${defText(sm.defAvg)}</b><span>kcal Ø pro Tag</span></div>
       <div class="kpi"><b>${kg==null?'–':fmt1(Math.abs(kg))}</b><span>kg Fett ${kg!=null&&kg<0?'zugelegt':'entspricht'}*</span></div></div>
       <span class="muted tiny">Aus ${sm.defDays} Tag${sm.defDays===1?'':'en'} mit Ernährungsdaten. *Faustregel: 7.700 kcal ≈ 1 kg Körperfett.</span>
-      ${restingMissing(sm.keys)?'<span class="small st-pending">Ruheenergie fehlt. Trag unter „Mehr“ deinen Grundumsatz ein, sonst zählt nur die aktive Energie.</span>':''}</div>
+      ${restingMissing(sm.keys)?'<span class="small st-pending">Grundumsatz fehlt. Ergänze Größe, Geburtsjahr und Geschlecht im Profil, sonst zählt nur die aktive Energie.</span>':''}</div>
     <div class="panel"><b>Gewicht</b><div class="kpis">
       <div class="kpi"><b>${sm.wNow==null?'–':fmt1(sm.wNow)}</b><span>kg Ø diese Woche</span></div>
       <div class="kpi"><b>${sm.wPrev==null?'–':fmt1(sm.wPrev)}</b><span>kg Ø Vorwoche</span></div>
@@ -748,6 +750,11 @@ function ageYears(){const b=S.profile.birth;if(!b)return null;const d=parseYmd(b
 function bmiVal(){const w=latestWeight(),h=S.profile.height;return w&&h?w.v/((h/100)**2):null}
 function bmiCat(b){return b<18.5?['Untergewicht','pending']:b<25?['Normalgewicht','met']:b<30?['Übergewicht','pending']:['Adipositas','missed']}
 // Grundumsatz nach Mifflin-St Jeor
+function curBMR(){return S.settings.bmr||estBMR()||null}
+function bmrSrc(){return S.settings.bmr?'manuell':estBMR()?'berechnet':null}
+function measuredRest(){const v=[];for(let i=1;i<=14;i++){const d=S.days[ymd(addDays(new Date(),-i))];const r=d&&kc('resting',d.resting);if(r>0)v.push(r)}return v.length>=3?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null}
+function bmrLine(){const b=curBMR();if(!b)return '<span class="small st-pending">Grundumsatz unbekannt: Größe, Geburtsjahr und Geschlecht im Profil ergänzen, dann rechnet FitDash ihn automatisch.</span>';const w=latestWeight(),m=measuredRest();
+  return `<span class="muted tiny bmrl">Grundumsatz aktuell: <b>${fmtInt(b)} kcal</b> · ${S.settings.bmr?'manuell eingetragen':`automatisch aus ${fmt1(w.v)} kg, Größe, Alter`}${m?` · Apple Health Ø Ruhe: ${fmtInt(m)} kcal`:''}</span>`}
 function estBMR(){const p=S.profile||{},w=latestWeight(),a=ageYears();if(!w||!p.height||a==null||!p.sex)return null;return Math.round(10*w.v+6.25*p.height-5*a+(p.sex==='m'?5:-161))}
 // Körperfett: gemessen > US-Navy-Formel (Umfänge) > Schätzung aus BMI (Deurenberg)
 function bodyFat(){
@@ -812,7 +819,7 @@ function goalPlan(){
   const t=S.profile.targetWeight,w=latestWeight();if(!t||!w)return null;
   const diff=t-w.v;if(Math.abs(diff)<0.2)return{reached:true};
   const keys=Array.from({length:14},(_,i)=>ymd(addDays(new Date(),-1-i)));
-  const rest=avgOf(keys,d=>kc('resting',d.resting)),act=avgOf(keys,d=>kc('active',d.active)),bmr=estBMR()||S.settings.bmr;
+  const rest=avgOf(keys,d=>kc('resting',d.resting)),act=avgOf(keys,d=>kc('active',d.active)),bmr=curBMR();
   const base=rest?rest.v:bmr;if(!base)return{missing:true};
   const tdee=base+(act?act.v:300),pace=S.profile.pace||0.5,dir=Math.sign(diff);
   const intake=tdee+dir*pace*KCAL_PER_KG/7,weeks=Math.abs(diff)/pace;
@@ -1565,8 +1572,9 @@ dashboard(){
     html+=syncedToday()&&!pendingSync?`<div class="syncok"><span class="sdot"></span><span class="grow">Synchronisiert · ${last}</span><a class="link" href="${url}" data-a="markSync">Erneut</a></div>`
       :pendingSync?`<button class="synchero step2" data-a="pasteClip"><span class="shico">${SV}</span><span class="grow"><span class="shk">Schritt 2 von 2</span><b>Daten einfügen</b><span class="shs">Der Kurzbefehl hat deine Werte kopiert.</span></span><span class="shbtn">Einfügen ›</span></button>`
       :`<a class="synchero" href="${url}" data-a="markSync"><span class="shico spin">${SV}</span><span class="grow"><span class="shk">${ago===null?'Noch nie':ago<=1?'Heute noch nicht':`Seit ${ago} Tagen nicht`} synchronisiert</span><b>Jetzt synchronisieren</b><span class="shs">Zuletzt: ${last}</span></span><span class="shbtn">Sync ›</span></a>`}
+  if(backupDue()){const days=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null;
+    html+=`<button class="synchero backup" data-a="backupShare"><span class="shico"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span><span class="grow"><span class="shk">${days==null?'Noch kein Backup':'Letztes vor '+days+' Tagen'}</span><b>Backup machen</b><span class="shs">Sichert alle Daten als Datei, z. B. in iCloud Drive.</span></span><span class="shbtn">Sichern ›</span></button>`}
   if(S.demo) html+=`<div class="banner"><div><b>Beispieldaten</b><br><span class="small">So sieht FitDash nach ein paar Wochen aus.</span></div><button class="btn sm primary" data-a="clearDemo">Löschen und starten</button></div>`;
-  if(backupDue()) html+=`<div class="banner" style="background:var(--surface-2)"><div><b>Backup fällig</b><br><span class="small">${S.lastBackup?'Letztes Backup: '+new Date(S.lastBackup).toLocaleDateString('de-DE',{day:'numeric',month:'long'}):'Du hast noch kein Backup gemacht.'}</span></div><button class="btn sm primary" data-a="backupShare">Jetzt sichern</button></div>`;
   const nw=nudges().filter(n=>!n.hidden&&n.kind!=='supp');
   if(nw.length){const sh=nw.slice(0,4);
     html+=`<h2 style="margin-top:4px">Jetzt wichtig</h2><div class="list nowlist">${sh.map(n=>n.kind==='supp'?`<div><span class="ico ico-supps">${ICON.supps}</span><span class="grow"><b>${esc(n.title)}</b><br><span class="muted small">${esc(n.body)}</span></span><button class="btn sm ${n.late?'primary':''}" data-a="supTakeAt" data-m="${n.m}" aria-label="${esc(n.title)} abhaken">${n.items.length>1?'Alle ✓':'✓'}</button></div>`
@@ -1624,13 +1632,14 @@ nutrition(){
     <h2>Energiebilanz heute</h2><div class="list">
       <div><span class="grow">Gegessen</span><b class="num">${fmtInt(d.kcal)} kcal</b></div>
       <div><span class="grow">Aktiv verbrannt</span><b class="num">${fmtInt(kc('active',d.active))} kcal</b></div>
-      <div><span class="grow">Ruheenergie${d.resting>0?'':S.settings.bmr?' <span class="muted tiny">(Grundumsatz)</span>':''}</span><b class="num">${fmtInt(d.resting>0?d.resting:S.settings.bmr)} kcal</b></div>
+      <div><span class="grow">Ruheenergie${d.resting>0?'':curBMR()?' <span class="muted tiny">(Grundumsatz)</span>':''}</span><b class="num">${fmtInt(d.resting>0?d.resting:curBMR())} kcal</b></div>
+      <div><span class="grow muted small">Grundumsatz aktuell${bmrSrc()?' ('+bmrSrc()+')':''}</span><span class="num small">${curBMR()?fmtInt(curBMR())+' kcal':'–'}</span></div>
       <div><span class="grow"><b>${burnedFor(d)-(d.kcal||0)>=0?'Defizit':'Überschuss'}</b></span><b class="num ${defCls(hasNutr(d)?burnedFor(d)-(d.kcal||0):null)}">${hasNutr(d)?fmtInt(Math.abs(burnedFor(d)-(d.kcal||0)))+' kcal':'–'}</b></div></div>
 `;
   const keys=Array.from({length:14},(_,i)=>ymd(addDays(new Date(),-i)));
   const html=`<button class="btn wide" data-a="push" data-v="nutrGoals">Ziele einstellen</button>
     <h2>Statistik</h2>${statFold('nuWeek','Laufende Woche',`${weekLabel(weekStart(new Date()))} · gegessen gegen verbrannt`,`${deficitTable(deficitRows(weekStart(new Date())),true)}
-      ${restingMissing(Array.from({length:7},(_,i)=>ymd(addDays(weekStart(new Date()),i))))?'<span class="small st-pending">Ruheenergie fehlt. Trag unter „Mehr“ deinen Grundumsatz ein.</span>':''}
+      ${restingMissing(Array.from({length:7},(_,i)=>ymd(addDays(weekStart(new Date()),i))))?'<span class="small st-pending">Grundumsatz fehlt. Ergänze Größe, Geburtsjahr und Geschlecht im Profil.</span>':''}
       <button class="btn sm" data-a="week" data-k="${ymd(weekStart(new Date()))}">Wochenbewertung ansehen</button>`)}
     ${statFold('nuHist','Verlauf','Letzte 14 Tage',`<div class="list flat">${keys.map(k=>`<div><span class="grow">${fmtDay(k)}</span><span class="num">${S.days[k]?fmtInt(S.days[k].kcal)+' kcal':'–'}</span>${chip(nutrStatus(k))}</div>`).join('')}</div>`)}
     <button class="btn wide" data-a="tab" data-t="track">Essen tracken ›</button>`;
@@ -1857,7 +1866,7 @@ photos(c){
   return{title:'Fortschrittsfotos',html};
 },
 profile(c){
-  const p=S.profile,w=latestWeight(),b=bmiVal(),a=ageYears(),bf=bodyFat(),f=goalForecast(),bmr=estBMR();
+  const p=S.profile,w=latestWeight(),b=bmiVal(),a=ageYears(),bf=bodyFat(),f=goalForecast(),bmr=curBMR();
   const prim=bf[0];
   let goal='';
   if(p.targetWeight&&w){
@@ -1991,7 +2000,8 @@ more(){
       <label class="btn" for="restoreFile" style="cursor:pointer">Aus Datei wiederherstellen</label><input id="restoreFile" type="file" accept=".json,application/json" hidden>
       ${fold('mBackupTxt','Als Text sichern oder einfügen','',`<button class="btn" data-a="backupCopy">Backup als Text kopieren</button><label class="field" for="restorebox">Backup-Text einsetzen<textarea id="restorebox" placeholder="Backup-Text hier einsetzen"></textarea></label><button class="btn sm" data-a="restore">Wiederherstellen</button>`,{cls:'inner'})}`,{open:backupDue()})}
     ${fold('mShortcut','Kurzbefehl für den Sync',esc(S.settings.shortcut),`<label class="field" for="scname">Name deines Kurzbefehls<input id="scname" type="text" value="${esc(S.settings.shortcut)}" data-in="scname"></label><span class="muted tiny">Muss genau so heißen wie in der Kurzbefehle-App.</span>`)}
-    ${fold('mBmr','Energieverbrauch',S.settings.bmr?`Grundumsatz ${fmtInt(S.settings.bmr)} kcal`:'Grundumsatz aus Apple Health oder Profil',`<label class="field" for="bmr">Grundumsatz in kcal pro Tag<input id="bmr" type="text" inputmode="numeric" placeholder="z. B. 1750" value="${S.settings.bmr??''}" data-in="bmr"></label><span class="muted small">Nur nötig, wenn keine Ruheenergie aus Apple Health kommt. Damit wird das Kaloriendefizit berechnet.</span>`)}
+    ${fold('mBmr','Grundumsatz',curBMR()?`${fmtInt(curBMR())} kcal · ${bmrSrc()}`:'Profil ergänzen',`${bmrLine()}<span class="small">Wird automatisch nach Mifflin-St Jeor aus deinem aktuellen Gewicht, Größe, Alter und Geschlecht berechnet und passt sich bei jeder Wiegung an.</span>
+      <label class="field" for="bmr">Eigener Wert (optional, überschreibt die Berechnung)<input id="bmr" type="text" inputmode="numeric" placeholder="${estBMR()?'automatisch: '+fmtInt(estBMR()):'z. B. 1750'}" value="${S.settings.bmr??''}" data-in="bmr"></label><span class="muted tiny">Leer lassen = automatisch. Sind Ruhe-kcal aus Apple Health da, zählen an diesen Tagen die gemessenen Werte.</span>`)}
     ${fold('mApp','App',`Version ${APP_VERSION}`,`<button class="btn" data-a="updateNow">Nach Update suchen und neu laden</button><span class="muted tiny">Updates laden normalerweise beim Öffnen automatisch. Deine Daten bleiben erhalten.</span>
       <span class="small"><b>Auf den Home-Bildschirm:</b> In Safari unten auf <b>Teilen</b> tippen, dann <b>Zum Home-Bildschirm</b>. Danach öffnet sich FitDash wie eine normale App.</span>`)}
     ${fold('mReset','Alle Daten löschen','',S._confirmReset?`<span>Wirklich alle Daten löschen? Das lässt sich nicht rückgängig machen.</span><div class="rowflex"><button class="btn" data-a="resetNo">Abbrechen</button><button class="btn danger" data-a="resetYes">Alles löschen</button></div>`:`<span class="muted small">Löscht Tage, Trainings, Maße, Supplements und Lebensmittel auf diesem Gerät.</span><button class="btn danger" data-a="reset">Alle Daten löschen</button>`,{cls:'danger'})}`;
@@ -2365,7 +2375,7 @@ const INPUTS={
   updT(el){cur().draft.updT=el.checked},
   manual(el){const v0=el.value.trim()===''?null:parseNum(el.value),v=v0==null?null:fixScale(el.dataset.f,v0);upsertDay(el.dataset.k,{[el.dataset.f]:v??0});save();refreshLive()},
   scname(el){S.settings.shortcut=el.value.trim()||'FitDash Sync';save()},
-  bmr(el){const v=parseNum(el.value);S.settings.bmr=v&&v>0?Math.round(v):null;save()},
+  bmr(el){const v=parseNum(el.value);S.settings.bmr=v&&v>=800&&v<=5000?Math.round(v):null;save()},
   manualW(el){const k=el.dataset.k,v=parseNum(el.value),b=S.body[k]=S.body[k]||{};if(v&&v>20)b.weight=Math.round(v*10)/10;else delete b.weight;if(!Object.keys(b).length)delete S.body[k];save()}
 };
 
@@ -2625,7 +2635,7 @@ track(c){
         ${stat(left!=null?(left>=0?'Noch frei bis Ziel':'Über dem Ziel'):'Kalorienziel',left!=null?fmtInt(Math.abs(left))+' kcal':'nicht gesetzt',left!=null&&left<0?'neg':'')}</div></div>
       <div class="mgrid">${macroBar('Eiweiß',T.protein,tg.protein,'g','k-nutrition')}${macroBar('Kohlenhydrate',T.carbs,tg.carbs,'g','k-nutrition')}${macroBar('Fett',T.fat,tg.fat,'g','k-nutrition')}${macroBar('Ballaststoffe',T.fiber,tg.fiber,'g','k-nutrition')}</div>
       ${ext?'<span class="muted tiny">Werte aus dem Sync (FatSecret). Sobald du hier etwas einträgst, zählt dein Tagebuch.</span>':''}
-      ${est?`<span class="muted tiny">Verbrannt = ${S.settings.bmr?'dein Grundumsatz':'geschätzter Grundumsatz'}. Mit Sync kommen aktive und Ruhe-kcal aus Apple Health dazu.</span>`:''}</div>`;
+      ${est?`<span class="muted tiny">Verbrannt = Grundumsatz. Mit Sync kommen aktive und Ruhe-kcal aus Apple Health dazu.</span>`:''}${bmrLine()}</div>`;
   const L=S.foodLog[k]||[];
   const entRow=e=>{const n=entryNut(e);return `<button class="ment" data-a="entryEdit" data-e="${e.id}" data-k="${k}"><span class="grow"><span class="mn">${esc(e.snap.name)}</span><span class="tiny muted">${fmt1(e.amt)} ${e.snap.unit}${n.kcal?` · E ${fmt1(n.protein)} · KH ${fmt1(n.carbs)} · F ${fmt1(n.fat)}`:''}</span></span><span class="num small">${fmtInt(n.kcal)}</span></button>`};
   const meals=MEAL_DEF.filter(([m])=>m!=='drinks').map(([m,t])=>{const es=L.filter(e=>e.meal===m),sum=es.reduce((a,e)=>a+entryNut(e).kcal,0);
@@ -2784,7 +2794,7 @@ function rateLimits(type,prio){   // % Körpergewicht pro Woche: rec = empfohlen
   return null}
 const PROT_PER_KG={lose:{muscle:2.4,balanced:2.2,fat:2},keep:{muscle:2.2,balanced:2,fat:2},gain:{muscle:2,balanced:1.8,fat:1.8}};
 function energyBase(){const keys=Array.from({length:14},(_,i)=>ymd(addDays(new Date(),-1-i)));
-  const rest=avgOf(keys,d=>kc('resting',d.resting)),act=avgOf(keys,d=>kc('active',d.active)),steps=avgOf(keys,d=>d.steps||0),bmr=estBMR()||S.settings.bmr;
+  const rest=avgOf(keys,d=>kc('resting',d.resting)),act=avgOf(keys,d=>kc('active',d.active)),steps=avgOf(keys,d=>d.steps||0),bmr=curBMR();
   const base=rest?rest.v:bmr;if(!base)return null;return{base,act:act?act.v:300,actEst:!act,tdee:base+(act?act.v:300),bmr:bmr||base,steps:steps?steps.v:null,restMeasured:!!rest}}
 const r05k=x=>Math.round(x*20)/20;   // auf 0,05 kg
 function goalCalc(over={}){
@@ -2886,7 +2896,7 @@ Object.assign(INPUTS,{
 
 Object.assign(VIEWS,{
 nutrGoals(){const tg=effNutrition();
-  const html=`<button class="btn primary wide" data-a="push" data-v="goals">Aus deinem Ziel berechnen lassen ›</button>
+  const html=`<button class="btn primary wide" data-a="push" data-v="goals">Aus deinem Ziel berechnen lassen ›</button>${bmrLine()}
     <div class="panel">${NUTR.map(([k,t,u])=>`<div><div style="font-weight:600;margin-bottom:4px">${t} <span class="muted">(${u})</span></div>
       <div class="minmax"><input aria-label="${t} Minimum" id="min-${k}" type="text" inputmode="decimal" placeholder="Min" value="${fmtRaw(tg[k]?.min)}" data-in="target" data-k="${k}" data-m="min">
       <span class="muted">–</span><input aria-label="${t} Maximum" id="max-${k}" type="text" inputmode="decimal" placeholder="Max" value="${fmtRaw(tg[k]?.max)}" data-in="target" data-k="${k}" data-m="max"></div></div>`).join('')}
