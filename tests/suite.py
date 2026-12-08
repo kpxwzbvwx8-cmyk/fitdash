@@ -18,6 +18,11 @@ CHECKS=[
  ("Aktive Energie gewertet < 100 %", "()=>{S.settings.actMode='auto';_afT=0;return AF()<1}", True),
  ("Split: Wochenziel = Einheiten im Split", "()=>{S.templates=[{id:'a',name:'A',exercises:[{name:'Bankdrücken',sets:3,repsMin:6,repsMax:8}]},{id:'b',name:'B',exercises:[]}];S.splits=[{id:'s',name:'S',ids:['a','b']}];S.settings.activeSplit='s';S.settings.weeklyMode='split';return wTarget()}", 2),
  ("Progression: oberes Ende → +2,5 kg", "()=>{S.sessions=[{id:'x',date:ymd(addDays(new Date(),-3)),ts:Date.now(),title:'A',templateId:'a',exercises:[{name:'Bankdrücken',sets:[{w:80,r:8},{w:80,r:8},{w:80,r:9}]}]}];return suggestFor({templateId:'a'},'Bankdrücken').w}", 82.5),
+ ("Kalorien unabhängig vom Zielgewicht", "()=>{S.profile.targetWeight=110;const a=goalCalc({type:'lose',pace:0.5,byDate:null}).intake;S.profile.targetWeight=125;const b=goalCalc({type:'lose',pace:0.5,byDate:null}).intake;return a===b}", True),
+ ("Kalorien sinken mit dem Gewicht", "()=>{for(let i=1;i<15;i++){const k=ymd(addDays(new Date(),-i));S.days[k]={active:600,steps:6000}}const a=goalCalc({type:'lose',pace:0.5}).intake;S.body[todayKey()].weight=120;const b=goalCalc({type:'lose',pace:0.5}).intake;S.body[todayKey()].weight=138.5;return a>b}", True),
+ ("OCR: g als 9", "()=>{const r=parseNutri('Energie 1046 kJ / 250 kcal\\nFett 12,59\\nKohlenhydrate 259\\ndavon Zucker 39\\nEiweiß 109\\nSalz 1,29');return [r.fat,r.carbs,r.protein,r.salt]}", [12.5,25,10,1.2]),
+ ("OCR: Komma fehlt", "()=>{const r=parseNutri('Energie 1250kJ/298kcal\\nFett 65\\nKohlenhydrate 465\\nEiweiß 85');return [r.fat,r.carbs,r.protein]}", [6.5,46.5,8.5]),
+ ("OCR: normale Tabelle bleibt", "()=>{const r=parseNutri('Brennwert 264 kJ / 63 kcal\\nFett 0,2 g\\nKohlenhydrate 3,8 g\\nEiweiß 11 g\\nSalz 0,13 g');return [r.fat,r.carbs,r.protein,r.salt]}", [0.2,3.8,11,0.13]),
  ("Einheit Packung", "()=>{const f=offToFood({code:'9',product_name:'Skyr',nutriments:{'energy-kcal_100g':63},quantity:'500 g'});return f.portions[0].amt}", 500),
 ]
 VIEWS_CTX={'template':"{id:'a'}",'tedit':"{draft:{name:'x',exercises:[]}}",'session':"{draft:{title:'A',templateId:'a',date:todayKey(),ex:[{name:'Bankdrücken',sets:[{w:'',r:''}]}]}}",

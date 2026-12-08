@@ -464,6 +464,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 .sugg{margin:2px 0 0;font-size:13px;font-weight:600;padding:6px 10px;border-radius:10px;background:var(--surface-2)}
 .sugg.sg-up{background:var(--good-soft,rgba(20,145,90,.12));color:var(--good)}.sugg.sg-deload{background:color-mix(in srgb,var(--warn) 15%,transparent)}
 .ckin{gap:10px;border-left:5px solid var(--accent)}
+.calcbase{background:var(--surface-2);border-radius:12px;padding:10px 12px}
 .protctl{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
 .unitsel .on .muted{color:rgba(255,255,255,.85)}.unitsel button.ghost{background:none;border:1.5px dashed var(--muted)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -490,7 +491,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.33";
+const APP_VERSION="2026-12-08.34";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -1640,18 +1641,52 @@ async function handleCode(raw,ctx){const code=normCode(raw);if(code.length<6){to
   catch(e){push({v:'foodEdit',draft:newFoodDraft({barcode:code}),then:ctx,msg:'Keine Verbindung zu Open Food Facts. Du kannst das Produkt selbst anlegen.'})}}
 
 /* ---------- Nährwerte per Foto (Texterkennung) ---------- */
-function parseNutri(text){const out={},lines=String(text||'').toLowerCase().replace(/[|]/g,' ').split(/\n+/).map(l=>l.replace(/(\d)\s*[,.]\s*(\d)/g,'$1.$2'));
-  const numIn=l=>{const m=l.match(/<?\s*(\d+(?:\.\d+)?)\s*(?:g|mg)?\b/);return m?parseFloat(m[1]):null};
-  const after=(l,re)=>{const i=l.search(re);return i<0?null:numIn(l.slice(i).replace(re,''))};
-  const all=lines.join(' ');let m=all.match(/(\d+(?:\.\d+)?)\s*kcal/);if(m)out.kcal=Math.round(parseFloat(m[1]));
-  else{m=all.match(/(\d+(?:\.\d+)?)\s*kj/);if(m)out.kcal=Math.round(parseFloat(m[1])/4.184)}
-  const rules=[['protein',/eiwei(ß|ss|s)|protein/],['carbs',/kohlenhydrat\w*/],['sugar',/zucker/],['fiber',/ballaststoff\w*/],['salt',/salz/]];
-  lines.forEach(l=>{if(/^\s*fett\b|^\s*fat\b/.test(l)&&!/s(ä|a)ure/.test(l)&&out.fat==null){const v=after(l,/fett|fat/);if(v!=null)out.fat=v}
-    rules.forEach(([k,re])=>{if(out[k]==null&&re.test(l)){const v=after(l,re);if(v!=null)out[k]=v}})});
+/* Texterkennung ist bei Nährwerttabellen fehleranfällig: Komma verschluckt (12,5 → 125), "g" als 9 gelesen (12,5g → 12,59 / 5g → 59),
+   o statt 0. Deshalb pro Wert mehrere Lesarten bilden und die Kombination wählen, die zu den kcal passt (4·EW + 4·KH + 9·Fett + 2·BS). */
+function numCands(tok,g9){if(tok==null)return[];let t=String(tok).trim().replace(/^[<~≈]\s*/,'').replace(/(\d)\s*[oO]|[oO]\s*(?=[.,]\d)/g,(m,a)=>(a||'')+'0').replace(/(\d)\s*[lI|](?=\d)/g,'$11').replace(/\s+/g,'');
+  const m=t.match(/^(\d+)(?:[.,](\d+))?(g|9|mg)?/i);if(!m)return[];const ip=m[1],dp=m[2]||'',u=(m[3]||'').toLowerCase(),out=[];const add=(v,pen,why)=>{if(isFinite(v)&&v>=0&&!out.some(o=>Math.abs(o.v-v)<1e-9))out.push({v,pen,why})};
+  add(parseFloat(ip+(dp?'.'+dp:'')),0,'roh');
+  if(g9&&!u&&(dp||ip).endsWith('9')&&(dp.length||ip.length>=2)){out[0].pen=0.15;add(dp?parseFloat(ip+(dp.length>1?'.'+dp.slice(0,-1):'')):parseFloat(ip.slice(0,-1)||'0'),0,'g als 9')}
+  if(!u&&dp.length>=2&&dp.endsWith('9'))add(parseFloat(ip+'.'+dp.slice(0,-1)),0.02,'g als 9');
+  if(!u&&!dp&&ip.length>=2&&ip.endsWith('9'))add(parseFloat(ip.slice(0,-1)||'0'),0.08,'g als 9');
+  if(!dp&&ip.length>=2)add(parseFloat(ip)/10,0.12,'Komma fehlt');
+  if(!dp&&ip.length>=3)add(parseFloat(ip)/100,0.2,'Komma fehlt');
+  if(!u&&!dp&&ip.length>=3&&ip.endsWith('9'))add(parseFloat(ip.slice(0,-1))/10,0.15,'Komma fehlt, g als 9');
   return out}
-async function ocrLabel(file){await loadLib('tess');const w=await Tesseract.createWorker('deu');try{const {data}=await w.recognize(file);return{text:data.text,vals:parseNutri(data.text)}}finally{w.terminate()}}
+function parseNutri(text){const raw={},lines=String(text||'').toLowerCase().replace(/[|]/g,' ').split(/\n+/);
+  const tokAfter=(l,re)=>{const i=l.search(re);if(i<0)return null;const rest=l.slice(i).replace(re,'');const m=rest.match(/(?:<\s*)?\d[\d\s.,oO]*?(?:\s*(?:mg|g|9))?(?=\s|$|[a-np-zäöü%\/(])/i);return m?m[0]:(/spuren/.test(rest)?'0':null)};
+  const all=lines.join(' ').replace(/(\d)\s*[,.]\s*(\d)/g,'$1.$2');let kcal=null,m=all.match(/(\d+(?:\.\d+)?)\s*k\s*c\s*a\s*[l1i]/);if(m)kcal=parseFloat(m[1]);
+  else{m=all.match(/(\d+(?:\.\d+)?)\s*k\s*j/);if(m)kcal=parseFloat(m[1])/4.184}
+  if(kcal&&kcal>950){const c=numCands(String(Math.round(kcal))).filter(x=>x.v<=950);kcal=c.length?c[0].v:null}
+  const rules=[['protein',/eiwei\w*|protein\w*/],['carbs',/kohlen\s*hydrat\w*|kohlenhydr\w*/],['sugar',/zucker\w*/],['fiber',/ballast\s*stoff\w*/],['salt',/salz\w*/]];
+  lines.forEach(l=>{if(/^\W*(fett|fat)\b/.test(l)&&!/s(ä|a)ure/.test(l)&&raw.fat==null){const v=tokAfter(l,/fett|fat/);if(v!=null)raw.fat=v}
+    rules.forEach(([k,re])=>{if(raw[k]==null&&re.test(l)&&!(k==='protein'&&/milch\s*eiwei/.test(l)&&raw.protein)){const v=tokAfter(l,re);if(v!=null)raw[k]=v}})});
+  const toks=Object.values(raw),g9=toks.filter(t=>/9\s*$/.test(t.trim())&&!/g\s*$/i.test(t.trim())).length>=3&&!toks.some(t=>/\dg?\s*g\s*$|\d\s+g\s*$/i.test(t.trim())&&!/9\s*$/.test(t.trim()));
+  const C={};Object.keys(raw).forEach(k=>{C[k]=numCands(raw[k],g9).filter(x=>x.v<=100).sort((a,b)=>a.pen-b.pen);if(!C[k].length)delete C[k]});
+  const out={},fix={};if(kcal!=null)out.kcal=Math.round(kcal);
+  const pick=(k,v)=>{out[k]=Math.round(v.v*100)/100;if(v.why!=='roh')fix[k]=v.why};
+  const P=C.protein||[{v:null,pen:0}],F=C.fat||[{v:null,pen:0}],K=C.carbs||[{v:null,pen:0}],B=C.fiber?C.fiber[0].v:0;
+  let best=null;P.forEach(p=>F.forEach(f=>K.forEach(c=>{const sum=(p.v||0)+(f.v||0)+(c.v||0);if(sum>100.5)return;let sc=p.pen+f.pen+c.pen;
+    if(kcal){const est=4*(p.v||0)+4*(c.v||0)+9*(f.v||0)+2*(B||0);sc+=Math.abs(est-kcal)/Math.max(kcal,40)}
+    if(!best||sc<best.sc)best={sc,p,f,c}})));
+  if(best){if(best.p.v!=null)pick('protein',best.p);if(best.f.v!=null)pick('fat',best.f);if(best.c.v!=null)pick('carbs',best.c)}
+  if(C.sugar){const lim=out.carbs!=null?out.carbs+0.05:100,c=C.sugar.filter(x=>x.v<=lim);if(c.length)pick('sugar',c[0])}
+  if(C.fiber)pick('fiber',C.fiber[0]);
+  if(C.salt){const c=C.salt.filter(x=>x.v<=25);if(c.length)pick('salt',c[0])}
+  Object.defineProperty(out,'_fix',{value:fix,enumerable:false});return out}
+/* Bild für die Texterkennung aufbereiten: größer, Graustufen, Kontrast */
+async function prepImage(file){try{const bmp=await createImageBitmap(file),sc=Math.min(2.5,Math.max(1,1800/Math.max(bmp.width,bmp.height)));const cv=document.createElement('canvas');cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);
+  const g=cv.getContext('2d');g.drawImage(bmp,0,0,cv.width,cv.height);const im=g.getImageData(0,0,cv.width,cv.height),d=im.data;let lo=255,hi=0;const L=new Uint8ClampedArray(d.length/4);
+  for(let i=0,j=0;i<d.length;i+=4,j++){const y=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];L[j]=y;if(y<lo)lo=y;if(y>hi)hi=y}const r=Math.max(1,hi-lo);
+  for(let i=0,j=0;i<d.length;i+=4,j++){const y=Math.max(0,Math.min(255,(L[j]-lo)*255/r));d[i]=d[i+1]=d[i+2]=y}g.putImageData(im,0,0);return cv}catch(e){return file}}
+async function ocrLabel(file){await loadLib('tess');const w=await Tesseract.createWorker('deu');try{const img=await prepImage(file);const {data}=await w.recognize(img);const vals=parseNutri(data.text);return{text:data.text,vals,fix:vals._fix||{}}}finally{w.terminate()}}
 
 /* ---------- Bausteine ---------- */
+function nutCheck(n){const v=k=>parseNum(n[k]),kc=v('kcal'),p=v('protein')||0,f=v('fat')||0,c=v('carbs')||0,b=v('fiber')||0;if(!kc||!(p||f||c))return '';
+  const est=4*p+4*c+9*f+2*b,dv=(est-kc)/kc,sum=p+f+c;
+  if(sum>100.5)return `<div class="iss iss-bad"><i class="isd"></i><span class="grow"><b>Kann nicht stimmen</b><span class="small">Eiweiß, Fett und Kohlenhydrate ergeben zusammen ${fmt1(sum)} g pro 100 g. Wahrscheinlich fehlt ein Komma.</span></span></div>`;
+  if(Math.abs(dv)>0.15)return `<div class="iss iss-warn"><i class="isd"></i><span class="grow"><b>Passt nicht ganz zusammen</b><span class="small">Aus den Makros ergeben sich ca. ${fmtInt(est)} kcal, eingetragen sind ${fmtInt(kc)}. Prüf Kommas und ob ein „g“ als 9 gelesen wurde.</span></span></div>`;
+  return `<span class="small pos">✓ kcal und Makros passen zusammen</span>`}
 function newFoodDraft(o={}){return{id:null,name:'',brand:'',barcode:'',unit:'g',drink:false,n:{kcal:'',protein:'',fat:'',carbs:'',sugar:'',fiber:'',salt:''},portions:[],...o,
   n:{kcal:'',protein:'',fat:'',carbs:'',sugar:'',fiber:'',salt:'',...(o.n||{})}}}
 function foodRow(f,meal,k){const kc=f.n.kcal;return `<button class="rowbtn" data-a="foodPick" data-f="${esc(f.id)}" data-m="${meal}" data-k="${k}"><span class="grow"><b>${esc(f.name)}</b>${f.brand?` <span class="muted small">${esc(f.brand)}</span>`:''}<br><span class="muted tiny">${fmtInt(kc)} kcal · ${fmt1(f.n.protein)} g Eiweiß pro 100 ${unitOf(f)}${f.src==='off'?' · Open Food Facts':''}${f.last?` · zuletzt ${fmt1(f.last)} ${unitOf(f)}`:''}</span></span><span class="muted">+</span></button>`}
@@ -2853,14 +2888,15 @@ foodAmount(c){const f=foodById(c.fid);if(!f)return{title:'Lebensmittel',html:'<d
   return{title:e?'Eintrag ändern':'Menge',sub:`${MEAL_NAME[c.meal]} · ${fmtDay(c.k)}`,html}},
 foodEdit(c){const d=c.draft,isNew=!d.id;
   const html=`${c.msg?`<div class="banner small">${esc(c.msg)}</div>`:''}
+    ${c.msg&&isNew?`<div class="panel"><b>Am schnellsten: Foto der Nährwerttabelle</b><label class="btn primary big" for="ocrPhoto" style="cursor:pointer;text-align:center">📷 Nährwerttabelle fotografieren</label><span class="muted tiny">Die Werte landen unten in den Feldern. Danach nur noch den Namen eintragen und speichern.</span>${c.ocr?`<span class="small">${esc(c.ocr)}</span>`:''}</div>`:''}
     <div class="panel"><label class="field">Name<input type="text" value="${esc(d.name)}" data-in="fd" data-f="name" placeholder="z. B. Skyr Natur"></label>
       <div class="grid2"><label class="field">Marke (optional)<input type="text" value="${esc(d.brand)}" data-in="fd" data-f="brand"></label><label class="field">Barcode<input type="text" inputmode="numeric" value="${esc(d.barcode)}" data-in="fd" data-f="barcode"></label></div>
       <div class="field"><span>Angaben pro</span><div class="seg">${[['g','100 g (Essen)'],['ml','100 ml (Getränk)']].map(([u,t])=>`<button class="${d.unit===u?'on':''}" data-a="fdUnit" data-u="${u}">${t}</button>`).join('')}</div></div></div>
     <h2>Nährwerte pro 100 ${d.unit}</h2><div class="panel">
-      <div class="ocrbox"><label class="btn" for="ocrPhoto" style="cursor:pointer">📷 Nährwerttabelle fotografieren</label><input id="ocrPhoto" type="file" accept="image/*" capture="environment" hidden>
+      <div class="ocrbox"><label class="btn ${isNew?'primary big':''}" for="ocrPhoto" style="cursor:pointer">📷 Nährwerttabelle fotografieren</label><input id="ocrPhoto" type="file" accept="image/*" capture="environment" hidden>
         <span class="muted tiny">${c.ocr||'Die Werte werden aus dem Foto gelesen und unten eingetragen. Bitte danach prüfen, Texterkennung macht Fehler.'}</span></div>
       <div class="grid2">${NUT_KEYS.map(([x,t,u])=>`<label class="field${c.ocrHit&&c.ocrHit.includes(x)?' hit':''}">${t} (${u})<input type="text" inputmode="decimal" value="${esc(d.n[x])}" data-in="fdn" data-f="${x}"></label>`).join('')}</div>
-      <span class="muted tiny">Steht nur kJ auf der Packung: kJ ÷ 4,184 = kcal.</span></div>
+      <div id="ncheck">${nutCheck(d.n)}</div><span class="muted tiny">Steht nur kJ auf der Packung: kJ ÷ 4,184 = kcal.</span></div>
     <h2>Portionen (optional)</h2><div class="panel">${d.portions.map((p,i)=>`<div class="minmax" style="grid-template-columns:1fr 90px 28px"><input type="text" value="${esc(p.name)}" placeholder="z. B. 1 Becher" data-in="fdp" data-i="${i}" data-f="name"><input type="text" inputmode="decimal" value="${esc(p.amt)}" placeholder="${d.unit}" data-in="fdp" data-i="${i}" data-f="amt"><button class="xbtn" data-a="fdPortRm" data-i="${i}" aria-label="Portion entfernen">×</button></div>`).join('')}
       <button class="btn sm" data-a="fdPortAdd" style="align-self:flex-start">+ Portion</button><span class="muted tiny">Dann tippst du beim Eintragen nur noch „1 Becher“ statt Gramm.</span></div>
     <div class="rowflex"><button class="btn" data-a="back">Abbrechen</button><button class="btn primary" data-a="fdSave">${isNew?'Speichern':'Änderungen speichern'}</button></div>
@@ -2944,7 +2980,7 @@ Object.assign(INPUTS,{
     const n=Object.fromEntries(NUT_KEYS.map(([x])=>[x,(+src.n[x]||0)*a/100]));const box=$('#amtnut');if(box)box.innerHTML=amtNutHtml(n,a,unitOf(f));
     const cv=pp?(parseNum(el.value)||0):a;document.querySelectorAll('[data-a="amtSet"]').forEach(b=>b.classList.toggle('on',Math.abs(Number(b.dataset.v)-cv)<0.01));const sb=document.querySelector('[data-a="amtSave"]');if(sb&&!c.eid)sb.textContent=`Hinzufügen · ${fmtInt(n.kcal)} kcal`},
   fd(el){cur().draft[el.dataset.f]=el.value},
-  fdn(el){cur().draft.n[el.dataset.f]=el.value;el.closest('.field').classList.remove('hit')},
+  fdn(el){cur().draft.n[el.dataset.f]=el.value;el.closest('.field').classList.remove('hit');const b=$('#ncheck');if(b)b.innerHTML=nutCheck(cur().draft.n)},
   fdp(el){cur().draft.portions[Number(el.dataset.i)][el.dataset.f]=el.value},
   foldStats(el){S.settings.foldStats=el.checked;Object.keys(FOLDS).forEach(k=>delete FOLDS[k]);save()},
   wg(el){const v=parseNum(el.value);S.settings.waterGoal=v&&v>=500?Math.round(v):null;save()}
@@ -2955,7 +2991,7 @@ document.addEventListener('change',async e=>{
     toast('Barcode wird gelesen …');try{const code=await decodePhoto(f);if(code)handleCode(code,ctx);else toast('Kein Barcode erkannt')}catch(err){toast('Kein Barcode erkannt. Näher ran, scharf und mit gutem Licht fotografieren.')}}
   if(e.target.id==='ocrPhoto'&&e.target.files[0]){const f=e.target.files[0];e.target.value='';const c=cur();c.ocr='Texterkennung läuft … beim ersten Mal ca. 10–30 Sekunden.';c.ocrHit=[];render();
     try{const r=await ocrLabel(f),hit=Object.keys(r.vals);hit.forEach(x=>c.draft.n[x]=fmtRaw(r.vals[x]));c.ocrHit=hit;
-      c.ocr=hit.length?`${hit.length} Werte erkannt und gelb markiert. Bitte mit der Packung vergleichen.`:'Keine Werte erkannt. Foto gerade, scharf und nur die Tabelle aufnehmen, oder Werte eintippen.'}
+      const fx=Object.entries(r.fix||{}),NN=Object.fromEntries(NUT_KEYS.map(([a,b])=>[a,b]));c.ocr=hit.length?`${hit.length} Werte erkannt und gelb markiert.${fx.length?' Automatisch korrigiert: '+fx.map(([k,w])=>`${NN[k]} (${w})`).join(', ')+'.':''} Bitte kurz mit der Packung vergleichen.`:'Keine Werte erkannt. Foto gerade, scharf und nur die Tabelle aufnehmen, oder Werte eintippen.'}
     catch(err){c.ocr='Texterkennung nicht möglich: '+(err.message||err)}if(cur()===c)render()}
 });
 
@@ -3027,7 +3063,7 @@ function goalResHtml(R){
   if(R.missing)return `<div class="panel"><b>Noch nicht berechenbar</b><span class="small">${R.missing}</span><button class="btn sm" data-a="push" data-v="profile">Zum Profil</button></div>`;
   const lv={ok:['Realistisch','Dein Ziel passt so.'],warn:['Machbar, aber ehrgeizig','Lies die Hinweise unten.'],bad:['So nicht realisierbar','Pass Tempo oder Ziel an.']}[R.level];
   const dl=R.delta,dtx=R.type==='keep'&&!dl?'Ausgeglichen':`${dl<0?'Defizit':'Überschuss'} ${fmtInt(Math.abs(dl))} kcal`;
-  return `<div class="panel gres g-${R.level}"><div class="rowflex" style="align-items:center"><span><b class="gtitle">${lv[0]}</b><br><span class="muted small">${lv[1]}</span></span><span class="gbadge">${R.level==='ok'?'✓':R.level==='warn'?'!':'×'}</span></div>
+  return `<div class="calcbase small">Gerechnet mit deinem <b>aktuellen Gewicht ${fmt1(R.kg)} kg</b>${latestWeight()?` (Wiegung vom ${fmtDay(latestWeight().k)})`:''}: Verbrauch ≈ ${fmtInt(R.tdee)} kcal ${R.delta<0?'−':'+'} ${fmtInt(Math.abs(R.delta))} kcal = <b>${fmtInt(R.intake)} kcal</b>. Dein Zielgewicht bestimmt nur Richtung und Dauer.</div><div class="panel gres g-${R.level}"><div class="rowflex" style="align-items:center"><span><b class="gtitle">${lv[0]}</b><br><span class="muted small">${lv[1]}</span></span><span class="gbadge">${R.level==='ok'?'✓':R.level==='warn'?'!':'×'}</span></div>
       <div class="gbig"><span class="tiny muted">Täglich essen</span><b class="num">${fmtInt(R.intake)} kcal</b><span class="small muted">Verbrauch ≈ ${fmtInt(R.tdee)} kcal · ${dtx}</span></div>
       <div class="kpis"><div class="kpi"><b>${fmtInt(R.prot)} g</b><span>Eiweiß (${fmt1(R.ppk)} g/kg)</span></div><div class="kpi"><b>${fmtInt(R.carbs)} g</b><span>Kohlenhydrate</span></div><div class="kpi"><b>${fmtInt(R.fat)} g</b><span>Fett</span></div></div>
       ${R.weeks!=null?`<div class="fc"><span class="tiny muted">Zielgewicht ${fmt1(R.tw)} kg erreicht in</span><b>ca. ${R.weeks<1.5?Math.max(1,Math.round(R.weeks*7))+' Tagen':Math.round(R.weeks)+' Wochen'} · ${R.date.toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'})}</b><span class="tiny muted">bei ${R.pace.toLocaleString('de-DE')} kg pro Woche (${fmt1(R.pct)} % deines Gewichts)</span></div>`:''}
