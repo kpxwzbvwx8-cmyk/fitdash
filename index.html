@@ -454,6 +454,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 .rowlink{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}
 .exd{gap:8px}.setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
 .sg{display:flex;flex-direction:column;align-items:center;background:var(--surface-2);border-radius:10px;padding:6px 4px}
+.unitsel .on .muted{color:rgba(255,255,255,.85)}.unitsel button.ghost{background:none;border:1.5px dashed var(--muted)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -478,7 +479,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.23";
+const APP_VERSION="2026-12-08.24";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -1487,9 +1488,9 @@ function waterGoal(k){if(S.settings.waterGoal)return S.settings.waterGoal;return
 function syncFoodDay(k){const L=(S.foodLog||{})[k]||[],d=S.days[k];
   if(!L.some(e=>!(e.snap&&e.snap.water))){if(d&&d.nutrSrc==='app'){['kcal','protein','fat','carbs','fiber'].forEach(x=>delete d[x]);delete d.nutrSrc}return}
   const t=foodTotals(k);upsertDay(k,{kcal:Math.round(t.kcal),protein:Math.round(t.protein*10)/10,fat:Math.round(t.fat*10)/10,carbs:Math.round(t.carbs*10)/10,fiber:Math.round(t.fiber*10)/10,nutrSrc:'app'})}
-function addEntry(k,food,amt,meal){const L=(S.foodLog[k]=S.foodLog[k]||[]);
-  const e={id:uid(),fid:food.id,meal,amt:Math.round(amt*10)/10,t:fromMin(nowMin()),snap:{name:food.name+(food.brand?` (${food.brand})`:''),unit:unitOf(food),n:{...food.n},drink:!!food.drink,water:!!food.water}};
-  L.push(e);if(food.id!=='water'&&S.foods[food.id]){const f=S.foods[food.id];f.uses=(f.uses||0)+1;f.last=e.amt;f.lastUsed=Date.now()}syncFoodDay(k);save();return e}
+function addEntry(k,food,amt,meal,pu){const L=(S.foodLog[k]=S.foodLog[k]||[]);
+  const e={id:uid(),fid:food.id,meal,amt:Math.round(amt*10)/10,pu:pu||undefined,t:fromMin(nowMin()),snap:{name:food.name+(food.brand?` (${food.brand})`:''),unit:unitOf(food),n:{...food.n},drink:!!food.drink,water:!!food.water}};
+  L.push(e);if(food.id!=='water'&&S.foods[food.id]){const f=S.foods[food.id];f.uses=(f.uses||0)+1;f.last=e.amt;f.lastPu=pu?pu.name:null;f.lastUsed=Date.now()}syncFoodDay(k);save();return e}
 function cycleInfo(p,k){if(!p.cycle||!p.since)return null;const L=(p.cycle.on+p.cycle.off)*7,d=Math.floor((parseYmd(k)-parseYmd(p.since))/864e5);if(d<0)return null;
   const pos=d%L,pause=pos>=p.cycle.on*7,left=pause?L-pos:p.cycle.on*7-pos;return{pause,week:Math.floor((pause?pos-p.cycle.on*7:pos)/7)+1,weeks:pause?p.cycle.off:p.cycle.on,until:ymd(addDays(parseYmd(k),left))}}
 function cycleNote(p,k){const c=cycleInfo(p,k);if(!c)return '';const dt=parseYmd(c.until).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'long'});
@@ -1503,10 +1504,13 @@ function offToFood(p){const n=p.nutriments||{},num=x=>{const v=parseFloat(x);ret
   const f={id:'off'+(p.code||uid()),name:(p.product_name_de||p.product_name||'Unbenannt').trim(),brand:String(p.brands||'').split(',')[0].trim(),barcode:p.code||'',unit:ml?'ml':'g',
     n:{kcal:Math.round(kcal),protein:num(n.proteins_100g),fat:num(n.fat_100g),carbs:num(n.carbohydrates_100g),sugar:num(n.sugars_100g),fiber:num(n.fiber_100g),salt:num(n.salt_100g)},
     portions:[],src:'off',drink:ml};
-  const sq=parseFloat(p.serving_quantity);if(sq>0)f.portions.push({name:`1 Portion${p.serving_size?' ('+String(p.serving_size).slice(0,20)+')':''}`,amt:sq});return f}
-async function offLookup(code){const r=await fetch(`${OFF}/api/v2/product/${encodeURIComponent(code)}.json?fields=code,product_name,product_name_de,brands,nutriments,quantity,serving_size,serving_quantity`);
+  const sq=parseFloat(p.serving_quantity);if(sq>0)f.portions.push({name:'Portion',amt:sq});
+  const pq=parseFloat(p.product_quantity);if(pq>0&&(!sq||Math.abs(pq-sq)>1))f.portions.push({name:'Packung',amt:pq});
+  else if(!pq){const m=q.match(/(\d+[.,]?\d*)\s*(kg|g|l|ml|cl)\b/i);if(m){let v=parseFloat(m[1].replace(',','.'));const u=m[2].toLowerCase();v*=u==='kg'||u==='l'?1000:u==='cl'?10:1;if(v>0&&(!sq||Math.abs(v-sq)>1))f.portions.push({name:'Packung',amt:Math.round(v)})}}
+  return f}
+async function offLookup(code){const r=await fetch(`${OFF}/api/v2/product/${encodeURIComponent(code)}.json?fields=code,product_name,product_name_de,brands,nutriments,quantity,product_quantity,serving_size,serving_quantity`);
   if(!r.ok){if(r.status===404)return null;throw new Error('http '+r.status)}const j=await r.json();if(!j||j.status!==1||!j.product)return null;return offToFood({...j.product,code})}
-async function offSearch(q){const r=await fetch(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=20&lc=de&fields=code,product_name,product_name_de,brands,nutriments,quantity,serving_size,serving_quantity`);
+async function offSearch(q){const r=await fetch(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=20&lc=de&fields=code,product_name,product_name_de,brands,nutriments,quantity,product_quantity,serving_size,serving_quantity`);
   if(!r.ok)throw new Error('http '+r.status);const j=await r.json();return (j.products||[]).map(offToFood).filter(Boolean)}
 
 /* ---------- Externe Bibliotheken (nur bei Bedarf geladen) ---------- */
@@ -2653,7 +2657,7 @@ track(c){
       ${ext?'<span class="muted tiny">Werte aus dem Sync (FatSecret). Sobald du hier etwas einträgst, zählt dein Tagebuch.</span>':''}
       ${est?`<span class="muted tiny">Verbrannt = Grundumsatz. Mit Sync kommen aktive und Ruhe-kcal aus Apple Health dazu.</span>`:''}${bmrLine()}</div>`;
   const L=S.foodLog[k]||[];
-  const entRow=e=>{const n=entryNut(e);return `<button class="ment" data-a="entryEdit" data-e="${e.id}" data-k="${k}"><span class="grow"><span class="mn">${esc(e.snap.name)}</span><span class="tiny muted">${fmt1(e.amt)} ${e.snap.unit}${n.kcal?` · E ${fmt1(n.protein)} · KH ${fmt1(n.carbs)} · F ${fmt1(n.fat)}`:''}</span></span><span class="num small">${fmtInt(n.kcal)}</span></button>`};
+  const entRow=e=>{const n=entryNut(e);return `<button class="ment" data-a="entryEdit" data-e="${e.id}" data-k="${k}"><span class="grow"><span class="mn">${esc(e.snap.name)}</span><span class="tiny muted">${e.pu?`${fmt1(e.pu.cnt)} × ${esc(e.pu.name)} (${fmtInt(e.amt)} ${e.snap.unit})`:`${fmt1(e.amt)} ${e.snap.unit}`}${n.kcal?` · E ${fmt1(n.protein)} · KH ${fmt1(n.carbs)} · F ${fmt1(n.fat)}`:''}</span></span><span class="num small">${fmtInt(n.kcal)}</span></button>`};
   const meals=MEAL_DEF.filter(([m])=>m!=='drinks').map(([m,t])=>{const es=L.filter(e=>e.meal===m),sum=es.reduce((a,e)=>a+entryNut(e).kcal,0);
     return `<div class="mealcard"><div class="mch"><span class="mdot md-${m}"></span><b>${t}</b><span class="muted small num">${es.length?fmtInt(sum)+' kcal':'–'}</span><button class="addbtn" data-a="foodAdd" data-m="${m}" data-k="${k}" aria-label="${t}: hinzufügen">+</button></div>${es.length?`<div class="ments">${es.map(entRow).join('')}</div>`:''}</div>`}).join('');
   const drinks=L.filter(e=>e.meal==='drinks'&&e.fid!=='water'),hasW=L.some(e=>e.fid==='water');
@@ -2682,14 +2686,22 @@ foodAdd(c){const q=norm(c.q||''),fs=Object.values(S.foods),k=c.k||todayKey(),m=c
   return{title:'Hinzufügen',sub:`${MEAL_NAME[m]} · ${fmtDay(k)}`,top,html}},
 foodAmount(c){const f=foodById(c.fid);if(!f)return{title:'Lebensmittel',html:'<div class="panel muted">Nicht gefunden.</div>'};
   const e=c.eid&&(S.foodLog[c.k]||[]).find(x=>x.id===c.eid),u=unitOf(f),src=e?{name:e.snap.name,n:e.snap.n,unit:e.snap.unit}:f;
-  if(c.amt==null)c.amt=e?e.amt:(f.last||(f.portions&&f.portions[0]&&f.portions[0].amt)||(u==='ml'?250:100));
+  const P=f.portions||[];
+  if(c.pi==null){const nm=e?e.pu&&e.pu.name:f.lastPu,ix=nm?P.findIndex(x=>x.name===nm):-1;c.pi=ix;if(ix>=0)c.cnt=e?e.pu.cnt:1}
+  if(c.amt==null)c.amt=c.pi>=0?P[c.pi].amt*(+c.cnt||1):e?e.amt:(f.last||(u==='ml'?250:100));
   if(!c.meal)c.meal=e?e.meal:(f.drink?'drinks':mealNow());
   const a=+c.amt||0,n=Object.fromEntries(NUT_KEYS.map(([x])=>[x,(+src.n[x]||0)*a/100]));
-  const chips=[...(f.portions||[]).map(p=>[p.amt,p.name]),...(u==='ml'?[[200,'200 ml'],[250,'250 ml'],[330,'330 ml'],[500,'500 ml']]:[[50,'50 g'],[100,'100 g'],[150,'150 g'],[200,'200 g']])];
+  const pp=c.pi>=0?P[c.pi]:null,chips=pp?[[0.5,'½'],[1,'1'],[2,'2'],[3,'3'],[4,'4']]:(u==='ml'?[[100,'100'],[200,'200'],[250,'250'],[330,'330'],[500,'500']]:[[50,'50'],[100,'100'],[150,'150'],[200,'200'],[300,'300'],[400,'400']]);
+  const cv=pp?(+String(c.cnt).replace(',','.')||0):a;
   const html=`${c.found?'<div class="banner small" style="background:var(--good-soft)">In Open Food Facts gefunden und in deinen Lebensmitteln gespeichert.</div>':''}
     <div class="panel"><div class="rowflex"><span><b style="font-size:17px">${esc(src.name)}</b>${f.brand&&!e?`<br><span class="muted small">${esc(f.brand)}</span>`:''}</span>${f.id!=='water'?`<button class="link small" data-a="foodEditOpen" data-f="${esc(f.id)}">Bearbeiten</button>`:''}</div>
-      <label class="field" for="amtIn">Menge in ${u}<input id="amtIn" type="text" inputmode="decimal" value="${fmtRaw(a)}" data-in="amt"></label>
-      <div class="chips">${chips.map(([v,t])=>`<button class="${Math.abs(v-a)<0.01?'on':''}" data-a="amtSet" data-v="${v}">${esc(t)}</button>`).join('')}</div>
+      <div class="field"><span>Einheit</span><div class="chips unitsel"><button class="${pp?'':'on'}" data-a="amtUnit" data-i="-1">${u==='ml'?'Milliliter':'Gramm'}</button>${P.map((x,i)=>`<button class="${c.pi===i?'on':''}" data-a="amtUnit" data-i="${i}">${esc(x.name)} <span class="muted tiny">${fmtInt(x.amt)} ${u}</span></button>`).join('')}<button data-a="amtUnitNew" class="ghost">+ Einheit</button></div></div>
+      ${c.newUnit?`<div class="panel" style="background:var(--surface-2);gap:8px"><b class="small">Neue Einheit für dieses Lebensmittel</b><div class="chips">${['Stück','Becher','Packung','Wrap','Scheibe','Riegel','Flasche','Dose','Glas','Portion'].map(x=>`<button class="${c.newUnit.name===x?'on':''}" data-a="nuName" data-v="${x}">${x}</button>`).join('')}</div>
+        <div class="minmax" style="grid-template-columns:1fr 1fr auto"><input id="nuN" type="text" placeholder="Name" value="${esc(c.newUnit.name||'')}" data-in="nu" data-f="name"><input id="nuA" type="text" inputmode="decimal" placeholder="${u} pro Einheit" value="${esc(c.newUnit.amt||'')}" data-in="nu" data-f="amt"><button class="btn sm primary" data-a="nuSave">OK</button></div>
+        <span class="muted tiny">Z. B. 1 Wrap = 62 g oder 1 Becher = 500 g (steht meist auf der Packung).</span></div>`:''}
+      <label class="field" for="amtIn">${pp?`Anzahl ${esc(pp.name)} <span class="muted small">(je ${fmtInt(pp.amt)} ${u})</span>`:`Menge in ${u}`}<input id="amtIn" type="text" inputmode="decimal" value="${fmtRaw(cv)}" data-in="amt"></label>
+      <div class="chips">${chips.map(([v,t])=>`<button class="${Math.abs(v-cv)<0.01?'on':''}" data-a="amtSet" data-v="${v}">${esc(t)}${pp?'':' '+u}</button>`).join('')}</div>
+      ${pp?`<span class="muted small">= ${fmtInt(a)} ${u}</span>`:''}
       <div class="field"><span>Mahlzeit</span><div class="seg mealseg">${MEAL_DEF.map(([x,t])=>`<button class="${c.meal===x?'on':''}" data-a="amtMeal" data-m="${x}">${t.replace('Mittagessen','Mittag').replace('Abendessen','Abend')}</button>`).join('')}</div></div></div>
     <div class="panel" id="amtnut">${amtNutHtml(n,a,u)}</div>
     <div class="panel"><table class="tbl small"><thead><tr><th>pro 100 ${u}</th><th></th></tr></thead><tbody>${NUT_KEYS.map(([x,t,uu])=>`<tr><td>${t}</td><td>${fmt1(src.n[x]||0)} ${uu}</td></tr>`).join('')}</tbody></table></div>
@@ -2752,11 +2764,18 @@ Object.assign(A,{
   foodNew(){const c=cur();push({v:'foodEdit',draft:newFoodDraft(),then:c.v==='foodAdd'?{meal:c.meal,k:c.k}:null})},
   async offGo(){const c=cur();c.offBusy=true;c.off=null;refreshFoodRes();try{c.off=await offSearch(c.q)}catch(e){toast('Keine Verbindung zu Open Food Facts');c.off=null}c.offBusy=false;if(cur()===c)refreshFoodRes()},
   offPick(el){const c=cur(),f=c.off[Number(el.dataset.i)];S.foods[f.id]=Object.assign(S.foods[f.id]||{},f);save();push({v:'foodAmount',fid:f.id,meal:c.meal,k:c.k,found:true})},
-  amtSet(el){cur().amt=Number(el.dataset.v);render()},
+  amtSet(el){const c=cur(),f=foodById(c.fid),pp=c.pi>=0?f.portions[c.pi]:null,v=Number(el.dataset.v);if(pp){c.cnt=v;c.amt=v*pp.amt}else c.amt=v;render()},
+  amtUnit(el){const c=cur(),f=foodById(c.fid),i=Number(el.dataset.i);c.pi=i;if(i>=0){c.cnt=1;c.amt=f.portions[i].amt}else{c.amt=Math.round(parseNum(c.amt)||100)}render()},
+  amtUnitNew(){const c=cur();c.newUnit=c.newUnit?null:{name:'',amt:''};render()},
+  nuName(el){cur().newUnit.name=el.dataset.v;render()},
+  nuSave(){const c=cur(),f=foodById(c.fid),nm=String(c.newUnit.name||'').trim(),a=parseNum(c.newUnit.amt);if(!nm||!a||a<=0){toast('Name und Menge angeben');return}
+    if(f.id==='water'||!S.foods[f.id]){toast('Hier geht keine eigene Einheit');return}
+    const F=S.foods[f.id];F.portions=(F.portions||[]).filter(x=>x.name!==nm);F.portions.push({name:nm,amt:Math.round(a*10)/10});save();c.newUnit=null;c.pi=F.portions.length-1;c.cnt=1;c.amt=a;render();toast(`Einheit „${nm}“ gespeichert`)},
   amtMeal(el){cur().meal=el.dataset.m;render()},
   amtSave(){const c=cur(),a=parseNum(c.amt);if(!a||a<=0){toast('Bitte eine Menge eingeben');return}
-    if(c.eid){const e=(S.foodLog[c.k]||[]).find(x=>x.id===c.eid);if(e){e.amt=Math.round(a*10)/10;e.meal=c.meal}syncFoodDay(c.k);save()}
-    else addEntry(c.k,foodById(c.fid),a,c.meal);
+    const fo=foodById(c.fid),pp=c.pi>=0&&fo.portions?fo.portions[c.pi]:null,pu=pp?{name:pp.name,cnt:parseNum(c.cnt)||1,amt:pp.amt}:null;
+    if(c.eid){const e=(S.foodLog[c.k]||[]).find(x=>x.id===c.eid);if(e){e.amt=Math.round(a*10)/10;e.meal=c.meal;e.pu=pu||undefined}syncFoodDay(c.k);save()}
+    else addEntry(c.k,fo,a,c.meal,pu);
     const st=stacks[tab];while(st.length>1&&['foodAmount','foodAdd','foodEdit'].includes(st[st.length-1].v))st.pop();
     const root=st[st.length-1];if(root.v==='track')root.k=c.k;render();toast(c.eid?'Gespeichert':`${MEAL_NAME[c.meal]}: eingetragen`)},
   entryEdit(el){const e=(S.foodLog[el.dataset.k]||[]).find(x=>x.id===el.dataset.e);if(!e)return;push({v:'foodAmount',fid:e.fid,eid:e.id,k:el.dataset.k})},
@@ -2776,9 +2795,10 @@ function refreshFoodRes(){const c=cur(),box=$('#foodres');if(!box||c.v!=='foodAd
 Object.assign(INPUTS,{
   foodQ(el){const c=cur();c.q=el.value;c.off=null;refreshFoodRes()},
   foodsQ(el){cur().q=el.value;const pos=el.selectionStart;render();const i=$('#foodsQ');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(e){}}},
-  amt(el){const c=cur();c.amt=el.value;const f=foodById(c.fid),e=c.eid&&(S.foodLog[c.k]||[]).find(x=>x.id===c.eid),src=e?e.snap:f,a=parseNum(el.value)||0;
+  nu(el){cur().newUnit[el.dataset.f]=el.value},
+  amt(el){const c=cur(),f0=foodById(c.fid),pp=c.pi>=0&&f0.portions?f0.portions[c.pi]:null;if(pp){c.cnt=el.value;c.amt=String((parseNum(el.value)||0)*pp.amt)}else c.amt=el.value;const f=foodById(c.fid),e=c.eid&&(S.foodLog[c.k]||[]).find(x=>x.id===c.eid),src=e?e.snap:f,a=parseNum(c.amt)||0;
     const n=Object.fromEntries(NUT_KEYS.map(([x])=>[x,(+src.n[x]||0)*a/100]));const box=$('#amtnut');if(box)box.innerHTML=amtNutHtml(n,a,unitOf(f));
-    document.querySelectorAll('[data-a="amtSet"]').forEach(b=>b.classList.toggle('on',Math.abs(Number(b.dataset.v)-a)<0.01));const sb=document.querySelector('[data-a="amtSave"]');if(sb&&!c.eid)sb.textContent=`Hinzufügen · ${fmtInt(n.kcal)} kcal`},
+    const cv=pp?(parseNum(el.value)||0):a;document.querySelectorAll('[data-a="amtSet"]').forEach(b=>b.classList.toggle('on',Math.abs(Number(b.dataset.v)-cv)<0.01));const sb=document.querySelector('[data-a="amtSave"]');if(sb&&!c.eid)sb.textContent=`Hinzufügen · ${fmtInt(n.kcal)} kcal`},
   fd(el){cur().draft[el.dataset.f]=el.value},
   fdn(el){cur().draft.n[el.dataset.f]=el.value;el.closest('.field').classList.remove('hit')},
   fdp(el){cur().draft.portions[Number(el.dataset.i)][el.dataset.f]=el.value},
