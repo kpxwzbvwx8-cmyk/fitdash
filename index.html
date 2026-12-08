@@ -455,6 +455,12 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 .exd{gap:8px}.setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
 .sg{display:flex;flex-direction:column;align-items:center;background:var(--surface-2);border-radius:10px;padding:6px 4px}
 .splitbar button.ghost{background:none;border:1.5px dashed var(--muted)}
+.btn.big{padding:15px;font-size:17px}
+.picklist{display:flex;flex-direction:column;gap:10px}
+.pickrow{display:flex;align-items:center;gap:12px;text-align:left;font:inherit;color:inherit;background:var(--surface);border:2px solid transparent;border-radius:18px;padding:14px 16px;box-shadow:var(--shadow);cursor:pointer;width:100%}
+.pickrow .grow{display:flex;flex-direction:column;gap:3px}.pickrow.sug{border-color:var(--accent)}
+.pickgo{background:var(--accent);color:#fff;font-weight:700;border-radius:999px;padding:8px 14px;white-space:nowrap}
+.pickrow:active{transform:scale(.98)}
 .protctl{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
 .unitsel .on .muted{color:rgba(255,255,255,.85)}.unitsel button.ghost{background:none;border:1.5px dashed var(--muted)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -481,7 +487,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.29";
+const APP_VERSION="2026-12-08.30";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -652,6 +658,15 @@ const activeSplit=()=>splits().find(x=>x.id===S.settings.activeSplit)||null;
 const splitTpls=sp=>sp?sp.ids.map(id=>S.templates.find(t=>t.id===id)).filter(Boolean):[];
 const unlisted=()=>S.templates.filter(t=>!splits().some(x=>x.ids.includes(t.id)));
 const splitMode=()=>S.settings.weeklyMode==='split'&&activeSplit()&&activeSplit().ids.length>0;
+function woCtx(){const ws=weekStart(new Date()),weekSess=S.sessions.filter(x=>x.date>=ymd(ws)&&x.date<ymd(addDays(ws,7))).sort((a,b)=>a.date.localeCompare(b.date)||a.ts-b.ts);
+  const n=nextTraining(),sug=n&&(n.today||n.next),done=new Set(weekSess.map(x=>x.templateId).filter(Boolean)),lastOf=id=>sortedSessions().find(x=>x.templateId===id);
+  const topSet=e=>{const ok=e.sets.filter(x=>x.r>0);if(!ok.length)return '';const b=ok.reduce((a,x)=>e1rm(x.w,x.r)>e1rm(a.w,a.r)?x:a);return b.w>0?`${fmt1(b.w)} kg × ${b.r}`:`${b.r} Wdh.`};
+  const tag=tp=>done.has(tp.id)?'<span class="chip st-met">diese Woche erledigt</span>':n&&n.today&&n.today.id===tp.id?'<span class="chip st-pending">heute laut Plan</span>':sug&&sug.id===tp.id?'<span class="chip st-nodata">als Nächstes</span>':'';
+  const card=tp=>{const last=lastOf(tp.id);return `<div class="tcard${done.has(tp.id)?' done':''}">${tag(tp)}<b class="tname">${esc(tp.name)}</b>
+    <span class="muted small">${tp.exercises.length} Übungen · zuletzt ${last?fmtDay(last.date):'noch nie'}</span>
+    <div class="tex">${tp.exercises.slice(0,7).map(e=>{const pe=last&&last.exercises.find(x=>norm(x.name)===norm(e.name));return `<div><span class="grow">${esc(e.name)}</span><span class="tiny muted num">${pe&&topSet(pe)?topSet(pe):e.sets+' × '+repRange(e)}</span></div>`}).join('')}${tp.exercises.length>7?`<div class="muted tiny">+ ${tp.exercises.length-7} weitere</div>`:''}</div>
+    <div class="btnrow"><button class="btn primary" data-a="startSession" data-id="${tp.id}">Jetzt trainieren</button><button class="btn" data-a="push" data-v="template" data-id="${tp.id}">Details</button></div></div>`};
+  return{ws,cnt:wCount(ws),t:wTarget(),weekSess,n,sug,done,lastOf,topSet,tag,card}}
 function wTarget(){return splitMode()?activeSplit().ids.length:S.settings.weekly}
 function wCount(ws){if(!splitMode())return weekCount(ws);const s=ymd(ws),e=ymd(addDays(ws,7)),ids=activeSplit().ids;return new Set(S.sessions.filter(x=>x.date>=s&&x.date<e&&ids.includes(x.templateId)).map(x=>x.templateId)).size}
 function weekCount(ws){const s=ymd(ws),e=ymd(addDays(ws,7));return S.sessions.filter(x=>x.date>=s&&x.date<e).length}
@@ -1724,37 +1739,42 @@ nutrition(){
   return{title:'Ernährung',status:nutrStatus(tk),top,html};
 },
 workout(c){
-  const SP=splits(),sel=c.split||(activeSplit()?activeSplit().id:(SP[0]?SP[0].id:'none')),selSp=SP.find(x=>x.id===sel),pool=sel==='none'?unlisted():splitTpls(selSp);
-  const ws=weekStart(new Date()),cnt=wCount(ws),t=wTarget(),tk=todayKey(),daysLeft=7-wdIdx(tk);
-  const weekSess=S.sessions.filter(x=>x.date>=ymd(ws)&&x.date<ymd(addDays(ws,7))).sort((a,b)=>a.date.localeCompare(b.date)||a.ts-b.ts);
-  const n=nextTraining(),sug=n&&(n.today||n.next),done=new Set(weekSess.map(x=>x.templateId).filter(Boolean));
-  const si=sug?Math.max(0,pool.findIndex(x=>x.id===sug.id)):0,ordered=pool.length?[...pool.slice(si),...pool.slice(0,si)]:[];
-  const open=(splitMode()?splitTpls(activeSplit()):S.templates).filter(x=>!done.has(x.id)),view=c.view||S.settings.woView||'cards';
-  const lastOf=id=>sortedSessions().find(x=>x.templateId===id);
-  const topSet=e=>{const ok=e.sets.filter(x=>x.r>0);if(!ok.length)return '';const b=ok.reduce((a,x)=>e1rm(x.w,x.r)>e1rm(a.w,a.r)?x:a);return b.w>0?`${fmt1(b.w)} kg × ${b.r}`:`${b.r} Wdh.`};
-  const tag=tp=>done.has(tp.id)?'<span class="chip st-met">diese Woche erledigt</span>':n&&n.today&&n.today.id===tp.id?'<span class="chip st-pending">heute laut Plan</span>':sug&&sug.id===tp.id?'<span class="chip st-nodata">als Nächstes</span>':'';
-  const card=tp=>{const last=lastOf(tp.id);return `<div class="tcard${done.has(tp.id)?' done':''}">${tag(tp)}<b class="tname">${esc(tp.name)}</b>
-    <span class="muted small">${tp.exercises.length} Übungen · zuletzt ${last?fmtDay(last.date):'noch nie'}</span>
-    <div class="tex">${tp.exercises.slice(0,7).map(e=>{const pe=last&&last.exercises.find(x=>norm(x.name)===norm(e.name));return `<div><span class="grow">${esc(e.name)}</span><span class="tiny muted num">${pe&&topSet(pe)?topSet(pe):e.sets+' × '+repRange(e)}</span></div>`}).join('')}${tp.exercises.length>7?`<div class="muted tiny">+ ${tp.exercises.length-7} weitere</div>`:''}</div>
-    <div class="btnrow"><button class="btn primary" data-a="startSession" data-id="${tp.id}">Heute trainieren</button><button class="btn" data-a="push" data-v="template" data-id="${tp.id}">Details</button></div></div>`};
+  const W=woCtx(),SP=splits(),lay=S.settings.dashLayout||'list',tk=todayKey(),daysLeft=7-wdIdx(tk),{ws,cnt,t,weekSess,done}=W;
+  const tile=(id,name,tpls,act)=>{const d=tpls.filter(x=>done.has(x.id)).length,all=tpls.length;return `<button class="card ${all&&d>=all?'met':''}" data-a="push" data-v="splitView" data-id="${id}">
+    <span class="head"><span class="ico ico-workout">${ICON.workout}</span><span class="grow">${esc(name)}${act?' ★':''}</span><span aria-hidden="true">›</span></span>
+    <span class="line2"><span class="val">${d} / ${all}</span><span class="detail">${all?'diese Woche':'noch leer'}</span></span>${all?bar(d/all,all&&d>=all?'good':'k-workout'):''}
+    <span class="muted tiny">${tpls.map(x=>esc(x.name)).join(' · ')||'Einheiten hinzufügen'}</span></button>`};
   const top=`<div class="panel"><div class="rowflex"><b style="font-family:var(--font-display);font-size:20px">${cnt} von ${t} Einheiten</b><button class="link small" data-a="push" data-v="workoutGoals">${splitMode()?'Ziel: '+esc(activeSplit().name):'Ziel '+t+'/Woche'}</button></div>
-    ${bar(cnt/t,cnt>=t?'good':'k-workout',true)}<span class="muted small">${cnt>=t?'Wochenziel geschafft.':`Noch ${t-cnt} offen · ${daysLeft} Tag${daysLeft>1?'e':''} bis Sonntag`}</span></div>`;
-  const splitBar=`<div class="chips splitbar">${SP.map(x=>`<button class="${sel===x.id?'on':''}" data-a="woSplit" data-id="${x.id}">${esc(x.name)}${activeSplit()&&activeSplit().id===x.id?' ★':''}</button>`).join('')}${unlisted().length||!SP.length?`<button class="${sel==='none'?'on':''}" data-a="woSplit" data-id="none">Ohne Split · ${unlisted().length}</button>`:''}<button class="ghost" data-a="splitNew">+ Split</button></div>
-    ${selSp?`<div class="rowflex" style="align-items:center"><span class="muted small">${selSp.ids.length} Einheiten${activeSplit()&&activeSplit().id===selSp.id?' · dein aktiver Split':''}</span><button class="link small" data-a="push" data-v="splitEdit" data-id="${selSp.id}">Split bearbeiten</button></div>`:sel==='none'?'<span class="muted small">Einzelne Einheiten, die keinem Split zugeordnet sind.</span>':''}`;
-  const html=`${splitBar}${pool.length||S.templates.length?`<div class="rowflex" style="align-items:center;margin-top:6px"><h2 style="margin:0">Trainings</h2><div class="seg segsm">${[['cards','Karten'],['list','Liste']].map(([k,x])=>`<button class="${view===k?'on':''}" data-a="woView" data-v="${k}">${x}</button>`).join('')}</div></div>
-    ${view==='cards'?`<div class="tcar">${ordered.map(card).join('')}</div>${ordered.length>1?'<span class="muted tiny" style="text-align:center">← wischen für weitere Trainings →</span>':''}`
-      :`<div class="list">${ordered.map(tp=>{const last=lastOf(tp.id);return `<div><button class="grow rowlink" data-a="push" data-v="template" data-id="${tp.id}"><b>${esc(tp.name)}</b> ${tag(tp)}<br><span class="muted small">${tp.exercises.length} Übungen · zuletzt ${last?fmtDay(last.date):'noch nie'}</span></button><button class="btn sm primary" data-a="startSession" data-id="${tp.id}">Start</button></div>`}).join('')}</div>`}`
-    :'<div class="panel"><b>Noch kein Trainingsplan</b><span class="small muted">Leg deine Einheiten an oder füge deinen Plan als Text ein.</span></div>'}
-    ${!pool.length&&S.templates.length?'<div class="panel small muted">In diesem Split sind noch keine Einheiten. Leg eine neue an oder füge vorhandene unter „Split bearbeiten“ hinzu.</div>':''}
-    <div class="btnrow"><button class="btn" data-a="newTemplate" data-split="${sel}">+ Neue Einheit${selSp?' in „'+esc(selSp.name)+'“':''}</button><button class="btn" data-a="push" data-v="planImport">Plan als Text</button></div>
-    <h2>Diese Woche · ${weekLabel(ws)}</h2><div class="list">${weekSess.length?weekSess.map(x=>{const d0=x.ts?new Date(x.ts):null,tm=d0&&ymd(d0)===x.date&&(d0.getHours()||d0.getMinutes())?d0.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'';const sets=x.exercises.reduce((a,e)=>a+e.sets.filter(z=>z.r>0).length,0);
-      return `<button class="rowbtn" data-a="editSession" data-id="${x.id}"><span class="ico ico-workout">${ICON.workout}</span><span class="grow"><b>${esc(x.title)}</b><br><span class="muted small">${fmtDay(x.date)}${tm?' · '+tm:''} · ${x.exercises.length} Übungen · ${sets} Sätze</span></span><span class="muted">›</span></button>`}).join(''):'<div class="muted">Diese Woche noch kein Training.</div>'}</div>
-    ${open.length&&cnt<t?`<div class="panel"><span class="small"><b>Noch offen diese Woche:</b></span><div class="chips">${open.map(tp=>`<button data-a="startSession" data-id="${tp.id}">${esc(tp.name)} ▸</button>`).join('')}</div></div>`:''}
+    ${bar(cnt/t,cnt>=t?'good':'k-workout',true)}<span class="muted small">${cnt>=t?'Wochenziel geschafft.':`Noch ${t-cnt} offen · ${daysLeft} Tag${daysLeft>1?'e':''} bis Sonntag`}</span>
+    ${S.templates.length?`<button class="btn primary wide big" data-a="push" data-v="woPick">Jetzt trainieren</button>${W.sug?`<span class="muted tiny" style="text-align:center">Vorschlag: ${esc(W.sug.name)}</span>`:''}`:''}</div>`;
+  const html=`<h2>Splits</h2>${S.templates.length||SP.length?`<div class="cards lay-${lay}">${SP.map(x=>tile(x.id,x.name,splitTpls(x),activeSplit()&&activeSplit().id===x.id)).join('')}${unlisted().length?tile('none','Ohne Split',unlisted(),false):''}</div>`
+      :'<div class="panel"><b>Noch kein Training angelegt</b><span class="small muted">Leg einen Split mit deinen Einheiten an oder füge deinen Plan als Text ein.</span></div>'}
+    <div class="btnrow"><button class="btn" data-a="splitNew">+ Split</button><button class="btn" data-a="newTemplate" data-split="none">+ Einheit</button><button class="btn" data-a="push" data-v="planImport">Plan als Text</button></div>
+    ${fold('woWeek','Diese Woche',`${weekLabel(ws)} · ${weekSess.length?weekSess.length+' Training'+(weekSess.length>1?'s':''):'noch nichts'}`,`<div class="list flat">${weekSess.length?weekSess.map(x=>{const d0=x.ts?new Date(x.ts):null,tm=d0&&ymd(d0)===x.date&&(d0.getHours()||d0.getMinutes())?d0.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'';const sets=x.exercises.reduce((a,e)=>a+e.sets.filter(z=>z.r>0).length,0);
+      return `<button class="rowbtn" data-a="editSession" data-id="${x.id}"><span class="grow"><b>${esc(x.title)}</b><br><span class="muted small">${fmtDay(x.date)}${tm?' · '+tm:''} · ${x.exercises.length} Übungen · ${sets} Sätze</span></span><span class="muted">›</span></button>`}).join(''):'<div class="muted">Diese Woche noch kein Training.</div>'}</div>`)}
     <h2>Statistik</h2>${(()=>{const ws0=weekStart(new Date()),vw=volume(ymd(ws0),ymd(addDays(ws0,7))),v4=volume(ymd(addDays(ws0,-28)),ymd(ws0)),groups=MUSCLES.map(m=>m[0]).concat('Sonstige').filter(g=>vw[g]||v4[g]);
       return groups.length?statFold('woVol','Sätze pro Muskelgruppe','Diese Woche',`${groups.map(g=>{const k=vw[g]||0,avg=(v4[g]||0)/4;return `<div class="vol"><span>${g}</span><span class="vb"><span class="rng" style="left:${10/24*100}%;right:${(1-20/24)*100}%"></span><i style="width:${Math.min(1,k/24)*100}%"></i></span><b class="num" style="text-align:right">${k}</b></div><span class="muted tiny" style="margin-top:-6px">Ø letzte 4 Wochen: ${fmt1(avg)}</span>`}).join('')}<span class="muted tiny">Gestrichelt: 10–20 Sätze pro Woche, ein üblicher Richtwert für Muskelaufbau.</span><button class="btn sm" data-a="push" data-v="records">Bestleistungen ansehen</button>`):''})()}
     ${(()=>{const ss=sortedSessions().slice(0,40);return statFold('woHist','Alle Trainings',ss.length?`${S.sessions.length} gebucht`:'Noch nichts gebucht',`<div class="list flat">${ss.map(x=>`<button class="rowbtn" data-a="editSession" data-id="${x.id}"><span class="grow"><b>${esc(x.title)}</b><br><span class="muted small">${fmtDayLong(x.date)}</span></span><span class="muted">›</span></button>`).join('')||'<div class="muted">Noch nichts gebucht.</div>'}</div>`)})()}`;
   return{title:'Krafttraining',status:weekStatus(ws),top,html};
 },
+splitView(c){const W=woCtx(),sp=c.id==='none'?null:splits().find(x=>x.id===c.id),pool=sp?splitTpls(sp):unlisted(),view=c.view||S.settings.woView||'cards';
+  if(c.id!=='none'&&!sp)return{title:'Split',html:'<div class="panel muted">Nicht gefunden.</div>'};
+  const si=W.sug?Math.max(0,pool.findIndex(x=>x.id===W.sug.id)):0,ordered=pool.length?[...pool.slice(si),...pool.slice(0,si)]:[];
+  const html=`<div class="rowflex" style="align-items:center"><span class="muted small">${pool.length} Einheiten${sp&&activeSplit()&&activeSplit().id===sp.id?' · dein Wochenziel':''}</span>${sp?`<button class="link small" data-a="push" data-v="splitEdit" data-id="${sp.id}">Bearbeiten</button>`:''}</div>
+    ${pool.length?`<div class="seg segsm">${[['cards','Karten'],['list','Liste']].map(([k,x])=>`<button class="${view===k?'on':''}" data-a="woView" data-v="${k}">${x}</button>`).join('')}</div>
+    ${view==='cards'?`<div class="tcar">${ordered.map(W.card).join('')}</div>${ordered.length>1?'<span class="muted tiny" style="text-align:center">← wischen für weitere Einheiten →</span>':''}`
+      :`<div class="list">${ordered.map(tp=>{const last=W.lastOf(tp.id);return `<div><button class="grow rowlink" data-a="push" data-v="template" data-id="${tp.id}"><b>${esc(tp.name)}</b> ${W.tag(tp)}<br><span class="muted small">${tp.exercises.length} Übungen · zuletzt ${last?fmtDay(last.date):'noch nie'}</span></button><button class="btn sm primary" data-a="startSession" data-id="${tp.id}">Start</button></div>`}).join('')}</div>`}`
+    :'<div class="panel small muted">Noch keine Einheiten. Leg eine neue an.</div>'}
+    <button class="btn" data-a="newTemplate" data-split="${sp?sp.id:'none'}">+ Neue Einheit${sp?' in „'+esc(sp.name)+'“':''}</button>`;
+  return{title:sp?sp.name:'Ohne Split',sub:'Split',html}},
+woPick(){const W=woCtx(),act=activeSplit(),first=act?splitTpls(act):[],rest=splits().filter(x=>!act||x.id!==act.id);
+  const row=tp=>{const last=W.lastOf(tp.id),isSug=W.sug&&W.sug.id===tp.id;return `<button class="pickrow${isSug?' sug':''}" data-a="startSession" data-id="${tp.id}"><span class="grow"><span class="rowflex" style="justify-content:flex-start;gap:8px"><b>${esc(tp.name)}</b>${isSug?'<span class="chip st-pending">Vorschlag</span>':W.done.has(tp.id)?'<span class="chip st-met">diese Woche erledigt</span>':''}</span>
+    <span class="muted small">${tp.exercises.slice(0,4).map(e=>esc(e.name)).join(' · ')}${tp.exercises.length>4?' …':''}</span><span class="muted tiny">zuletzt ${last?fmtDay(last.date):'noch nie'}</span></span><span class="pickgo">Los ›</span></button>`};
+  const sec=(t,L)=>L.length?`<h2>${esc(t)}</h2><div class="picklist">${L.map(row).join('')}</div>`:'';
+  const sortS=L=>[...L].sort((a,b)=>(W.sug&&b.id===W.sug.id)-(W.sug&&a.id===W.sug.id)||W.done.has(a.id)-W.done.has(b.id));
+  const html=`${act?sec(act.name+' · dein Split',sortS(first)):''}${rest.map(x=>sec(x.name,splitTpls(x))).join('')}${sec(act||splits().length?'Ohne Split':'Einheiten',unlisted())}
+    <span class="muted tiny">Antippen startet das Training sofort. Die Gewichte vom letzten Mal sind schon eingetragen.</span>`;
+  return{title:'Was trainierst du?',html}},
 template(c){
   const tp=S.templates.find(t=>t.id===c.id); if(!tp) return{title:'Vorlage',html:'<p class="muted">Diese Vorlage gibt es nicht mehr.</p>'};
   const hist=sortedSessions().filter(s=>s.templateId===tp.id),last=hist[0];
