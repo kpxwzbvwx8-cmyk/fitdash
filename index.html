@@ -383,7 +383,7 @@ nav.tabs button{font-size:10.5px;padding:4px 0}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.8";
+const APP_VERSION="2026-12-08.9";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -1344,8 +1344,11 @@ function foodTotals(k){const L=(S.foodLog||{})[k]||[],t={kcal:0,protein:0,fat:0,
   L.forEach(e=>{const n=entryNut(e);NUT_KEYS.forEach(([x])=>t[x]+=n[x]);const m=t.meals[e.meal]=t.meals[e.meal]||{kcal:0,n:0};m.kcal+=n.kcal;m.n++;
     if(e.snap&&e.snap.unit==='ml'&&(e.meal==='drinks'||e.snap.drink)){t.fluid+=e.amt;if(e.snap.water)t.water+=e.amt}});return t}
 // Trinkmenge: EFSA-Gesamtwasser (2,5 l Männer, 2,0 l Frauen) abzüglich ca. 20 % aus Essen, mind. 30 ml/kg, +500 ml an Trainingstagen
-function waterGoal(k){if(S.settings.waterGoal)return S.settings.waterGoal;const w=(latestWeight()||{}).v||75,base=Math.max(S.profile.sex==='w'?1600:2000,30*w);
-  return Math.round((base+(isTrainingDay(k)?500:0))/50)*50}
+// Kreatin: kein belegter Mehrbedarf, praktische Empfehlung ca. 1 Glas (250 ml) pro 3–5 g
+function creatineOn(k){return (S.supps||[]).filter(p=>supDue(p,k)).reduce((a,p)=>a+(p.doses||[]).reduce((b,d)=>b+p.ings.filter(g=>g.key==='creatine').reduce((c,g)=>c+perUnit(p,g)*(+d.qty||0),0),0),0)}
+function waterParts(k){const w=(latestWeight()||{}).v||75,base=Math.max(S.profile.sex==='w'?1600:2000,30*w),tr=isTrainingDay(k)?500:0,cg=creatineOn(k),cr=cg>0?250*Math.max(1,Math.ceil(cg/5)):0;
+  return{base,tr,cr,cg,total:Math.round((base+tr+cr)/50)*50}}
+function waterGoal(k){if(S.settings.waterGoal)return S.settings.waterGoal;return waterParts(k).total}
 // Ernährungswerte aus dem Tagebuch in die Tageswerte übernehmen (App hat Vorrang vor dem Sync)
 function syncFoodDay(k){const L=(S.foodLog||{})[k]||[],d=S.days[k];
   if(!L.some(e=>!(e.snap&&e.snap.water))){if(d&&d.nutrSrc==='app'){['kcal','protein','fat','carbs','fiber'].forEach(x=>delete d[x]);delete d.nutrSrc}return}
@@ -2515,7 +2518,7 @@ track(c){
       <div class="wbar" role="img" aria-label="${fmtInt(T.water)} von ${fmtInt(wg)} ml Wasser">${bar(T.water/wg,T.water>=wg?'good':'k-water',true)}</div>
       <div class="chips wbtns">${[150,250,330,500,750].map(v=>`<button data-a="water" data-v="${v}" data-k="${k}">+${v} ml</button>`).join('')}<button data-a="waterAsk" data-k="${k}">Eigene</button>${(S.foodLog[k]||[]).some(e=>e.fid==='water')?`<button data-a="waterUndo" data-k="${k}" aria-label="Letztes Wasser entfernen">↶</button>`:''}</div>
       ${c.ask?`<div class="minmax" style="grid-template-columns:1fr auto"><input id="waterIn" type="text" inputmode="numeric" placeholder="Menge in ml" aria-label="Wasser in ml"><button class="btn sm primary" data-a="waterAdd" data-k="${k}">Hinzufügen</button></div>`:''}
-      <span class="muted tiny">Ziel ${fmt1(wg/1000)} l${S.settings.waterGoal?' (selbst festgelegt)':isTrainingDay(k)?' inkl. +0,5 l Trainingstag':''}. <button class="link tiny" data-a="push" data-v="waterGoal">Ändern</button></span></div>`;
+      <span class="muted tiny">Ziel ${fmt1(wg/1000)} l${S.settings.waterGoal?' (selbst festgelegt)':(()=>{const w=waterParts(k),x=[];if(w.tr)x.push('+0,5 l Training');if(w.cr)x.push(`+${fmt1(w.cr/1000)} l Kreatin`);return x.length?' inkl. '+x.join(', '):''})()}. <button class="link tiny" data-a="push" data-v="waterGoal">Ändern</button></span></div>`;
   const L=S.foodLog[k]||[];
   const html=MEAL_DEF.map(([m,t,slots])=>{const es=L.filter(e=>e.meal===m&&!(m==='drinks'&&e.fid==='water')),sum=es.reduce((a,e)=>a+entryNut(e).kcal,0);
     return `<div class="meal"><div class="mhead"><b>${t}</b><span class="muted small num">${es.length?fmtInt(sum)+' kcal':''}</span><button class="btn sm" data-a="foodAdd" data-m="${m}" data-k="${k}" aria-label="${t}: hinzufügen">+ Hinzufügen</button></div>
@@ -2572,7 +2575,7 @@ foods(c){const q=norm(c.q||''),fs=Object.values(S.foods).filter(f=>!q||norm(f.na
     <div class="list">${fs.map(f=>`<button class="rowbtn" data-a="foodEditOpen" data-f="${esc(f.id)}"><span class="grow"><b>${esc(f.name)}</b>${f.brand?` <span class="muted small">${esc(f.brand)}</span>`:''}<br><span class="muted tiny">${fmtInt(f.n.kcal)} kcal / 100 ${unitOf(f)}${f.barcode?' · '+esc(f.barcode):''}${f.uses?` · ${f.uses}× gegessen`:''}</span></span><span class="muted">›</span></button>`).join('')||'<div class="muted">Noch keine Lebensmittel. Scanne einen Barcode oder leg eins an.</div>'}</div>`;
   return{title:'Meine Lebensmittel',sub:`${Object.keys(S.foods).length} gespeichert`,html}},
 waterGoal(){const k=todayKey(),auto=(()=>{const s=S.settings.waterGoal;S.settings.waterGoal=null;const v=waterGoal(k);S.settings.waterGoal=s;return v})();
-  const html=`<div class="panel"><span class="small">Automatisch: ${fmt1(auto/1000)} l heute. Grundlage: EFSA-Richtwert für Wasser gesamt (Männer 2,5 l, Frauen 2,0 l, davon ca. 20 % aus dem Essen), mindestens 30 ml pro kg Körpergewicht, an Trainingstagen +0,5 l.</span>
+  const wp=waterParts(k);const html=`<div class="panel"><span class="small">Automatisch: ${fmt1(auto/1000)} l heute.</span><table class="tbl small"><tbody><tr><td>Grundbedarf</td><td>${fmt1(wp.base/1000)} l</td></tr>${wp.tr?'<tr><td>Trainingstag</td><td>+0,5 l</td></tr>':''}${wp.cr?`<tr><td>Kreatin (${fmt1(wp.cg)} g heute)</td><td>+${fmt1(wp.cr/1000)} l</td></tr>`:''}</tbody></table><span class="muted tiny">Grundbedarf: EFSA-Richtwert für Wasser gesamt (Männer 2,5 l, Frauen 2,0 l, davon ca. 20 % aus dem Essen), mindestens 30 ml pro kg Körpergewicht. Kreatin: Es trocknet nicht aus, ein fester Mehrbedarf ist nicht belegt. Üblich ist ein zusätzliches Glas (ca. 250 ml) pro 3–5 g, an Tagen mit Kreatin im Plan.</span>
     <label class="field" for="wgIn">Eigenes Tagesziel in ml (leer = automatisch)<input id="wgIn" type="text" inputmode="numeric" value="${S.settings.waterGoal||''}" data-in="wg" placeholder="${auto}"></label>
     <div class="chips">${[2000,2500,3000,3500].map(v=>`<button class="${S.settings.waterGoal===v?'on':''}" data-a="wgSet" data-v="${v}">${fmt1(v/1000)} l</button>`).join('')}<button class="${!S.settings.waterGoal?'on':''}" data-a="wgSet" data-v="">Automatisch</button></div></div>`;
   return{title:'Trinkziel',html}}
