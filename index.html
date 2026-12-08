@@ -409,7 +409,7 @@ details.fold>summary .ico{width:30px;height:30px}
 .g-bad .gbig b{text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)}
 .hstat{display:inline-flex;align-items:center;gap:5px;font-weight:600}.hstat::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
-.plancard{gap:10px;border-left:5px solid var(--good)}.plancard.pl-behind,.plancard.pl-fast{border-left-color:var(--warn)}.plancard.pl-danger{border-left-color:var(--bad);background:color-mix(in srgb,var(--bad) 6%,var(--surface))}
+.plancard{gap:10px;border-left:5px solid var(--good)}.plancard.pl-behind,.plancard.pl-fast{border-left-color:var(--warn)}.plancard.pl-warm{border-left-color:var(--accent)}.plancard.pl-danger{border-left-color:var(--bad);background:color-mix(in srgb,var(--bad) 6%,var(--surface))}
 .gbadge.pb-met{background:var(--good)}.gbadge.pb-pending{background:var(--warn)}.gbadge.pb-missed{background:var(--bad)}
 .chart .pband{fill:var(--good);opacity:.12}.chart .pline{fill:none;stroke:var(--good);stroke-width:2;stroke-dasharray:5 4}.chart .ptoday{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 3}
 .lg{display:inline-block;width:14px;height:3px;border-radius:2px}.lg-plan{background:var(--good)}.lg-band{height:8px;background:var(--good);opacity:.25}.lg-trend{background:var(--accent)}
@@ -465,7 +465,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.20";
+const APP_VERSION="2026-12-08.21";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -2054,19 +2054,7 @@ gewicht: [gewicht]</pre>
 }
 
 // Krafttraining-Kachel mit "ausgeklapptem" Bereich für das nächste Training
-function workoutGroup(tk,d){
-  const n=nextTraining(),c=card('workout',tk,d);if(!n)return c;
-  let title,sub,tpl=null,alt=null;
-  if(n.doneToday.length){title='Heute erledigt: '+esc(n.doneToday[0].title);sub='Als Nächstes: '+esc(n.next.name);alt=n.next}
-  else if(n.today){title=esc(n.today.name);sub='Heute laut Plan';tpl=n.today}
-  else if(n.dayPlan){title='Heute Ruhetag';sub='Als Nächstes: '+esc(n.next.name);alt=n.next}
-  else{title=esc(n.next.name);sub='Als Nächstes in deinem Plan';tpl=n.next}
-  const ex=(tpl||alt).exercises.slice(0,4).map(e=>esc(e.name)).join(' · ')+((tpl||alt).exercises.length>4?' …':'');
-  return `<div class="cardgroup">${c}<div class="ext" role="group" aria-label="Nächstes Training">
-    <span class="extline" aria-hidden="true"></span>
-    <span class="grow"><span class="muted tiny">${sub}</span><b>${title}</b>${tpl?`<span class="muted tiny">${ex}</span>`:''}</span>
-    ${tpl?`<button class="btn sm primary" data-a="startSession" data-id="${tpl.id}">Starten</button>`:alt?`<button class="btn sm" data-a="startSession" data-id="${alt.id}">Trotzdem starten</button>`:''}</div></div>`;
-}
+function workoutGroup(tk,d){return card('workout',tk,d)}
 function card(k,tk,d){
   let val,det,p,st,extra='';
   if(k==='steps'){const g=S.settings.stepGoal;val=fmtInt(d.steps);det=`von ${fmtInt(g)} Schritten`;p=(d.steps||0)/g;st=stepsStatus(tk);
@@ -2084,7 +2072,7 @@ function card(k,tk,d){
       det=goals.length?'Ziele erreicht':(days===0?'heute gemessen':`letzte Messung vor ${days} Tag${days===1?'':'en'}`);
       p=goals.length?goals.reduce((a,g)=>a+g.p,0)/goals.length:null;st=goals.length&&goals.every(g=>g.met)?'met':'pending';
       const show=S.settings.measures.filter(m=>m!=='Körperfett'&&mEntries(m).length>1).sort((a,b)=>(LOWER_BETTER.test(b)?1:0)-(LOWER_BETTER.test(a)?1:0)).slice(0,3);
-      const pst=planStatus();if(pst&&!pst.noData){const lv=PLAN_LV[pst.level];extra+=`<span class="small">Plan: ${lv[0]}${pst.level==='on'?'':' ('+(pst.diff>0?'+':'−')+fmt1(Math.abs(pst.diff))+' kg)'}</span>`}
+      const pst=planStatus();if(pst&&!pst.pending&&!pst.paused){const lv=PLAN_LV[pst.level];extra+=`<span class="small">Plan: ${lv[0]}${pst.level==='on'?'':' ('+(pst.diff>0?'+':'−')+fmt1(Math.abs(pst.diff))+' kg)'}</span>`}
       if(show.length)extra+=`<span class="mcard">${show.map(m=>{const e=mEntries(m),d=e[e.length-1].v-e[0].v;return `<span class="mchip">${esc(m)} <b class="num">${fmt1(e[e.length-1].v)}</b><span class="num ${dCls(d,mDir(m))}">${dTxt(d)}</span></span>`}).join('')}</span>`}
   }else if(k==='supps'){
     if(!S.supps.length){val='Noch keine';det='Antippen und Plan erstellen';p=null;st='nodata'}
@@ -2355,7 +2343,7 @@ const INPUTS={
     else if(f==='birth')p.birth=v||null;
     else if(f==='height'){const n=parseNum(v);p.height=n&&n>100&&n<250?Math.round(n):null}
     else if(f==='targetWeight'){const n=parseNum(v);const nv=n&&n>20?Math.round(n*10)/10:null;
-      if(nv!==p.targetWeight){p.targetWeight=nv;const w=latestWeight();p.goalStart=nv&&w?{date:w.k,weight:w.v}:null}}
+      if(nv!==p.targetWeight){p.targetWeight=nv;const w=latestWeight();p.goalStart=nv&&w?{date:todayKey(),weight:w.v}:null}}
     save();refreshLive()},
   ppk(el){const v=parseNum(el.value);S.settings.proteinPerKg=v&&v>0&&v<5?v:null;if(S.days[todayKey()])upsertDay(todayKey(),{});save();
     document.querySelectorAll('.ppk-info').forEach(x=>x.textContent=ppkInfo());
@@ -2883,14 +2871,14 @@ Object.assign(A,{
     S.settings.proteinPerKg=R.ppk;S.settings.nutrition.protein={min:R.prot,max:null};
     if(!S.settings.nutrition.fiber)S.settings.nutrition.fiber={min:30,max:null};
     S.profile.pace=R.pace||S.profile.pace;const tr=weightTrend(60),sw=tr.length?tr[tr.length-1].ema:R.kg;
-    S.goal=Object.assign(G(),S.goal||{},{plan:{start:todayKey(),startW:Math.round(sw*10)/10,pace:R.pace,type:R.type,prio:R.g.prio,targetW:R.tw,intake:R.intake}});delete S.goal.corr;
+    {const old=G().plan;S.goal=Object.assign(G(),S.goal||{},{plan:newPlan({pace:R.pace,type:R.type,prio:R.g.prio,targetW:R.tw,intake:R.intake},old,'Neues Ziel übernommen')})};delete S.goal.corr;
     if(R.tw)S.profile.goalStart={date:todayKey(),weight:Math.round(sw*10)/10};
     if(S.days[todayKey()])upsertDay(todayKey(),{});save();render();
     toast(`Übernommen: ${R.type==='lose'?'max. ':'ca. '}${fmtInt(R.intake)} kcal, ${fmtInt(R.prot)} g Eiweiß`)},
   goalSteps(){const R=goalCalc();if(R.missing)return;S.settings.stepGoal=R.stepTarget;S.settings.stepWeekAvg=R.stepTarget;upsertDay(todayKey(),{});save();render();toast(`Schrittziel: ${fmtInt(R.stepTarget)} pro Tag`)}
 });
 Object.assign(INPUTS,{
-  goalTW(el){const n=parseNum(el.value),p=S.profile,nv=n&&n>20?Math.round(n*10)/10:null;if(nv!==p.targetWeight){p.targetWeight=nv;const w=latestWeight();p.goalStart=nv&&w?{date:w.k,weight:w.v}:null}save();refreshGoal()},
+  goalTW(el){const n=parseNum(el.value),p=S.profile,nv=n&&n>20?Math.round(n*10)/10:null;if(nv!==p.targetWeight){p.targetWeight=nv;const w=latestWeight();p.goalStart=nv&&w?{date:todayKey(),weight:w.v}:null}save();refreshGoal()},
   goalPace(el){const n=parseNum(el.value);const g=S.goal=Object.assign(G(),S.goal||{});g.pace=n&&n>0&&n<5?n:null;save();refreshGoal()}
 });
 
@@ -2928,28 +2916,48 @@ goalHub(){const R=goalCalc(),row=(v,t,sub)=>`<button class="rowbtn" data-a="push
 /* ==========================================================================
    Plan-Abgleich: Soll-Gewicht vs. Trend, Tempo, Umfänge, echter Verbrauch, Neujustierung
    ========================================================================== */
-function activePlan(){const g=G();if(g.plan&&g.plan.start)return g.plan;const P=S.profile;
-  if(P.targetWeight&&P.goalStart&&P.goalStart.weight&&Math.abs(P.targetWeight-P.goalStart.weight)>=0.5)
-    return{start:P.goalStart.date,startW:P.goalStart.weight,pace:P.pace||0.5,type:P.targetWeight<P.goalStart.weight?'lose':'gain',targetW:P.targetWeight,prio:g.prio,implicit:true};
-  return null}
+/* Plan-Anker: Ein Plan startet erst mit der ersten Wiegung ab dem Tag, an dem er angelegt wurde.
+   Das Startgewicht wird dann eingefroren (spätere Änderungen an alten Wiegungen ändern es nicht).
+   Schutz gegen Schönrechnen: Startgewicht = niedrigster Wert aus erster Wiegung und Wiegungen der 3 Tage davor.
+   Neustarts werden protokolliert, der ursprüngliche Planbeginn bleibt sichtbar. */
+const weighIns=()=>Object.keys(S.body).filter(k=>S.body[k]&&S.body[k].weight>0).sort();
+function newPlan(o,old,why){const tk=todayKey();return{v:2,created:tk,start:null,startW:null,pace:o.pace,type:o.type,prio:o.prio,targetW:o.targetW,intake:o.intake,
+  origin:old&&old.origin?old.origin:{date:tk},log:[...(old&&old.log||[]).slice(-19),{d:tk,t:why||'Plan erstellt'}]}}
+function anchorPlan(p){if(p.start)return p;const ks=weighIns().filter(k=>k>=p.created);if(!ks.length)return p;const k=ks[0];
+  const pre=weighIns().filter(x=>x<k&&x>=ymd(addDays(parseYmd(k),-3))).map(x=>S.body[x].weight);const w=Math.min(S.body[k].weight,...pre);
+  p.start=k;p.startW=Math.round(w*10)/10;if(!p.origin.w)p.origin.w=p.startW;if(!p.origin.start)p.origin.start=k;
+  if(p.targetW&&p.type!=='keep'){const t=p.targetW<p.startW?'lose':p.targetW>p.startW?'gain':'keep';p.type=t}
+  p.log.push({d:k,t:`Start mit Wiegung ${fmt1(p.startW)} kg`});save();return p}
+function migratePlan(){const g=G(),P=S.profile||{},tk=todayKey();let p=g.plan;
+  if(p&&!p.v){const ks=weighIns().filter(k=>k>=p.start&&k<=ymd(addDays(parseYmd(p.start),14)));
+    const np=newPlan(p,null,'Plan übernommen');np.created=ks.length?p.start:tk;np.origin={date:np.created};S.goal=Object.assign(g,S.goal||{},{plan:np});save()}
+  else if(!p&&P.targetWeight&&P.goalStart&&P.goalStart.weight&&Math.abs(P.targetWeight-P.goalStart.weight)>=0.5){
+    const lw=latestWeight(),type=P.targetWeight<(lw?lw.v:P.goalStart.weight)?'lose':'gain',np=newPlan({pace:P.pace||0.5,type,prio:g.prio,targetW:P.targetWeight},null,'Plan aus Zielgewicht');
+    const fresh=P.goalStart.date&&(parseYmd(tk)-parseYmd(P.goalStart.date))/864e5<=14;np.created=fresh?P.goalStart.date:tk;np.origin={date:np.created};S.goal=Object.assign(g,S.goal||{},{plan:np});save()}}
+function activePlan(){migratePlan();const g=G();if(!g.plan)return null;return anchorPlan(g.plan)}
+// Trend nur ab Planstart, mit dem Startgewicht als Ausgangswert (alte Daten ziehen nicht)
+function planTrend(p){let ema=p.startW;return weighIns().filter(k=>k>p.start).map(k=>{const r=S.body[k].weight;ema=ema+0.15*(r-ema);return{k,raw:r,ema}}).reduce((a,x)=>(a.push(x),a),[{k:p.start,raw:S.body[p.start]?S.body[p.start].weight:p.startW,ema:p.startW}])}
 const planDir=p=>p.type==='lose'?-1:p.type==='gain'?1:0;
 function planExpected(p,k){const d=planDir(p),wk=Math.max(0,(parseYmd(k)-parseYmd(p.start))/864e5/7);let w=p.startW+d*p.pace*wk;
   if(p.targetW&&d)w=d<0?Math.max(w,p.targetW):Math.min(w,p.targetW);return w}
 function planEnd(p){const d=planDir(p);if(!d||!p.targetW||!p.pace)return null;return addDays(parseYmd(p.start),Math.round(Math.abs(p.targetW-p.startW)/p.pace*7))}
-function rateRecent(days=21){const from=ymd(addDays(new Date(),-days)),pts=Object.keys(S.body).filter(k=>k>=from&&S.body[k].weight).sort().map(k=>({x:(parseYmd(k)-parseYmd(from))/864e5,y:S.body[k].weight}));
+function rateRecent(days=21,minK){let from=ymd(addDays(new Date(),-days));if(minK&&minK>from)from=minK;const pts=Object.keys(S.body).filter(k=>k>=from&&S.body[k].weight).sort().map(k=>({x:(parseYmd(k)-parseYmd(from))/864e5,y:S.body[k].weight}));
   if(pts.length<3||pts[pts.length-1].x-pts[0].x<10)return null;const n=pts.length,mx=pts.reduce((a,p)=>a+p.x,0)/n,my=pts.reduce((a,p)=>a+p.y,0)/n;
   const den=pts.reduce((a,p)=>a+(p.x-mx)**2,0);return den?pts.reduce((a,p)=>a+(p.x-mx)*(p.y-my),0)/den*7:null}
 function mAt(name,k){const e=mEntries(name);if(!e.length)return null;const b=e.filter(x=>x.k<=k);return (b.length?b[b.length-1]:e[0])}
 function measureDelta(name,from){const e=mEntries(name);if(e.length<2)return null;const a=mAt(name,from),b=e[e.length-1];if(!a||a.k===b.k)return null;return{d:b.v-a.v,from:a,to:b}}
 function realTdee(days=21){const rate=rateRecent(days);if(rate==null)return null;const ks=Array.from({length:days},(_,i)=>ymd(addDays(new Date(),-1-i))).filter(k=>hasNutr(S.days[k])&&(S.days[k].kcal||0)>800);
   if(ks.length<10)return null;const avg=ks.reduce((a,k)=>a+S.days[k].kcal,0)/ks.length;return{tdee:Math.round(avg-rate*KCAL_PER_KG/7),avgIntake:Math.round(avg),days:ks.length,rate}}
-function planStatus(){const p=activePlan();if(!p)return null;const tk=todayKey(),tr=weightTrend(400);if(tr.length<2)return{p,noData:true,msgs:[]};
+function planStatus(){const p=activePlan();if(!p)return null;const tk=todayKey();if(!p.start)return{p,pending:true,msgs:[]};
+  const tr=planTrend(p),lastW=weighIns().pop(),gap=lastW?(parseYmd(tk)-parseYmd(lastW))/864e5:99;
+  if(gap>21)return{p,paused:true,lastW,msgs:[]};
   const cur=tr[tr.length-1].ema,exp=planExpected(p,tk),d=planDir(p),diff=cur-exp,tol=Math.max(0.6,0.006*cur),weeks=(parseYmd(tk)-parseYmd(p.start))/864e5/7;
-  const L=rateLimits(p.type,p.prio||G().prio)||{rec:0,max:0.5,hard:1},rate=rateRecent(21),pct=rate!=null?rate/cur*100:null;
+  const L=rateLimits(p.type,p.prio||G().prio)||{rec:0,max:0.5,hard:1},rate=rateRecent(21,p.start),pct=rate!=null?rate/cur*100:null;
   const st={p,cur,exp,diff,tol,weeks,rate,pct,L,d,msgs:[],level:'on',rec:'none',real:realTdee()};
   const behindKg=d<0?diff:d>0?-diff:Math.abs(diff);   // > 0 = hinter dem Plan
   if(d===0){st.level=Math.abs(diff)>tol*1.5?(diff>0?'behind':'ahead'):'on'}
   else if(behindKg>tol)st.level='behind';else if(behindKg<-tol)st.level='ahead';
+  st.warm=weeks<1;if(st.warm&&(st.level==='behind'||st.level==='ahead'))st.level='warm';
   // Tempo-Prüfung (nur mit genug Wiegungen)
   if(pct!=null&&d<0&&pct<-1.5&&weeks>=1.5){st.level='danger';st.msgs.push(['bad','Gesundheitsrisiko: du nimmst zu schnell ab',`In den letzten 3 Wochen ${fmt1(Math.abs(rate))} kg pro Woche (${fmt1(Math.abs(pct))} % deines Gewichts). Über 1,5 % pro Woche drohen Muskelabbau, Nährstoffmangel, Kreislaufprobleme und ein erhöhtes Gallensteinrisiko. Erhöhe deine Kalorien. Bei Schwindel, Herzrasen, starker Müdigkeit oder Haarausfall: bitte ärztlich abklären lassen. Ausnahme: Du nimmst ärztlich begleitet ab.`])}
   else if(pct!=null&&d<0&&Math.abs(pct)>L.max&&rate<0){st.level=st.level==='behind'?'behind':'fast';st.msgs.push(['warn','Schneller als für deine Priorität sinnvoll',`${fmt1(Math.abs(rate))} kg pro Woche (${fmt1(Math.abs(pct))} %). Für „${PRIOS.find(x=>x[0]===(p.prio||G().prio))[1]}“ höchstens ca. ${fmt1(L.max)} %. Mehr Tempo kostet Muskulatur.`])}
@@ -2957,7 +2965,7 @@ function planStatus(){const p=activePlan();if(!p)return null;const tk=todayKey()
   if(pct!=null&&d<0&&rate>0.15&&st.level==='behind')st.msgs.push(['warn','Gewicht steigt statt zu sinken',`Trend +${fmt1(rate)} kg pro Woche. Prüf, ob die Kalorienangaben vollständig sind (Öle, Getränke, Snacks).`]);
   // Umfänge
   const wn=['Bauch','Taille'].find(m=>S.settings.measures.includes(m)&&mEntries(m).length>1),dW=wn?measureDelta(wn,p.start):null,dA=measureDelta('Oberarm',p.start),dC=measureDelta('Brust',p.start);
-  const startT=(()=>{const t=tr.filter(x=>x.k<=p.start);return t.length?t[t.length-1].ema:p.startW})(),dKg=cur-startT;
+  const dKg=cur-p.startW;
   st.m={wn,dW,dA,dC,dKg};
   if(d<0&&st.level==='behind'&&dW&&dW.d<=-1){const mild=behindKg<=2*tol;if(mild)st.rec='observe';st.msgs.push(['tip',`Waage hinterher, aber ${wn} −${fmt1(Math.abs(dW.d))} cm`,mild?'Der Umfang sinkt, also geht Fett runter. Wahrscheinlich gleichen Muskelaufbau oder Wasser auf der Waage etwas aus. Beobachte erst 1–2 Wochen, bevor du Kalorien kürzt.':'Der Umfang sinkt, das ist gut. Der Rückstand auf der Waage ist trotzdem deutlich, eine moderate Neujustierung ist sinnvoll.'])}
   if(d>0&&dW&&dKg>0.5){const r=dW.d/dKg;if(r>1)st.msgs.push(['warn',`${wn} wächst stark mit`,`+${fmt1(dW.d)} cm bei +${fmt1(dKg)} kg. Mehr als ca. 1 cm pro kg spricht für viel Fett. Überschuss etwas verkleinern.`]);else if(r<=0.5)st.msgs.push(['good','Zunahme sieht nach Muskeln aus',`${wn} nur ${dW.d>=0?'+':''}${fmt1(dW.d)} cm bei +${fmt1(dKg)} kg.`])}
@@ -2965,23 +2973,29 @@ function planStatus(){const p=activePlan();if(!p)return null;const tk=todayKey()
   if(d<0&&dA&&dA.d<=-1&&dW&&dW.d>-1)st.msgs.push(['warn','Arm schrumpft, Bauch kaum','Hinweis auf Muskelverlust. Protein hoch halten, Defizit eher verkleinern, schwer trainieren.']);
   // Empfehlung
   if(st.level==='danger'||st.level==='fast')st.rec='slowdown';else if(st.level==='behind'&&st.rec!=='observe')st.rec='catchup';else if(st.level==='ahead')st.rec='observe';
+  if(st.level==='warm')st.msgs.unshift(['tip','Plan läuft an',`Gestartet am ${fmtDay(p.start)} mit ${fmt1(p.startW)} kg. In der ersten Woche schwanken Wasser und Darminhalt stark, deshalb gibt es bis ${fmtDay(ymd(addDays(parseYmd(p.start),7)))} noch keine Bewertung „vor“ oder „hinter“ dem Plan.`]);
   if(st.level==='ahead')st.msgs.unshift(['tip','Vor dem Plan',`Du liegst ${fmt1(Math.abs(behindKg))} kg vor dem Soll. Erst einmal nichts ändern und beobachten. Wenn das Tempo dauerhaft über deiner Grenze liegt, Kalorien leicht erhöhen.`]);
   if(st.level==='behind'&&st.rec==='catchup')st.msgs.unshift(['warn','Hinter dem Plan',`Du liegst ${fmt1(behindKg)} kg hinter dem Soll. Wasser schwankt um bis zu ±${fmt1(tol)} kg, das ist schon herausgerechnet. Du kannst neu justieren.`]);
   return st}
-const PLAN_LV={on:['Im Plan','met','✓'],ahead:['Vor dem Plan','met','↗'],behind:['Hinter dem Plan','pending','!'],fast:['Zu schnell','pending','!'],danger:['Gesundheitsrisiko','missed','×']};
+const PLAN_LV={warm:['Plan läuft an','nodata','·'],on:['Im Plan','met','✓'],ahead:['Vor dem Plan','met','↗'],behind:['Hinter dem Plan','pending','!'],fast:['Zu schnell','pending','!'],danger:['Gesundheitsrisiko','missed','×']};
 function planCard(compact,inTrack){const st=planStatus();
   if(!st)return compact?'':`<div class="panel small muted">Noch kein Plan. Unter <button class="link small" data-a="push" data-v="goals">Ziele & Planung</button> ein Ziel übernehmen, dann siehst du hier, ob du im Plan liegst.</div>`;
-  if(st.noData)return `<div class="panel small muted">Plan aktiv. Für den Abgleich braucht es mindestens 2 Wiegungen.</div>`;
+  if(st.pending)return `<div class="panel plancard pl-warm"><span class="tiny muted">Plan-Abgleich</span><b class="gtitle">Wartet auf deine erste Wiegung</b>
+    <span class="small">Dein Plan (${st.p.type==='lose'?'−':st.p.type==='gain'?'+':'±'}${fmt1(st.p.pace||0)} kg/Woche${st.p.targetW?` bis ${fmt1(st.p.targetW)} kg`:''}) beginnt mit der ersten Wiegung ab ${fmtDay(st.p.created)}. Am besten morgens nach dem Toilettengang, vor dem Frühstück.</span>
+    <span class="muted tiny">Das Startgewicht wird danach festgeschrieben. Liegt eine Wiegung der 3 Tage davor niedriger, zählt die niedrigere.</span></div>`;
+  if(st.paused)return `<div class="panel plancard pl-behind"><span class="tiny muted">Plan-Abgleich</span><b class="gtitle">Plan pausiert</b>
+    <span class="small">Seit ${fmtDay(st.lastW)} keine Wiegung mehr. Nach über 3 Wochen Pause ist ein Vergleich mit dem alten Soll nicht mehr fair.</span>
+    <button class="btn primary" data-a="planRestart">Ab nächster Wiegung neu starten</button><span class="muted tiny">Der Neustart wird im Verlauf vermerkt.</span></div>`;
   const lv=PLAN_LV[st.level],sg=x=>(x>0?'+':x<0?'−':'±')+fmt1(Math.abs(x));
-  return `<div class="panel plancard pl-${st.level}"><div class="rowflex" style="align-items:center;flex-wrap:nowrap"><span class="grow"><span class="tiny muted">Plan-Abgleich${st.p.implicit?' (aus Zielgewicht)':''}</span><br><b class="gtitle">${lv[0]}</b></span><span class="gbadge pb-${lv[1]}">${lv[2]}</span></div>
+  return `<div class="panel plancard pl-${st.level}"><div class="rowflex" style="align-items:center;flex-wrap:nowrap"><span class="grow"><span class="tiny muted">Plan-Abgleich · seit ${fmtDay(st.p.start)} (${fmt1(st.p.startW)} kg)</span><br><b class="gtitle">${lv[0]}</b></span><span class="gbadge pb-${lv[1]}">${lv[2]}</span></div>
     <div class="kpis"><div class="kpi"><b>${fmt1(st.exp)}</b><span>Soll heute (kg)</span></div><div class="kpi"><b>${fmt1(st.cur)}</b><span>Trend (kg)</span></div><div class="kpi"><b class="${st.level==='on'||st.level==='ahead'?'pos':st.level==='danger'?'neg':''}">${sg(st.diff)}</b><span>kg Abweichung</span></div></div>
     ${st.rate!=null?`<span class="small">Tempo 3 Wochen: <b>${sg(st.rate)} kg/Woche</b> · Plan: ${st.d?(st.d<0?'−':'+')+fmt1(st.p.pace):'±0'} kg/Woche</span>`:'<span class="muted tiny">Fürs Tempo braucht es mind. 3 Wiegungen über 10 Tage.</span>'}
     ${!compact&&st.m&&(st.m.dW||st.m.dA||st.m.dC)?`<div class="mcard">${[[st.m.wn,st.m.dW,-1],['Brust',st.m.dC,1],['Oberarm',st.m.dA,1]].filter(x=>x[1]).map(([n,x,dir])=>`<span class="mchip">${esc(n)} <span class="num ${x.d*dir>0?'pos':x.d*dir<0?'neg':''}">${sg(x.d)} cm</span></span>`).join('')}<span class="mchip">Gewicht <span class="num">${sg(st.m.dKg)} kg</span></span></div><span class="muted tiny">Veränderung seit Planstart (${fmtDay(st.p.start)})</span>`:''}
     ${(compact?st.msgs.filter(m=>m[0]==='bad'):st.msgs).map(([sv,t,x])=>`<div class="iss iss-${sv==='bad'?'bad':sv==='warn'?'warn':sv==='good'?'good':'tip'}"><i class="isd"></i><span class="grow"><b>${esc(t)}</b><span class="small">${esc(x)}</span></span></div>`).join('')}
     ${G().corr?`<span class="small st-pending">Aufholphase aktiv bis ${fmtDay(G().corr.until)}: ${fmtInt(G().corr.kcal)} kcal, danach automatisch zurück auf ${fmtInt(G().corr.planKcal)} kcal.</span>`:''}
     <div class="btnrow"><button class="btn ${st.rec!=='none'&&st.rec!=='observe'?'primary':''}" data-a="push" data-v="planAdjust">Neu justieren</button>${inTrack?'':'<button class="btn" data-a="push" data-v="planTrack">Verlauf</button>'}</div></div>`}
-function planChart(p){const tr=weightTrend(400).filter(x=>x.k>=ymd(addDays(parseYmd(p.start),-14)));const end=planEnd(p),today=new Date();
-  const last=end&&end>today?(end-today>182*864e5?addDays(today,84):end):addDays(today,14),t0=addDays(parseYmd(p.start),-7),span=Math.max(14,(last-t0)/864e5);
+function planChart(p){const tr=planTrend(p);const end=planEnd(p),today=new Date();
+  const last=end&&end>today?(end-today>182*864e5?addDays(today,84):end):addDays(today,14),t0=addDays(parseYmd(p.start),-2),span=Math.max(14,(last-t0)/864e5);
   const exps=[];for(let i=0;i<=span;i+=Math.max(1,Math.round(span/40)))exps.push({k:ymd(addDays(t0,i)),v:planExpected(p,ymd(addDays(t0,i))<p.start?p.start:ymd(addDays(t0,i)))});
   const tol=Math.max(0.6,0.006*p.startW),vals=[...tr.map(x=>x.raw),...tr.map(x=>x.ema),...exps.map(x=>x.v+tol),...exps.map(x=>x.v-tol)];
   if(!vals.length)return '';let mn=Math.min(...vals),mx=Math.max(...vals);const pad=(mx-mn)*0.08||0.5;mn-=pad;mx+=pad;
@@ -3006,8 +3020,8 @@ function adjustOptions(st){const p=st.p,d=planDir(p),e=energyBase();if(!e)return
   return{base,planIntake,real:st.real,floor,opts,behind}}
 Object.assign(VIEWS,{
 planTrack(){const st=planStatus(),p=activePlan();if(!p)return{title:'Plan-Verlauf',html:planCard(false)};
-  const end=planEnd(p),rows=[];if(!st||st.noData)return{title:'Plan-Verlauf',html:planCard(false)};
-  const ws0=weekStart(parseYmd(p.start));for(let ws=ws0;ws<=new Date();ws=addDays(ws,7)){const we=ymd(addDays(ws,6)),k=we>todayKey()?todayKey():we,t=weightTrend(400).filter(x=>x.k<=k),tv=t.length?t[t.length-1].ema:null,ev=planExpected(p,k<p.start?p.start:k);
+  const end=planEnd(p),rows=[];if(!st||st.pending||st.paused)return{title:'Plan-Verlauf',html:planCard(false)+planLog(p)};const ptr=planTrend(p);
+  const ws0=weekStart(parseYmd(p.start));for(let ws=ws0;ws<=new Date();ws=addDays(ws,7)){const we=ymd(addDays(ws,6)),k=we>todayKey()?todayKey():we,t=ptr.filter(x=>x.k<=k),tv=t.length?t[t.length-1].ema:null,ev=planExpected(p,k<p.start?p.start:k);
     const wn=st.m.wn,mv=wn?mAt(wn,k):null;rows.push({ws,ev,tv,diff:tv!=null?tv-ev:null,m:mv&&mv.k>=ymd(ws)?mv.v:null})}
   const html=`${planCard(false,true)}
     <div class="panel chart"><b>Soll-Kurve und Trend</b>${planChart(p)}</div>
@@ -3016,13 +3030,14 @@ planTrack(){const st=planStatus(),p=activePlan();if(!p)return{title:'Plan-Verlau
     <h2>Woche für Woche</h2><div class="panel"><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Woche</th><th>Soll</th><th>Trend</th><th>Abw.</th>${st.m.wn?`<th>${esc(st.m.wn)}</th>`:''}</tr></thead><tbody>
       ${rows.reverse().map(r=>`<tr><td>${weekLabel(r.ws)}</td><td>${fmt1(r.ev)}</td><td>${r.tv!=null?fmt1(r.tv):'–'}</td><td class="${r.diff==null?'':Math.abs(r.diff)<=st.tol?'pos':(planDir(p)*r.diff<0?'pos':'neg')}">${r.diff==null?'–':(r.diff>0?'+':'')+fmt1(r.diff)}</td>${st.m.wn?`<td>${r.m!=null?fmt1(r.m):'–'}</td>`:''}</tr>`).join('')}</tbody></table></div>
       <span class="muted tiny">Grün = innerhalb ±${fmt1(st.tol)} kg oder vor dem Plan. Trend = geglättetes Gewicht am Wochenende.</span></div>
+    ${planLog(p)}
     <div class="list"><button class="rowbtn" data-a="push" data-v="goals"><span class="grow">Ziel oder Tempo ändern</span><span class="muted">›</span></button></div>`;
   return{title:'Plan-Verlauf',status:st.level==='on'||st.level==='ahead'?'met':st.level==='danger'?'missed':'pending',html}},
-planAdjust(){const st=planStatus();if(!st||st.noData)return{title:'Neu justieren',html:planCard(false)};
+planAdjust(){const st=planStatus();if(!st||st.pending||st.paused)return{title:'Neu justieren',html:planCard(false)};
   const O=adjustOptions(st);if(O.missing)return{title:'Neu justieren',html:'<div class="panel muted">Für die Berechnung fehlen Profilangaben.</div>'};
   const d=planDir(st.p),lbl={catchup:o=>`In ${o.weeks} Wochen aufholen`,extend:()=>'Plan ab heute neu starten',slowdown:()=>'Tempo drosseln'};
   const txt=o=>o.kind==='catchup'?`${fmtInt(o.intake)} kcal pro Tag für ${o.weeks} Wochen, danach zurück auf ${fmtInt(O.planIntake)} kcal. Tempo in der Zeit ca. ${fmt1(o.tot)} kg/Woche.`
-    :o.kind==='extend'?`Kalorien bleiben bei ${fmtInt(o.intake)} kcal${O.real?' (angepasst an deinen echten Verbrauch)':''}. Startpunkt wird dein aktuelles Trendgewicht${o.weeks!=null?`, Ziel dann in ca. ${Math.round(o.weeks)} Wochen`:''}.`
+    :o.kind==='extend'?`Kalorien bleiben bei ${fmtInt(o.intake)} kcal${O.real?' (angepasst an deinen echten Verbrauch)':''}. Neuer Startpunkt ist dein aktuelles Trendgewicht. Der Neustart wird im Verlauf vermerkt${o.weeks!=null?`, Ziel dann in ca. ${Math.round(o.weeks)} Wochen`:''}.`
     :`Kalorien auf ${fmtInt(o.intake)} kcal ${d<0?'erhöhen':'senken'}. Tempo ca. ${fmt1(o.pace)} kg/Woche.`;
   const disc=o=>o.kind==='catchup'&&d<0?'In der Aufholphase ist das Defizit größer. Muskelaufbau fällt in der Zeit etwas schwächer aus, bis du wieder im Plan bist. Protein hoch halten und schwer weitertrainieren.':o.kind==='catchup'&&d>0?'In der Aufholphase ist der Überschuss größer. Etwas mehr Fettzunahme ist in der Zeit normal.':o.kind==='slowdown'&&st.level==='danger'?'Wichtig: Dein aktuelles Tempo ist gesundheitlich riskant. Erhöhe die Kalorien jetzt. Bei Beschwerden bitte ärztlich abklären.':'';
   const html=`${planCard(true)}
@@ -3036,11 +3051,17 @@ planAdjust(){const st=planStatus();if(!st||st.noData)return{title:'Neu justieren
 });
 function setKcal(type,intake){S.settings.nutrition=S.settings.nutrition||{};S.settings.nutrition.kcal=type==='lose'?{min:null,max:intake}:{min:intake-100,max:intake+100};if(S.days[todayKey()])upsertDay(todayKey(),{})}
 function checkCorrection(){const g=S.goal;if(!g||!g.corr)return;if(todayKey()>g.corr.until){const p=activePlan();setKcal(p?p.type:'lose',g.corr.planKcal);delete g.corr;save();setTimeout(()=>toast('Aufholphase beendet: Kalorienziel wieder auf Plan'),600)}}
+function planLog(p){const L=(p.log||[]).slice().reverse(),rs=L.filter(x=>/^Neustart/.test(x.t)).length,o=p.origin||{},cur=latestWeight();
+  const tot=o.w&&cur?cur.v-o.w:null,wk=o.start?(parseYmd(todayKey())-parseYmd(o.start))/864e5/7:0;
+  return `<h2>Planhistorie</h2><div class="panel">${o.start&&o.start!==p.start?`<span class="small">Ursprünglicher Planbeginn: <b>${fmtDay(o.start)}</b> mit ${fmt1(o.w)} kg${tot!=null?` · seitdem <b>${tot>0?'+':''}${fmt1(tot)} kg</b> in ${Math.max(1,Math.round(wk))} Wochen`:''}</span>`:''}
+    ${rs?`<span class="small st-pending">${rs}× neu gestartet. Neustarts setzen das Soll zurück, die Gesamtbilanz oben bleibt ehrlich.</span>`:''}
+    <div class="list flat">${L.map(x=>`<div><span class="muted small num" style="min-width:72px">${fmtDay(x.d)}</span><span class="grow small">${esc(x.t)}</span></div>`).join('')}</div></div>`}
 Object.assign(A,{
+  planRestart(){const g=G(),p=g.plan;if(!p)return;S.goal=Object.assign(g,S.goal||{},{plan:newPlan(p,p,'Neustart nach Pause')});delete S.goal.corr;save();render();toast('Plan startet mit deiner nächsten Wiegung')},
   adjApply(el){const st=planStatus(),O=adjustOptions(st),o=O.opts.find(x=>x.id===el.dataset.o);if(!o||!o.ok)return;const g=S.goal=Object.assign(G(),S.goal||{}),p=activePlan();
-    if(o.kind==='catchup'){g.corr={until:ymd(addDays(new Date(),o.weeks*7)),kcal:o.intake,planKcal:O.planIntake};setKcal(p.type,o.intake)}
-    else if(o.kind==='extend'){g.plan={...p,implicit:undefined,start:todayKey(),startW:Math.round(st.cur*10)/10,intake:o.intake};delete g.corr;setKcal(p.type,o.intake)}
-    else{g.plan={...p,implicit:undefined,start:todayKey(),startW:Math.round(st.cur*10)/10,pace:Math.round(o.pace*20)/20,intake:o.intake};delete g.corr;setKcal(p.type,o.intake)}
+    if(o.kind==='catchup'){g.corr={until:ymd(addDays(new Date(),o.weeks*7)),kcal:o.intake,planKcal:O.planIntake};p.log.push({d:todayKey(),t:`Aufholphase ${o.weeks} Wochen mit ${fmtInt(o.intake)} kcal`});setKcal(p.type,o.intake)}
+    else if(o.kind==='extend'){g.plan={...p,start:todayKey(),startW:Math.round(st.cur*10)/10,intake:o.intake,log:[...p.log,{d:todayKey(),t:`Neustart ab Trend ${fmt1(st.cur)} kg (vorher ${fmt1(st.diff>0?st.diff:-st.diff)} kg ${st.level==='ahead'?'vor':'hinter'} dem Plan)`}]};delete g.corr;setKcal(p.type,o.intake)}
+    else{g.plan={...p,start:todayKey(),startW:Math.round(st.cur*10)/10,pace:Math.round(o.pace*20)/20,intake:o.intake,log:[...p.log,{d:todayKey(),t:`Tempo gedrosselt auf ${fmt1(o.pace)} kg/Woche`}]};delete g.corr;setKcal(p.type,o.intake)}
     save();back();toast(`Übernommen: ${p.type==='lose'?'max. ':'ca. '}${fmtInt(o.intake)} kcal`)}
 });
 
