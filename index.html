@@ -352,7 +352,7 @@ table.wkgrid{width:100%;border-collapse:collapse;font-size:13px}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.2";
+const APP_VERSION="2026-12-08.3";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -880,7 +880,7 @@ magnesium:{n:'Magnesium',u:'mg',ev:'M',
     msg:{high:'Mehr als 250 mg pro Tag aus Supplements (EFSA-Obergrenze, wegen Durchfallrisiko). Wenn du es gut verträgst, ist das nicht gefährlich, nötig ist es aber selten.'},
     dose:{hi:200,msg:{high:'Mehr als 200 mg auf einmal lockert oft den Darm. Auf 2 Portionen verteilen.'}}})},
 ashwagandha:{n:'Ashwagandha (Wurzelextrakt)',u:'mg',ev:'C',
-  what:'Pflanzenextrakt gegen Stress. Kleine Studien mit Kraftsportlern fanden mehr Kraft und Muskelzuwachs (2 × 300 mg Extrakt über 8 Wochen). Die Studienlage ist dünn.',
+  what:'Pflanzenextrakt gegen Stress. Kleine Studien mit Kraftsportlern fanden mehr Kraft und Muskelzuwachs, z. B. mit KSM-66 (2 × 300 mg über 8 Wochen). Die Studienlage ist dünn, die Studien waren klein und oft vom Hersteller finanziert.',
   timing:'Zu einer Mahlzeit. Viele nehmen es abends, weil es entspannen kann. Studien liefen 8–12 Wochen, danach ist eine Pause sinnvoll.',
   rec:()=>({lo:300,hi:600,over:null,basis:'Studien: 300–600 mg standardisierter Wurzelextrakt (z. B. KSM-66) pro Tag. Das BfR rät zur Zurückhaltung: mögliche Wirkungen auf Leber, Schilddrüse und Hormone. Nicht bei Lebererkrankungen, Schilddrüsenmedikamenten, Schwangerschaft.'})},
 nigella:{n:'Schwarzkümmelöl',u:'mg',ev:'C',fatSource:true,
@@ -888,20 +888,27 @@ nigella:{n:'Schwarzkümmelöl',u:'mg',ev:'C',fatSource:true,
   timing:'Zu den Mahlzeiten, gegen Aufstoßen und Magendruck. Als Fett passt es gut zur Mahlzeit mit Vitamin D.',
   rec:()=>({lo:1000,hi:3000,over:null,target:2000,basis:'Studien meist 1–3 g Öl pro Tag. Wer Blutzucker-, Blutdruck- oder Blutverdünner-Medikamente nimmt: vorher ärztlich abklären.',msg:{high:'Mehr als 3 g pro Tag ist kaum untersucht.'}})}
 };
+ING.epa={n:'EPA',u:'mg',ev:'C',fat:true,fatSource:true,part:'omega3',
+  what:'Eicosapentaensäure, eine der beiden langkettigen Omega-3-Fettsäuren aus Fischöl oder Algen. Wirkt vor allem entzündungsregulierend.',
+  timing:'Zu einer Mahlzeit. Zählt zusammen mit DHA zur Omega-3-Gesamtmenge.',rec:()=>null};
+ING.dha={n:'DHA',u:'mg',ev:'C',fat:true,fatSource:true,part:'omega3',
+  what:'Docosahexaensäure, die zweite langkettige Omega-3-Fettsäure. Wichtig für Gehirn, Augen und Zellmembranen.',
+  timing:'Zu einer Mahlzeit. Zählt zusammen mit EPA zur Omega-3-Gesamtmenge.',rec:()=>null};
 Object.keys(ING).forEach(k=>ING[k].key=k);
+const baseKey=k=>ING[k]&&ING[k].part?ING[k].part:k;
 const EVID={A:['Gut belegt','met'],B:['Teilweise belegt','pending'],C:['Schwach belegt','nodata'],M:['Nur bei Bedarf/Mangel','nodata']};
 const ingUnits=k=>ING[k]?(ING[k].units||['g','mg','µg']):['g','mg','µg','IE','ml'];
 
 /* ---------- Deine Supplements (Vorlagen) ---------- */
 const SUPP_PRESETS={
   creatine:{n:'Kreatin-Monohydrat',form:'pulver',per:1,ings:[['creatine',1,'g']],hint:'Reines Pulver: 1 g Pulver = 1 g Kreatin.'},
-  omega3:{n:'Omega-3',form:'softgel',per:1,ings:[['omega3',500,'mg']],hint:'Nur EPA + DHA zählen. Steht auf dem Etikett, z. B. „1 Kapsel: 300 mg EPA, 200 mg DHA“ = 500 mg.'},
+  omega3:{n:'Omega-3',form:'softgel',per:1,ings:[['epa',300,'mg'],['dha',200,'mg']],hint:'EPA und DHA getrennt laut Etikett eintragen, z. B. „1 Kapsel: 300 mg EPA, 200 mg DHA“. Die Fischöl-Menge selbst zählt nicht.'},
   d3k2:{n:'Vitamin D3 + K2',form:'tropfen',per:1,ings:[['vitD',1000,'IE'],['vitK2',20,'µg']],hint:'Häufig: 1 Tropfen = 1.000 IE D3 + 20 µg K2. Bei Kapseln Darreichungsform ändern.'},
   b12:{n:'Vitamin B12',form:'tablette',per:1,ings:[['b12',1000,'µg']]},
   zinc:{n:'Zink',form:'tablette',per:1,ings:[['zinc',25,'mg']]},
   mgCitrat:{n:'Magnesiumcitrat',form:'kapsel',per:1,ings:[['magnesium',150,'mg']],variant:'citrat',hint:'Reines Magnesium eintragen, nicht das Gewicht des Citrats (1 g Magnesiumcitrat ≈ 160 mg Magnesium).'},
   mgBis:{n:'Magnesium-Bisglycinat',form:'kapsel',per:1,ings:[['magnesium',150,'mg']],variant:'bisglycinat',hint:'Reines Magnesium eintragen, nicht das Gewicht der Verbindung (1 g Bisglycinat ≈ 140 mg Magnesium).'},
-  ashwagandha:{n:'Ashwagandha',form:'kapsel',per:1,ings:[['ashwagandha',300,'mg']],hint:'Menge des Wurzelextrakts, z. B. KSM-66.'},
+  ashwagandha:{n:'Ashwagandha KSM-66',form:'kapsel',per:1,ings:[['ashwagandha',300,'mg']],hint:'KSM-66 ist ein Vollspektrum-Wurzelextrakt mit mind. 5 % Withanoliden. Menge des Extrakts pro Kapsel eintragen, meist 300 mg (manche Produkte 500 oder 600 mg).'},
   nigella:{n:'Schwarzkümmelöl',form:'kapsel',per:1,ings:[['nigella',500,'mg']],hint:'Bei Öl aus der Flasche: Darreichungsform „Öl/Flüssig“, 1 ml ≈ 920 mg.'}
 };
 const PRESET_ORDER=['creatine','omega3','d3k2','b12','zinc','mgCitrat','mgBis','ashwagandha','nigella'];
@@ -955,9 +962,9 @@ function planFor(key,prod,sel,P,mode='spread'){const SP=mode!=='bundle';
   let doses=[],days={mode:'daily',wd:[]},cycle=null;
   if(key==='creatine'){const t=ING.creatine.rec(P).target,q=roundQ(u0?t/u0:t);
     doses=[mkDose(SP?'mittag':'fruehstueck',q)];why.push(`${fmt1(t)} g täglich passend zu ${fmtInt(P.refW)} kg Körpergewicht (ISSN: 3–5 g).`,SP?'Zum Mittagessen: die Uhrzeit ist egal, so ist das Frühstück entlastet. Kohlenhydrate und Protein der Mahlzeit verbessern die Speicherung. Auch an Ruhetagen nehmen.':'Feste Uhrzeit zum Frühstück, damit du es nicht vergisst. Auch an Ruhetagen nehmen.')}
-  else if(key==='omega3'){const q=roundQ(u0?1000/u0:2);
+  else if(key==='omega3'){const uo=prod.ings.filter(g=>baseKey(g.key)==='omega3').reduce((a,g)=>a+unit(g),0),q=roundQ(uo?1000/uo:2);
     const split=SP?q>=2:q>=3;doses=split?[mkDose('fruehstueck',Math.ceil(q/2)),mkDose('abend',Math.floor(q/2))]:[mkDose('fruehstueck',q)];
-    why.push(`Ziel ca. 1.000 mg EPA+DHA pro Tag = ${qtyTxt(prod,q)}.`,'Zum Frühstück zusammen mit Vitamin D: das Öl verbessert dessen Aufnahme.'+(split?' Der Rest zum Abendessen, verteilt gibt es weniger Aufstoßen.':''))}
+    why.push(`Ziel ca. 1.000 mg EPA+DHA pro Tag. Eine Einheit hat ${fmtInt(uo)} mg${prod.ings.some(g=>g.key==='epa')?` (${prod.ings.filter(g=>baseKey(g.key)==='omega3').map(g=>`${fmtInt(unit(g))} ${ING[g.key]?ING[g.key].n:''}`).join(' + ')})`:''}, also ${qtyTxt(prod,q)} = ${fmtInt(uo*q)} mg.`,'Zum Frühstück zusammen mit Vitamin D: das Öl verbessert dessen Aufnahme.'+(split?' Der Rest zum Abendessen, verteilt gibt es weniger Aufstoßen.':''))}
   else if(key==='d3k2'){const d=prod.ings.find(g=>g.key==='vitD')||g0,ud=unit(d),target=25;
     if(ud>50){const n=Math.max(1,Math.min(7,Math.round(target*7/ud)));days={mode:'days',wd:spreadDays(n)};doses=[mkDose('fruehstueck',1,{meal:'fett'})];
       why.push(`Eine Einheit enthält ${fmtA(ud,'µg','vitD')}. Deshalb nur an ${n} Tag${n>1?'en':''} pro Woche, das ergibt im Schnitt ca. ${fmtA(ud*n/7,'µg','vitD')} pro Tag.`)}
@@ -982,7 +989,7 @@ function planFor(key,prod,sel,P,mode='spread'){const SP=mode!=='bundle';
     if(both&&fits)why.push('Citrat mittags, Bisglycinat abends: zusammen bleibst du unter 250 mg aus Supplements.');
     if(alt)why.push(`Beide zusammen wären ${fmtInt(u0*qs+uo*qo)} mg am Tag, mehr als die empfohlenen 250 mg aus Supplements. Deshalb im Wechsel: Citrat Mo, Mi, Fr mittags, Bisglycinat Di, Do, Sa, So abends.`)}
   else if(key==='ashwagandha'){const q=roundQ(u0?300/u0:1);doses=[mkDose(SP?'mittag':'fruehstueck',q),mkDose('abend',q)];cycle={on:8,off:4};
-    why.push(`2 × ${fmtA(u0*q,'mg')} wie in den Kraftsport-Studien (2 × 300 mg über 8 Wochen).`,`${SP?'Mittags':'Morgens'} und abends zum Essen, so bleibt der Spiegel gleichmäßiger. Abends kann es beim Entspannen helfen.`,'Automatischer Zyklus: 8 Wochen nehmen, 4 Wochen Pause.','Das BfR rät zur Zurückhaltung (Leber, Schilddrüse). Bei Beschwerden absetzen.')}
+    why.push(`2 × ${fmtA(u0*q,'mg')} wie in der Kraftsport-Studie mit KSM-66 (Wankhede 2015: 2 × 300 mg über 8 Wochen, mehr Kraft und Muskelzuwachs).`,`${SP?'Mittags':'Morgens'} und abends zum Essen, so bleibt der Spiegel gleichmäßiger. Abends kann es beim Entspannen helfen.`,'Automatischer Zyklus: 8 Wochen nehmen, 4 Wochen Pause.','Das BfR rät zur Zurückhaltung (Leber, Schilddrüse). Bei Beschwerden absetzen.')}
   else if(key==='nigella'){const q=roundQ(u0?1000/u0:2),first=SP&&sel.includes('omega3')?'mittag':'fruehstueck';doses=[mkDose(first,q),mkDose('abend',q)];
     why.push(`2 × ${fmtA(u0*q,'mg')} = ${fmtA(2*u0*q,'mg')} pro Tag (Studien: 1–3 g).`,first==='mittag'?'Zum Mittag- und Abendessen gegen Aufstoßen. Das Frühstück übernimmt schon Omega-3 als Fett für Vitamin D.':'Zu den Mahlzeiten gegen Aufstoßen. Morgens liefert das Öl gleich das Fett für Vitamin D.')}
   else{doses=[mkDose('fruehstueck',1)]}
@@ -1013,16 +1020,18 @@ function analyze(list){
   const P=suppCtx(),prods=list.filter(p=>!p.paused),issues=[],events=[],totals={};
   // pro Wochentag die Tagesmengen berechnen (Mo–So)
   const applies=(p,wd)=>{const m=p.days||{mode:'daily'};if(m.mode==='days')return (m.wd||[]).includes(wd);if(m.mode==='training'){const pw=planWeekdays().map(i=>(i+6)%7);return pw.length?pw.includes(wd):true}return true};
-  prods.forEach(p=>(p.doses||[]).forEach(d=>{const am={};(p.ings||[]).forEach(g=>{const v=perUnit(p,g)*(+d.qty||0);if(v>0)am[g.key]=(am[g.key]||0)+v});
+  prods.forEach(p=>(p.doses||[]).forEach(d=>{const am={};(p.ings||[]).forEach(g=>{const v=perUnit(p,g)*(+d.qty||0);if(v>0){am[g.key]=(am[g.key]||0)+v;const b=baseKey(g.key);if(b!==g.key)am[b]=(am[b]||0)+v}});
     const wds=[0,1,2,3,4,5,6].filter(w=>applies(p,w));events.push({p,d,m:doseMin(d),am,wds});
-    Object.entries(am).forEach(([k,v])=>{const g=p.ings.find(x=>x.key===k),t=totals[k]=totals[k]||{key:k,name:ingName(g),u:ingU(g),day:[0,0,0,0,0,0,0],parts:{}};
+    Object.entries(am).forEach(([k,v])=>{const g=p.ings.find(x=>x.key===k)||{key:k},t=totals[k]=totals[k]||{key:k,name:ingName(g),u:ingU(g),day:[0,0,0,0,0,0,0],parts:{},part:!!(ING[k]&&ING[k].part)};
       wds.forEach(w=>t.day[w]+=v);t.parts[p.id]=(t.parts[p.id]||0)+v*wds.length/7})}));
   Object.values(totals).forEach(t=>{t.max=Math.max(...t.day);t.avg=t.day.reduce((a,b)=>a+b,0)/7;t.days=t.day.filter(x=>x>0).length;
     const I=ING[t.key];if(!I){t.st='info';t.msg='Keine Referenzwerte hinterlegt.';return}
+    if(I.part){t.st='info';t.v=I.avg?t.avg:t.max;t.msg=`Teil von ${ING[I.part].n}.`;return}
     const r=t.r=I.rec(P),v=t.v=I.avg?t.avg:t.max;Object.assign(t,rateVal(v,r,I,false));
     const pids=Object.keys(t.parts);
     if(['over','high','low','vlow'].includes(t.st))issues.push({sev:t.st==='over'?'bad':'warn',cat:'dose',key:t.key,pids,title:`${I.n}: ${fmtA(v,I.u,t.key)} ${I.avg&&t.days<7?'im Schnitt pro Tag':'pro Tag'}`,txt:t.msg});
     if(r.dose)events.filter(e=>e.am[t.key]).forEach(e=>{const rd=rateVal(e.am[t.key],r.dose,I,true);if(rd.st==='high'||rd.st==='over')issues.push({sev:'warn',cat:'dose',key:t.key,pids:[e.p.id],title:`${e.p.name} um ${fromMin(e.m)}: ${fmtA(e.am[t.key],I.u)} auf einmal`,txt:rd.msg})})});
+  if(totals.omega3&&(totals.epa||totals.dha)){const o=totals.omega3,e=totals.epa?totals.epa.max:0,h=totals.dha?totals.dha.max:0;o.msg=`${o.msg} Davon EPA ${fmtInt(e)} mg, DHA ${fmtInt(h)} mg pro Tag.`}
   // Zeitpunkt und Bezug zum Essen
   const bed=toMin(ST().bed);
   events.forEach(e=>{const meal=e.d.meal||'egal',nm=`${e.p.name} (${fromMin(e.m)})`,ks=Object.keys(e.am),pid=[e.p.id];
@@ -1065,7 +1074,7 @@ function dailyQty(p){const n=(p.days&&p.days.mode==='days')?(p.days.wd||[]).leng
 function stockDays(p){if(p.stock==null)return null;const q=dailyQty(p);return q>0?Math.floor(p.stock/q):null}
 function istAmounts(p,days=7){const tk=todayKey(),out={};let n=0;
   for(let i=0;i<days;i++){const k=ymd(addDays(new Date(),-i));if(k<(p.since||k))continue;n++;
-    (S.suppLog[k]||[]).filter(e=>e.pid===p.id&&!e.skip).forEach(e=>p.ings.forEach(g=>out[g.key]=(out[g.key]||0)+perUnit(p,g)*e.qty))}
+    (S.suppLog[k]||[]).filter(e=>e.pid===p.id&&!e.skip).forEach(e=>p.ings.forEach(g=>{const v=perUnit(p,g)*e.qty;out[g.key]=(out[g.key]||0)+v;const b=baseKey(g.key);if(b!==g.key)out[b]=(out[b]||0)+v}))}
   Object.keys(out).forEach(k=>out[k]/=Math.max(1,n));return{amounts:out,n}}
 
 /* ---------- Bausteine ---------- */
@@ -1146,18 +1155,18 @@ function draftRef(el){const c=cur();return el.dataset.p==='plan'?c.list[Number(e
 function refreshDraftCheck(){const c=cur(),box=$('#dcheck');if(!box)return;box.innerHTML=c.v==='suppPlan'?planCheckHtml(c):editCheckHtml(c);
   if(c.v==='suppPlan'){const ps=c.list.map(fromDraft),A=analyze(ps);ps.forEach((p,i)=>{const el=$('#pb-'+i);if(el)el.innerHTML=cardBars(p,A);const cd=$('#pc-'+i);if(cd)cd.dataset.st=worstSt(p,A)})}}
 function editCheckHtml(c){const p=fromDraft(c.draft),others=S.supps.filter(x=>x.id!==p.id),A=analyze([...others,p]);
-  const keys=p.ings.map(g=>g.key),mine=A.issues.filter(i=>i.pids&&i.pids.includes(p.id)&&i.sev!=='good'),good=A.issues.filter(i=>i.pids&&i.pids.includes(p.id)&&i.sev==='good');
+  const keys=[...new Set(p.ings.map(g=>baseKey(g.key)))],mine=A.issues.filter(i=>i.pids&&i.pids.includes(p.id)&&i.sev!=='good'),good=A.issues.filter(i=>i.pids&&i.pids.includes(p.id)&&i.sev==='good');
   return `<div class="panel">${keys.length?keys.map(k=>A.totals[k]?totalRow(A.totals[k]):'').join(''):'<span class="muted small">Trag oben den Wirkstoffgehalt ein.</span>'}
     ${others.length&&keys.some(k=>A.totals[k]&&Object.keys(A.totals[k].parts).length>1)?'<span class="muted tiny">Mengen inklusive deiner anderen Supplements.</span>':''}</div>
     ${mine.length||good.length?`<div class="isslist">${[...mine,...good].map(issueHtml).join('')}</div>`:''}`}
-function cardBars(p,A){const ks=[...new Set(p.ings.map(g=>g.key))];
+function cardBars(p,A){const ks=[...new Set(p.ings.map(g=>baseKey(g.key)))];
   return ks.map(k=>{const t=A.totals[k];if(!t)return '<span class="muted tiny">Menge oder Gehalt fehlt.</span>';const I=ING[k],v=t.v!=null?t.v:t.max;
     return `<div class="trow"><div class="rowflex"><span class="small"><b>${esc(t.name)}</b> <span class="num">${fmtA(v,t.u,k)}</span> <span class="muted tiny">${I&&I.avg&&t.days<7?'Ø pro Tag':t.days<7?'pro Einnahmetag':'pro Tag'}${Object.keys(t.parts).length>1?' · alle Produkte':''}</span></span>${stChip(t.st)}</div>${I&&t.r?rangeBar(v,t.r,t.u,k):''}</div>`}).join('')}
-function worstSt(p,A){return p.ings.map(g=>A.totals[g.key]&&A.totals[g.key].st).filter(Boolean).sort((a,b)=>ST_RANK[b]-ST_RANK[a])[0]||'info'}
+function worstSt(p,A){return p.ings.map(g=>A.totals[baseKey(g.key)]&&A.totals[baseKey(g.key)].st).filter(Boolean).sort((a,b)=>ST_RANK[b]-ST_RANK[a])[0]||'info'}
 function planCheckHtml(c){const A=analyze(c.list.map(fromDraft)),bad=A.issues.filter(i=>i.sev!=='good'),good=A.issues.filter(i=>i.sev==='good');
   return `<h2>Tagesplan</h2><div class="panel">${timeline(c.list.map(fromDraft))}</div>
     <h2>Woche</h2><div class="panel">${weekGrid(c.list.map(fromDraft))}</div>
-    <h2>Mengen-Check</h2><div class="panel">${Object.values(A.totals).map(t=>totalRow(t)).join('')||'<span class="muted small">Noch keine Mengen.</span>'}</div>
+    <h2>Mengen-Check</h2><div class="panel">${Object.values(A.totals).filter(t=>!t.part).map(t=>totalRow(t)).join('')||'<span class="muted small">Noch keine Mengen.</span>'}</div>
     <h2>Hinweise</h2><div class="isslist">${[...bad,...good].map(issueHtml).join('')||'<div class="panel muted small">Keine Hinweise.</div>'}</div>`}
 
 /* ---------- Benachrichtigungen ---------- */
@@ -2074,7 +2083,7 @@ supps(c){
   const cnt=s=>A.issues.filter(i=>i.sev===s).length;
   let html=`<h2>Check</h2><div class="panel"><div class="kpis"><div class="kpi"><b class="${cnt('bad')?'neg':''}">${cnt('bad')+cnt('warn')}</b><span>beachten</span></div><div class="kpi"><b>${cnt('tip')+cnt('info')}</b><span>Tipps</span></div><div class="kpi"><b class="pos">${cnt('good')}</b><span>passt</span></div></div></div>
     <div class="isslist">${show.map(issueHtml).join('')}</div>${all.length>4?`<button class="btn sm ghost" data-a="supAll">${c.all?'Weniger anzeigen':`Alle ${all.length} Hinweise anzeigen`}</button>`:''}
-    <h2>Mengen vs. Empfehlung</h2><div class="panel">${Object.values(A.totals).map(t=>totalRow(t)).join('')}${profileNote(P)}</div>
+    <h2>Mengen vs. Empfehlung</h2><div class="panel">${Object.values(A.totals).filter(t=>!t.part).map(t=>totalRow(t)).join('')}${profileNote(P)}</div>
     <h2>Tagesplan</h2><div class="panel">${timeline(S.supps)}</div>
     <h2>Woche</h2><div class="panel">${weekGrid(S.supps)}<span class="muted tiny">Zahl = Einnahmen an dem Tag.</span></div>
     <h2>Meine Supplements</h2><div class="list">${S.supps.map(p=>{const dl=stockDays(p);return `<button class="rowbtn" data-a="push" data-v="supp" data-id="${p.id}"><span class="ico ico-supps">${ICON.supps}</span><span class="grow"><b>${esc(p.name)}</b>${p.paused?' <span class="tag">pausiert</span>':cyclePause(p,tk)?' <span class="tag">Zykluspause</span>':''}<br><span class="muted small">${esc(daysTxt(p))} · ${(p.doses||[]).map(d=>fromMin(doseMin(d))).join(', ')}${dl!=null?` · ${dl<=5?'<span class="st-missed">':''}Vorrat ${dl} Tage${dl<=5?'</span>':''}`:''}</span></span><span class="muted">›</span></button>`}).join('')}</div>
@@ -2127,7 +2136,7 @@ supp(c){const p=S.supps.find(x=>x.id===c.id);if(!p)return{title:'Supplement',htm
   const top=`<div class="panel"><div class="rowflex"><span class="small muted">${esc(FORMS[p.form].t)} · pro ${fmt2(p.per)} ${p.per===1?FORMS[p.form].one:FORMS[p.form].many}: ${p.ings.map(g=>`${fmtA(+g.amount,g.unit)} ${esc(ingName(g))}`).join(', ')}</span>${p.paused?'<span class="tag">pausiert</span>':''}</div>
       <span class="small">${esc(daysTxt(p))}</span>${cyclePause(p,tk)?'<span class="small st-pending">Gerade Zykluspause.</span>':''}</div>
     ${dd.length?`<h2>Heute</h2><div class="list">${dd.map(x=>doseRow(x,tk)).join('')}</div>`:''}`;
-  const html=`<h2>Soll vs. Empfehlung</h2><div class="panel">${p.ings.map(g=>{const t=A.totals[g.key];if(!t)return '';const mine=t.parts[p.id]||0,ia=ist.amounts[g.key]||0;
+  const html=`<h2>Soll vs. Empfehlung</h2><div class="panel">${[...new Set(p.ings.map(g=>baseKey(g.key)))].map(k=>{const g={key:k},t=A.totals[k];if(!t)return '';const mine=t.parts[p.id]||0,ia=ist.amounts[g.key]||0;
       return `${totalRow(t)}<span class="tiny muted">${Object.keys(t.parts).length>1?`Davon aus diesem Produkt Ø ${fmtA(mine,t.u)} · `:''}Ist (Ø letzte ${ist.n} Tage): ${fmtA(ia,t.u,g.key)}</span>`}).join('')}</div>
     ${p.why&&p.why.length?`<h2>Warum so geplant</h2><div class="panel"><ul class="why">${p.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`:''}
     ${iss.length?`<h2>Hinweise</h2><div class="isslist">${iss.map(issueHtml).join('')}</div>`:''}
