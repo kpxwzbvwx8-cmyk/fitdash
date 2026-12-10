@@ -39,7 +39,7 @@ async def main():
     async with async_playwright() as p:
       b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
       pg=await (await b.new_context(viewport={'width':390,'height':844},locale='de-DE')).new_page();errs=[];pg.on('pageerror',lambda e: errs.append(str(e)))
-      await pg.goto(f'http://localhost:{PORT}/index.html');await pg.wait_for_timeout(700)
+      await pg.goto(f'http://localhost:{PORT}/'+os.environ.get('FD_PAGE','index.html'));await pg.wait_for_timeout(700)
       # 1) jede Ansicht mit Beispieldaten
       names=await pg.evaluate("()=>{closeRecap();return Object.keys(VIEWS)}")
       for n in names:
