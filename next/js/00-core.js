@@ -300,7 +300,7 @@ function checkinHtml(ws){const s0=ymd(ws),e0=ymd(addDays(ws,6)),tr=weightTrend(4
 function weekSummaryHtml(sm){
   const kg=sm.defTotal!=null?sm.defTotal/KCAL_PER_KG:null;
   return `<div class="panel"><div class="score"><span class="big ${scoreCls(sm.score)}">${sm.score==null?'–':sm.score+' %'}</span><div><b>${scoreText(sm.score)}</b><br><span class="muted small">Durchschnitt deiner Ziele</span></div></div>
-    ${sm.parts.map(p=>`<div style="display:flex;flex-direction:column;gap:4px"><div class="rowflex"><span>${p.t}</span><span class="num muted">${p.txt}</span></div>${bar(p.r??0,p.r>=0.85?'good':p.r>=0.4?'':'bad')}</div>`).join('')}</div>
+    ${sm.parts.map(p=>`<div style="display:flex;flex-direction:column;gap:4px"><div class="rowflex"><span>${p.area?`<span class="gdot sm a-${p.area}"></span>`:''}${p.t}</span><span class="num muted">${p.txt}</span></div>${p.r==null?'<span class="tiny muted">noch nicht bewertbar</span>':bar(p.r,p.r>=0.85?'good':p.r>=0.4?'':'bad')}</div>`).join('')}</div>
     <div class="panel"><b>Kaloriendefizit</b><div class="kpis">
       <div class="kpi"><b class="${defCls(sm.defTotal)}">${defText(sm.defTotal)}</b><span>kcal ${sm.defTotal!=null&&sm.defTotal<0?'Überschuss':'Defizit'} Woche</span></div>
       <div class="kpi"><b class="${defCls(sm.defAvg)}">${defText(sm.defAvg)}</b><span>kcal Ø pro Tag</span></div>

@@ -198,4 +198,25 @@ nav.tabs .fab svg{width:28px;height:28px;stroke-width:2.4}
 .day.today .n{background:var(--fg);color:var(--bg)}
 .banner{border-radius:18px}
 .kstats{min-width:0}.kstats>div{min-width:0}.kstats b{overflow-wrap:anywhere}
+/* ---------- Ziele (einheitlich überall) ---------- */
+.a-steps{--gc:var(--c-steps);--gs:var(--c-steps-soft)} .a-food{--gc:var(--c-food);--gs:var(--c-food-soft)} .a-water{--gc:var(--c-water);--gs:var(--c-water-soft)}
+.a-supp{--gc:var(--c-supp);--gs:var(--c-supp-soft)} .a-gym{--gc:var(--c-gym);--gs:var(--c-gym-soft)} .a-body{--gc:var(--c-body);--gs:var(--c-body-soft)}
+.goalsec{display:flex;flex-direction:column;gap:10px}
+.gchips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gchip{display:flex;align-items:center;gap:10px;border:0;background:var(--surface);border-radius:16px;padding:9px 10px;box-shadow:var(--shadow);font:inherit;color:var(--fg);text-align:left;cursor:pointer;min-width:0}
+.gchip .gt{display:flex;flex-direction:column;min-width:0}.gchip .gt b{font-size:13.5px}.gchip .gt span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gring{position:relative;width:40px;height:40px;flex:none}.gring .rg .rp{stroke:var(--gc)}.gring .gi{position:absolute;inset:0;display:grid;place-items:center;color:var(--gc)}.gring .gi svg{width:17px;height:17px}
+.gchip.st-met .rg .rp{stroke:var(--good)}.gchip.st-met .gi{color:var(--good)}.gchip.st-missed .rg .rp{stroke:var(--bad)}
+.gdot{width:30px;height:30px;border-radius:10px;display:inline-grid;place-items:center;background:var(--gs);color:var(--gc);flex:none;vertical-align:middle}
+.gdot svg{width:16px;height:16px}.gdot.sm{width:12px;height:12px;border-radius:4px;margin-right:6px}.gdot.sm svg{display:none}
+.gtbl th .gdot.sm{width:22px;height:22px;border-radius:7px;margin:0}.gtbl th .gdot.sm svg{display:block;width:13px;height:13px}
+.gtbl td{text-align:center}.gtbl td:first-child{text-align:left}.gtbl th svg.i{width:16px;height:16px}
+.goallist{display:flex;flex-direction:column}
+.goalrowx{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.goalrowx:first-child{border-top:0}
+.goalrowx .grow{display:flex;flex-direction:column;min-width:0}
+.tgl{position:relative;width:48px;height:28px;flex:none;cursor:pointer}.tgl input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.tgl i{position:absolute;inset:0;border-radius:99px;background:var(--surface-3);transition:background .2s}.tgl i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.tgl input:checked+i{background:var(--good)}.tgl input:checked+i::after{transform:translateX(20px)}
+.tgl input:focus-visible+i{outline:2px solid var(--fg);outline-offset:2px}
+.dots .dot{width:6px;height:6px}.dot.booked{background:var(--c-gym)}
 @media (prefers-reduced-motion:reduce){.sheetbox,.sheetbg{animation:none}.rg .rp{transition:none}}

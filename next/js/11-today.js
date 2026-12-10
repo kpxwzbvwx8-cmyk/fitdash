@@ -48,10 +48,10 @@ function tile(o){return `<button class="tile t-${o.area} ${o.st==='met'?'met':''
 function dashTiles(tk){const d=S.days[tk]||{},out={};
   {const g=S.settings.stepGoal,w=weekSteps(weekStart(new Date()));
     out.steps=tile({area:'steps',t:'move',s:'steps',ic:ICON.steps,name:'Schritte',val:fmtInt(d.steps||0),det:`von ${fmtInt(g)}`+(w.target?` · Woche Ø ${fmtInt(w.avg)}`:''),p:(d.steps||0)/g,st:stepsStatus(tk)})}
-  {const c=wCount(weekStart(new Date())),t=wTarget(),nx=typeof nextTraining==='function'?nextTraining():null;
-    const nxt=nx&&nx.today?esc(nx.today.name):nx&&nx.next&&!(nx.doneToday&&nx.doneToday.length)?'Nächstes: '+esc(nx.next.name):'';
-    out.workout=tile({area:'gym',t:'move',s:'training',ic:ICON.workout,name:'Training',val:`${c} / ${t}`,det:(splitMode()?esc(activeSplit().name):'Einheiten')+' diese Woche',p:t?c/t:0,st:c>=t?'met':'pending',
-      extra:nxt?`<span class="tx">${nxt}</span>`:''})}
+  {const nx=typeof nextTraining==='function'?nextTraining():null;
+    if(nx&&nx.next){const done=nx.doneToday&&nx.doneToday.length,tpl=done?nx.next:nx.today||nx.next;
+      out.workout=tile({area:'gym',t:'move',s:'training',ic:ICON.workout,name:'Training',val:esc(tpl.name),det:done?'Heute erledigt · als Nächstes':nx.today?'Heute laut Plan':nx.dayPlan?'Heute Ruhetag · als Nächstes':'Als Nächstes',p:null,st:done?'met':'pending'})}
+    else out.workout=tile({area:'gym',t:'move',s:'training',ic:ICON.workout,name:'Training',val:'–',det:'Plan anlegen',p:null})}
   {const tr=weightTrend(30),w=latestWeight(),pst=planStatus();let det='Noch keine Wiegung',val='–',extra='';
     if(w){val=fmt1(tr.length?tr[tr.length-1].ema:w.v)+' kg';const wk=tr.filter(x=>x.k<=ymd(addDays(new Date(),-7)));
       const dl=wk.length&&tr.length?tr[tr.length-1].ema-wk[wk.length-1].ema:null;det=dl!=null?`${dl>0?'+':dl<0?'−':'±'}${fmt1(Math.abs(dl))} kg in 7 Tagen`:'Trendgewicht';
@@ -74,7 +74,7 @@ Object.assign(VIEWS,{dashboard(){
   if(en.includes('nutrition'))html+=energyHero(tk);
   const nw=nudges().filter(n=>!n.hidden&&n.kind!=='supp').slice(0,3);
   if(nw.length)html+=`<h2>Jetzt dran</h2><div class="list nowl">${nw.map(n=>`<button class="rowbtn" data-a="push" data-v="${n.go}" ${n.pid?`data-id="${n.pid}"`:''}><span class="nd nd-${n.sev||n.kind}"></span><span class="grow"><b>${esc(n.title)}</b><span class="muted small">${esc(n.body)}</span></span><span class="chev">›</span></button>`).join('')}</div>`;
-  const T=dashTiles(tk),order=en.filter(k=>k!=='nutrition'&&T[k]);
+  const T=dashTiles(tk),order=en.filter(k=>(k==='workout'||k==='body')&&T[k]);
   if(order.length)html+=`<div class="tiles">${order.map(k=>T[k]).join('')}</div>`;
   const rec=allRecords().events.slice(-10).reverse();
   if(rec.length)html+=`<h2>Bestleistungen</h2><div class="medals" role="list">${rec.map(r=>`<button class="medal" role="listitem" data-a="push" data-v="records" aria-label="Bestleistung ${esc(r.name)} am ${fmtDay(r.date)}"><span class="disc">${ICON.workout}</span><span class="nm">${esc(r.name)}</span><span class="dt">${fmt1(r.w)} kg × ${r.r}</span></button>`).join('')}</div>`;

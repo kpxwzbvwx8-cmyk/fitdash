@@ -218,21 +218,16 @@ calendar(c){
   for(let ws=first;ws<end;ws=addDays(ws,7)){
     for(let i=0;i<7;i++){
       const day=addDays(ws,i),k=ymd(day),fut=k>tk;
-      const dots=[];
-      if(en.includes('steps')) dots.push(fut?'none':stepsStatus(k));
-      if(en.includes('nutrition')) dots.push(fut?'none':nutrStatus(k));
-      if(showW) dots.push(byDay[k]?'booked':'none');
-      if(en.includes('supps')&&S.supps.length) dots.push(fut?'none':({none:'none',met:'met',missed:'missed',pending:'pending'}[suppStatus(k)]));
-      grid+=`<button class="day${day.getMonth()!==m.getMonth()?' out':''}${k===tk?' today':''}" data-a="day" data-k="${k}" aria-label="${fmtDayLong(k)}"><span class="n">${day.getDate()}</span><span class="dots">${dots.map(s=>`<i class="dot ${s}"></i>`).join('')}</span></button>`;
+      grid+=`<button class="day${day.getMonth()!==m.getMonth()?' out':''}${k===tk?' today':''}" data-a="day" data-k="${k}" aria-label="${fmtDayLong(k)}"><span class="n">${day.getDate()}</span><span class="dots">${calDots(k)}</span></button>`;
     }
     if(ws>new Date()) grid+='<div></div>';
-    else{const sm=weekSummary(ws);grid+=`<button class="wkbtn ${scoreCls(sm.score)}" data-a="week" data-k="${ymd(ws)}" aria-label="${weekLabel(ws)} ansehen"><span class="num">${sm.score==null?'–':sm.score+'%'}</span><small class="num">${weekCount(ws)}/${S.settings.weekly}</small></button>`;weeks.push(sm)}
+    else{const sm=weekSummary(ws);grid+=`<button class="wkbtn ${scoreCls(sm.score)}" data-a="week" data-k="${ymd(ws)}" aria-label="${weekLabel(ws)} ansehen"><span class="num">${sm.score==null?'–':sm.score+'%'}</span><small class="num">${(()=>{const p=sm.parts.filter(x=>x.r!=null);return p.filter(x=>x.st==='met').length+'/'+p.length})()}</small></button>`;weeks.push(sm)}
   }
   const html=`<div class="cal-head"><button class="btn sm" data-a="month" data-d="-1" aria-label="Vormonat">‹</button><b>${m.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</b><button class="btn sm" data-a="month" data-d="1" aria-label="Nächster Monat">›</button></div>
     <div class="calgrid">${grid}</div>
-    <div class="panel"><span class="small"><b>Punkte unter jedem Tag, von links:</b> ${en.filter(k=>k==='steps'||k==='nutrition').map(k=>GOALS[k].t).concat(showW?['Training gebucht']:[]).concat(en.includes('supps')&&S.supps.length?['Supplements']:[]).join(' · ')}</span>
+    <div class="panel">${calLegend()}
     <div class="legend"><span><i class="dot met"></i>erreicht</span><span><i class="dot missed"></i>verfehlt</span><span><i class="dot pending"></i>läuft noch</span><span><i class="dot nodata"></i>keine Daten</span><span><i class="dot booked"></i>Training</span></div>
-    <span class="muted tiny">Spalte „Wo“: Wochenbewertung in Prozent und gebuchte Trainings. Antippen öffnet den Wochenrückblick.</span></div>
+    <span class="muted tiny">Spalte „Wo“: Wochenbewertung in Prozent und erreichte Wochenziele. Antippen öffnet den Wochenrückblick. Welche Ziele zählen, stellst du unter Profil → Ziele & Plan ein.</span></div>
     <h2>Wochen in diesem Monat</h2><div class="list">${weeks.length?[...weeks].reverse().map(weekRow).join(''):'<div class="muted">Noch keine Wochen.</div>'}</div>
     <button class="btn wide" data-a="push" data-v="weekHistory">Wochen-Historie (alle Wochen)</button>`;
   return{title:'Kalender',html};
@@ -319,11 +314,11 @@ weekHistory(){
 week(c){
   const ws=parseYmd(c.k),sm=weekSummary(ws),en=S.settings.dashboard,tk=todayKey();
   const byDay={};S.sessions.forEach(x=>byDay[x.date]=(byDay[x.date]||0)+1);
-  const days=`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tag</th>${en.includes('steps')?'<th>Schritte</th>':''}${en.includes('nutrition')?'<th>Ernährung</th>':''}${en.includes('workout')?'<th>Training</th>':''}</tr></thead><tbody>
+  const DG=activeGoals('day');
+  const days=`<div style="overflow-x:auto"><table class="tbl gtbl"><thead><tr><th>Tag</th>${DG.map(g=>`<th title="${g.name}"><span class="gdot sm a-${g.area}">${g.icon()}</span></th>`).join('')}<th title="Training">${ICON.workout}</th></tr></thead><tbody>
     ${sm.keys.map((k,i)=>{const fut=k>tk;return `<tr class="click" data-a="day" data-k="${k}"><td>${WD[i]} <span class="muted small">${parseYmd(k).getDate()}.</span></td>
-      ${en.includes('steps')?`<td>${fut?'':`<span class="num">${S.days[k]?fmtInt(S.days[k].steps):'–'}</span> <i class="dot ${stepsStatus(k)}" style="display:inline-block"></i>`}</td>`:''}
-      ${en.includes('nutrition')?`<td>${fut?'':`<i class="dot ${nutrStatus(k)}" style="display:inline-block"></i>`}</td>`:''}
-      ${en.includes('workout')?`<td>${byDay[k]?byDay[k]+'×':''}</td>`:''}</tr>`}).join('')}</tbody></table></div>`;
+      ${DG.map(g=>`<td>${fut?'':`<i class="dot ${g.day(k).st}" title="${g.name}: ${ST_LBL[g.day(k).st]}"></i>`}</td>`).join('')}<td>${byDay[k]?byDay[k]+'×':''}</td></tr>`}).join('')}</tbody></table></div>
+    <span class="muted tiny">${DG.map(g=>g.name).join(' · ')} · Training gebucht</span>`;
   const html=`${checkinHtml(sm.ws||weekStart(parseYmd(c.k)))}${weekSummaryHtml(sm)}<h2>Ziele pro Tag</h2><div class="panel">${days}</div>
     <h2>Energiebilanz</h2><div class="panel">${deficitTable(sm.rows,true)}</div>
     <div class="rowflex"><button class="btn sm" data-a="weekNav" data-d="-7">‹ Vorwoche</button>${addDays(ws,7)<=new Date()?'<button class="btn sm" data-a="weekNav" data-d="7">Nächste Woche ›</button>':''}</div>`;
