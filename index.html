@@ -444,6 +444,13 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 .synchero+.synchero{margin-top:0}
 .syncok{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);padding:2px 4px}
 .sdot{width:9px;height:9px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px var(--good-soft,rgba(20,145,90,.18))}
+.calcbase{display:flex;flex-direction:column;gap:6px}
+table.ebd{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.ebd td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.ebd td:first-child{padding-right:10px}table.ebd td:first-child .tiny{display:block}
+table.ebd td.num{text-align:right;white-space:nowrap}
+table.ebd tr.sub td{padding:2px 0 2px 10px;border-bottom:0;font-size:13px;color:var(--muted)}table.ebd tr.sub td.num{color:var(--muted)}
+table.ebd tr.sum td{border-bottom:2px solid var(--line)}
 @media (prefers-reduced-motion:reduce){.shico.spin .i{animation:none}}
 .tcar{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.tcar::-webkit-scrollbar{display:none}
 .tcard{flex:0 0 86%;scroll-snap-align:center;background:var(--surface);border-radius:22px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:8px;border-top:5px solid var(--c-gym)}
@@ -491,7 +498,7 @@ header.top .sub{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 
 <script>
 "use strict";
-const APP_VERSION="2026-12-08.34";
+const APP_VERSION="2026-12-10.1";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -709,15 +716,25 @@ function energyCheck(){const keys=Array.from({length:14},(_,i)=>ymd(addDays(new 
   const ratio=exp?meas/exp:1,rt=realTdeeRaw(),b=curBMR();let calib=null;
   if(rt&&b){const restU=Math.min(avgOf(keys,d=>kc('resting',d.resting))?.v||b,b*1.15),needAct=rt.tdee-restU;calib=Math.max(0.3,Math.min(1.2,needAct/meas))}
   return{n:keys.length,meas:Math.round(meas),exp:Math.round(exp),ratio,calib,rt}}
-function actFactor(){const m=S.settings.actMode||'auto';if(m==='raw')return 1;if(m==='fix')return (S.settings.actPct||80)/100;
-  const c=energyCheck();if(c.few)return 0.8;if(c.calib!=null)return c.calib;return Math.min(1,Math.max(0.5,(c.exp*1.25)/c.meas))}
+let _calibUsed=false;
+function actFactor(){_calibUsed=false;const m=S.settings.actMode||'auto';if(m==='raw')return 1;if(m==='fix')return (S.settings.actPct||80)/100;
+  const c=energyCheck();if(c.few)return 0.8;if(c.calib!=null){_calibUsed=true;return c.calib}return Math.min(1,Math.max(0.5,(c.exp*1.25)/c.meas))}
 let _af=null,_afT=0;const AF=()=>{if(Date.now()-_afT>2000){_af=actFactor();_afT=Date.now()}return _af};
 const kcA=v=>Math.round(kc('active',v)*AF());
-function burnedFor(d){if(!d)return 0;const b=curBMR(),r0=kc('resting',d.resting),rest=r0>0?(b?Math.min(r0,Math.round(b*1.15)):r0):(b||0);return kcA(d.active)+rest}
+// Verbrauch aus Bewegung: Gehen ≈ 0,5 kcal je kg und 1.000 Schritte, Krafttraining ≈ 3 kcal je kg pro Einheit (ca. 60 Min.)
+const STEP_KCAL_PER_KG=0.5,TRAIN_KCAL_PER_KG=3,TEF_SHARE=0.1;
+// Verdauung (thermischer Effekt, ca. 10 % der Zufuhr) steckt nicht in Ruhe- und Aktivenergie von Apple Health.
+// Ist die Aktivenergie mit der Waage abgeglichen, ist sie dort schon enthalten und wird nicht extra gezählt.
+function tefOn(){AF();return !_calibUsed}
+// Aktive Energie eines Tages: gemessen (Apple Health, gewertet), sonst geschätzt aus Schritten und gebuchtem Training
+function activeFor(d,k){if(d&&kc('active',d.active)>0)return{v:kcA(d.active),src:'health'};
+  if(!k)return{v:0,src:'none'};const has=(d&&d.steps>0)||S.sessions.some(x=>x.date===k),e=has?actExpected(k):null;
+  return e?{v:e,src:'est'}:{v:0,src:'none'}}
+function burnedFor(d,k){if(!d&&!k)return 0;d=d||{};const b=curBMR(),r0=kc('resting',d.resting),rest=r0>0?(b?Math.min(r0,Math.round(b*1.15)):r0):(b||0),tef=tefOn()&&d.kcal>0?Math.round(d.kcal*TEF_SHARE):0;return activeFor(d,k).v+rest+tef}
 function restingMissing(keys){return !curBMR()&&keys.some(k=>hasNutr(S.days[k])&&!(S.days[k].resting>0))}
 function deficitRows(ws){
   return Array.from({length:7},(_,i)=>{const k=ymd(addDays(ws,i)),d=S.days[k];
-    const has=hasNutr(d);return{k,eaten:has?d.kcal||0:null,burned:d?burnedFor(d):null,def:has?burnedFor(d)-(d.kcal||0):null}});
+    const has=hasNutr(d);return{k,eaten:has?d.kcal||0:null,burned:d?burnedFor(d,k):null,def:has?burnedFor(d,k)-(d.kcal||0):null}});
 }
 const defText=v=>v==null?'–':(v>=0?'':'+')+fmtInt(Math.abs(v));      // Defizit positiv, Überschuss mit +
 const defCls=v=>v==null?'':v>=0?'pos':'neg';
@@ -886,7 +903,7 @@ function goalForecast(){
   // 2) Kalorienbilanz: Ø Defizit der letzten 14 Tage mit Ernährungsdaten
   const days=Array.from({length:14},(_,i)=>ymd(addDays(new Date(),-1-i))).filter(k=>hasNutr(S.days[k]));
   if(days.length>=5){
-    const avgDef=days.reduce((a,k)=>a+burnedFor(S.days[k])-(S.days[k].kcal||0),0)/days.length;
+    const avgDef=days.reduce((a,k)=>a+burnedFor(S.days[k],k)-(S.days[k].kcal||0),0)/days.length;
     res.defAvg=avgDef;res.defPerWeek=-avgDef*7/KCAL_PER_KG;
     if(Math.sign(res.defPerWeek)===Math.sign(diff)&&Math.abs(res.defPerWeek)>0.01) res.defWeeks=diff/res.defPerWeek;
   }
@@ -1787,7 +1804,7 @@ energyCheck(){const c=energyCheck(),m=S.settings.actMode||'auto',f=AF(),b=curBMR
       <span class="muted tiny">${m==='auto'?'Automatisch: zuerst vorsichtig, dann begrenzt auf höchstens 25 % über der Schätzung aus Schritten und Training. Sobald der Abgleich mit der Waage möglich ist, gilt dieser.':m==='raw'?'Werte aus Health werden ungeprüft übernommen. Nicht empfohlen beim Abnehmen.':'Ein fester Anteil, z. B. 70 %, ist eine einfache, vorsichtige Variante.'}</span></div>
     <h2>Ruheenergie</h2><div class="panel"><span class="small">Grundumsatz nach Formel: <b>${b?fmtInt(b):'–'} kcal</b>${mr?` · Health Ø: <b>${fmtInt(mr)} kcal</b>`:''}.</span>
       <span class="muted tiny">Liegt Health mehr als 15 % über der Formel, rechnet FitDash mit höchstens ${b?fmtInt(b*1.15):'–'} kcal.</span></div>
-    ${e?`<div class="panel"><span class="small">Damit Ø Verbrauch: <b>${fmtInt(e.tdee)} kcal</b> pro Tag (Ruhe ${fmtInt(e.base)} + aktiv ${fmtInt(e.act)}${e.actEst?' geschätzt':''}).</span></div>`:''}`;
+    ${e?`<div class="panel"><span class="small">Damit Ø Verbrauch: <b>${fmtInt(e.tdee)} kcal</b> pro Tag (Ruhe ${fmtInt(e.base)} + aktiv ${fmtInt(e.act)}${e.actEst?' vorläufig':e.actFromSteps?' aus Schritten und Training':''})${e.tef?', dazu Verdauung mit ca. 10 % der Zufuhr':''}.</span></div>`:''}`;
   return{title:'Energie-Check',html}},
 customize(){
   const shown=S.settings.dashboard,hidden=Object.keys(GOALS).filter(k=>!shown.includes(k));
@@ -1837,7 +1854,8 @@ nutrition(){
       <div><span class="grow">Aktiv verbrannt${AF()<0.99?` <span class="muted tiny">(Health ${fmtInt(kc('active',d.active))}, gewertet ${Math.round(AF()*100)} %)</span>`:''}</span><b class="num">${fmtInt(kcA(d.active))} kcal</b></div>
       <div><span class="grow">Ruheenergie${d.resting>0?'':curBMR()?' <span class="muted tiny">(Grundumsatz)</span>':''}</span><b class="num">${fmtInt(d.resting>0?d.resting:curBMR())} kcal</b></div>
       <div><span class="grow muted small">Grundumsatz aktuell${bmrSrc()?' ('+bmrSrc()+')':''}</span><span class="num small">${curBMR()?fmtInt(curBMR())+' kcal':'–'}</span></div>
-      <div><span class="grow"><b>${burnedFor(d)-(d.kcal||0)>=0?'Defizit':'Überschuss'}</b></span><b class="num ${defCls(hasNutr(d)?burnedFor(d)-(d.kcal||0):null)}">${hasNutr(d)?fmtInt(Math.abs(burnedFor(d)-(d.kcal||0)))+' kcal':'–'}</b></div></div>
+      ${tefOn()&&d.kcal>0?`<div><span class="grow">Verdauung <span class="muted tiny">(≈ 10 % der Zufuhr)</span></span><b class="num">${fmtInt(d.kcal*TEF_SHARE)} kcal</b></div>`:''}
+      <div><span class="grow"><b>${burnedFor(d,tk)-(d.kcal||0)>=0?'Defizit':'Überschuss'}</b></span><b class="num ${defCls(hasNutr(d)?burnedFor(d,tk)-(d.kcal||0):null)}">${hasNutr(d)?fmtInt(Math.abs(burnedFor(d,tk)-(d.kcal||0)))+' kcal':'–'}</b></div></div>
 `;
   const keys=Array.from({length:14},(_,i)=>ymd(addDays(new Date(),-i)));
   const html=`<button class="btn wide" data-a="push" data-v="nutrGoals">Ziele einstellen</button>
@@ -2120,7 +2138,7 @@ stats(c){
     html+=planCard(false)+`<div class="panel chart"><b>Trend · letzte 120 Tage</b>${trendChart(weightTrend(120))}<span class="muted tiny">Punkte = einzelne Wiegungen, Linie = geglätteter Trend. Der Trend zeigt die echte Entwicklung ohne tägliche Wasserschwankungen.</span></div>`;
     html+=perSel+`<div class="panel chart">${trendKpis(pts,'kg',true)}${lineChart(pts,'kg')}<span class="muted tiny">Durchschnitt aller Wiegungen pro ${c.per==='week'?'Woche':c.per==='month'?'Monat':'Jahr'}.</span></div>
       <h2>Gewicht eintragen</h2><div class="panel"><div class="minmax" style="grid-template-columns:1fr 1fr"><label class="field" for="wDate">Datum<input id="wDate" type="date" value="${todayKey()}"></label>
-      <label class="field" for="wVal">Gewicht (kg)<input id="wVal" type="text" inputmode="decimal" placeholder="82,4"></label></div>
+      <label class="field" for="wVal">Gewicht (kg)<input id="wVal" type="text" inputmode="decimal" placeholder="${latestWeight()?fmtRaw(latestWeight().v):'kg'}"></label></div>
       <button class="btn primary" data-a="saveWeight">Speichern</button><span class="muted tiny">Oder automatisch per Kurzbefehl aus Apple Health.</span></div>
       <h2>Einträge</h2><div class="list">${bodyRows.filter(k=>S.body[k].weight).slice(0,20).map(k=>`<div><span class="grow">${fmtDay(k)}</span><b class="num">${fmt1(S.body[k].weight)} kg</b><button class="xbtn" data-a="delBody" data-k="${k}" data-f="weight" aria-label="Eintrag löschen">×</button></div>`).join('')||'<div class="muted">Noch keine Einträge.</div>'}</div>`;
   }else if(c.seg==='body'){
@@ -2822,7 +2840,7 @@ Object.assign(VIEWS,{
 track(c){
   const k=c.k||todayKey(),tk=todayKey(),T=foodTotals(k),d=S.days[k]||{},tg=effNutrition(),wg=waterGoal(k);
   const ext=!T.kcal&&d.kcal>0&&d.nutrSrc!=='app';if(ext)['kcal','protein','fat','carbs','fiber'].forEach(x=>T[x]=d[x]||0);
-  const burned=burnedFor(d),hasBurn=(d.active||0)>0||(d.resting||0)>0,est=!hasBurn&&burned>0,bal=burned-T.kcal;
+  const burned=burnedFor(d,k),hasBurn=(d.active||0)>0||(d.resting||0)>0,est=!hasBurn&&burned>0,bal=burned-T.kcal;
   const kref=tg.kcal?(tg.kcal.max??tg.kcal.min):null,left=tg.kcal&&tg.kcal.max!=null?tg.kcal.max-T.kcal:null,R=50,C=2*Math.PI*R,pr=kref?Math.min(1,T.kcal/kref):0;
   const ring=`<div class="kring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="${R}"/><circle class="prg${left!=null&&left<0?' over':''}" cx="60" cy="60" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pr)}"/></svg>
     <div class="c"><b class="num">${fmtInt(T.kcal)}</b><span class="tiny muted">${kref?'von '+fmtInt(kref):'kcal'}</span></div></div>`;
@@ -3010,8 +3028,17 @@ function rateLimits(type,prio){   // % Körpergewicht pro Woche: rec = empfohlen
   return null}
 const PROT_PER_KG={lose:{muscle:2.4,balanced:2.2,fat:2},keep:{muscle:2.2,balanced:2,fat:2},gain:{muscle:2,balanced:1.8,fat:1.8}};
 function energyBase(){const keys=Array.from({length:14},(_,i)=>ymd(addDays(new Date(),-1-i)));
-  const rest=avgOf(keys,d=>kc('resting',d.resting)),act=avgOf(keys,d=>kcA(d.active)),steps=avgOf(keys,d=>d.steps||0),bmr=curBMR();
-  const cap=bmr?Math.round(bmr*1.15):null,restCapped=!!(rest&&cap&&rest.v>cap),base=rest?(restCapped?cap:rest.v):bmr;if(!base)return null;return{restCapped,restRaw:rest?Math.round(rest.v):null,base,act:act?act.v:300,actEst:!act,tdee:base+(act?act.v:300),bmr:bmr||base,steps:steps?steps.v:null,restMeasured:!!rest}}
+  const rest=avgOf(keys,d=>kc('resting',d.resting)),steps=avgOf(keys,d=>d.steps||0),bmr=curBMR(),w=latestWeight(),kg=w?w.v:null;
+  // aktive Energie je Tag: Apple Health, sonst aus Schritten und gebuchtem Training geschätzt (nie beides, keine Doppelzählung)
+  const acts=keys.map(k=>activeFor(S.days[k],k)).filter(a=>a.v>0),hN=acts.filter(a=>a.src==='health').length,eN=acts.length-hN;
+  const act=acts.length?acts.reduce((a,x)=>a+x.v,0)/acts.length:null;
+  const cap=bmr?Math.round(bmr*1.15):null,restCapped=!!(rest&&cap&&rest.v>cap),base=rest?(restCapped?cap:rest.v):bmr;if(!base)return null;
+  // Bestandteile der Aktivität (Schätzung zur Einordnung): Schritte, Krafttraining (gebuchte Einheiten der letzten 4 Wochen), Alltag
+  const k28=new Set(Array.from({length:28},(_,i)=>ymd(addDays(new Date(),-1-i)))),spw=S.sessions.filter(x=>k28.has(x.date)).length/4;
+  const comp=kg?{steps:Math.round((steps?steps.v:0)/1000*STEP_KCAL_PER_KG*kg),train:Math.round(spw*TRAIN_KCAL_PER_KG*kg/7),neat:Math.round(bmr?bmr*0.08:150)}:null;
+  const a=act!=null?act:300;
+  return{restCapped,restRaw:rest?Math.round(rest.v):null,base,act:a,actEst:act==null,actFromSteps:act!=null&&hN===0,healthDays:hN,estDays:eN,
+    tdee:base+a,bmr:bmr||base,steps:steps?steps.v:null,restMeasured:!!rest,spw,comp,kg,tef:tefOn(),calib:_calibUsed,af:AF()}}
 const r05k=x=>Math.round(x*20)/20;   // auf 0,05 kg
 function goalCalc(over={}){
   const g=Object.assign(G(),over),w=latestWeight(),P=S.profile,e=energyBase(),out={g,issues:[]};
@@ -3029,13 +3056,13 @@ function goalCalc(over={}){
   let stepTarget=health,stepExtra=0;
   if(type==='lose'&&g.stepShare>0){const want=Math.abs(delta)*g.stepShare/100;stepExtra=want/kps;stepTarget=Math.max(health,Math.round(((cur||health)+stepExtra)/500)*500)}
   const stepBonus=cur?Math.max(0,stepTarget-cur)*kps:0;   // mehr Schritte als bisher = mehr Verbrauch
-  const tdee=e.tdee+stepBonus,intake=Math.round((tdee+delta)/10)*10;
+  const tdeeCore=e.tdee+stepBonus,tefF=e.tef?TEF_SHARE:0,intake=Math.round((tdeeCore+delta)/(1-tefF)/10)*10,tef=Math.round(intake*tefF),tdee=tdeeCore+tef;
   const ppk=bmi&&bmi>=30?Math.min(PROT_PER_KG[type][g.prio],1.6):PROT_PER_KG[type][g.prio],prot=Math.round(ppk*kg),fat=Math.round(Math.max(0.8*kg,intake*0.25/9)),carbs=Math.max(0,Math.round((intake-prot*4-fat*9)/4));
   const floor=P.sex==='w'?1200:1500;
   const weeks=byW!=null?Math.max(0,byW):tw&&pace>0&&type!=='keep'?Math.abs(tw-kg)/pace:null;
   // sicherstes schnellstes Tempo: Gesundheitsgrenze und Kalorien-Untergrenze
-  const hardPace=L?kg*L.hard/100:0,floorPace=type==='lose'?Math.max(0,(e.tdee+stepBonus-(P.sex==='w'?1200:1500))*7/KCAL_PER_KG):hardPace,safePace=Math.max(0.05,Math.min(hardPace,floorPace));
-  Object.assign(out,{byW,safePace,kg,tw,type,L,pace,recPace,maxPace,pct,delta,tdee,baseTdee:e.tdee,intake,prot,ppk,fat,carbs,floor,weeks,e,refW,health,stepTarget,stepExtra,stepBonus,kps,cur,
+  const hardPace=L?kg*L.hard/100:0,floorPace=type==='lose'?Math.max(0,((e.tdee+stepBonus)/(1-tefF)-(P.sex==='w'?1200:1500))*7/KCAL_PER_KG):hardPace,safePace=Math.max(0.05,Math.min(hardPace,floorPace));
+  Object.assign(out,{byW,safePace,kg,tw,type,L,pace,recPace,maxPace,pct,delta,tdee,tdeeCore,tef,baseTdee:e.tdee,intake,prot,ppk,fat,carbs,floor,weeks,e,refW,health,stepTarget,stepExtra,stepBonus,kps,cur,
     date:weeks!=null?addDays(new Date(),Math.round(weeks*7)):null});
   // Machbarkeit
   const I=out.issues,fmtP=x=>x.toLocaleString('de-DE',{maximumFractionDigits:2});
@@ -3056,14 +3083,34 @@ function goalCalc(over={}){
   if(type==='lose'&&g.prio==='muscle'&&!I.some(i=>i[0]==='bad'))I.push(['info','Muskeln aufbauen beim Abnehmen','Klappt vor allem bei Einsteigern, nach Pausen oder mit mehr Körperfett: kleines Defizit, viel Protein, schweres Krafttraining. Erwarte langsamere Fortschritte auf der Waage.']);
   if(type==='keep'&&g.prio==='muscle')I.push(['info','Rekomposition','Gewicht halten und dabei Muskeln aufbauen geht langsamer als im Überschuss, funktioniert aber gut mit viel Protein und progressivem Training.']);
   if(type==='keep'&&g.prio==='fat')I.push(['info','Leichtes Defizit','„Halten“ mit Fettabbau zuerst rechnet mit ca. 10 % unter deinem Verbrauch. Die Waage bewegt sich kaum, der Bauchumfang meist schon.']);
-  if(e.actEst)I.push(['info','Verbrauch geschätzt','Für die aktive Energie fehlen Daten aus Apple Health. Ich rechne mit 300 kcal. Synchronisiere ein paar Tage, dann wird es genauer.']);
+  if(e.actEst)I.push(['info','Verbrauch geschätzt','Für die aktive Energie fehlen Daten aus Apple Health, Schritte und Trainings. Ich rechne vorerst mit 300 kcal. Synchronisiere ein paar Tage, dann wird es genauer.']);
+  else if(e.actFromSteps)I.push(['info','Aktivität aus Schritten und Training geschätzt','Apple Health liefert keine aktive Energie. Ich rechne sie aus deinen Schritten und gebuchten Trainings. Mit aktiver Energie aus Health wird es genauer.']);
   out.level=I.some(i=>i[0]==='bad')?'bad':I.some(i=>i[0]==='warn')?'warn':'ok';
   return out}
+// Verbrauch transparent: Ruhe + Aktivität (Schritte, Training, Alltag) + Verdauung, dann Defizit/Überschuss
+function energyBreakdown(R){const e=R.e,c=e.comp||{},af=Math.round((e.af||1)*100),sum=(c.steps||0)+(c.train||0)+(c.neat||0);
+  const sc=x=>e.actEst?x:sum?Math.round(x*e.act/sum):x;   // Anteile auf die tatsächlich gerechnete Aktivität skalieren
+  const row=(l,v,sub,cls)=>`<tr class="${cls||''}"><td>${l}${sub?`<span class="tiny muted">${sub}</span>`:''}</td><td class="num">${v}</td></tr>`;
+  const restSub=e.restMeasured?(e.restCapped?`Apple Health Ø ${fmtInt(e.restRaw)}, begrenzt auf Formel + 15 %`:'Apple Health, Ø 14 Tage'):'Grundumsatz nach Formel (keine Ruheenergie aus Health)';
+  const actSub=e.actEst?'noch keine Daten, vorläufig':e.actFromSteps?'geschätzt aus Schritten und Training':`Apple Health, ${af} % gewertet${e.calib?' (Abgleich mit der Waage)':S.settings.actMode==='fix'?' (fest eingestellt)':S.settings.actMode==='raw'?'':' (vorsichtig, Uhren überschätzen)'}${e.estDays?`, ${e.estDays} Tag${e.estDays===1?'':'e'} aus Schritten geschätzt`:''}`;
+  return `<div class="calcbase small"><b>So setzt sich dein Verbrauch zusammen</b><span class="tiny muted">Ø der letzten 14 Tage · Gewicht ${fmt1(R.kg)} kg${latestWeight()?` vom ${fmtDay(latestWeight().k)}`:''}</span>
+    <table class="ebd"><tbody>
+    ${row('Ruheenergie',fmtInt(e.base),restSub)}
+    ${row('Aktivität',fmtInt(e.act),actSub)}
+    ${!e.actEst&&e.comp?`${row('· Schritte',`≈ ${fmtInt(sc(c.steps))}`,`Ø ${fmtInt(e.steps||0)} pro Tag`,'sub')}${row('· Krafttraining',`≈ ${fmtInt(sc(c.train))}`,`Ø ${fmt1(e.spw)} Einheiten pro Woche (gebucht, 4 Wochen)`,'sub')}${row('· Alltagsbewegung',`≈ ${fmtInt(sc(c.neat))}`,'Stehen, Haushalt, kleine Wege','sub')}`:''}
+    ${R.stepBonus>0?row('Mehr Schritte laut Plan',`+ ${fmtInt(R.stepBonus)}`,`Ziel ${fmtInt(R.stepTarget)} statt Ø ${fmtInt(R.cur||0)} Schritte`):''}
+    ${R.tef?row('Verdauung',`+ ${fmtInt(R.tef)}`,'ca. 10 % der Zufuhr, fehlt in Apple Health'):row('Verdauung','enthalten','steckt im Abgleich mit der Waage')}
+    ${row('<b>Verbrauch</b>',`<b>${fmtInt(R.tdee)}</b>`,'','sum')}
+    ${R.delta?row(R.delta<0?'Defizit für dein Tempo':'Überschuss für dein Tempo',`${R.delta<0?'−':'+'} ${fmtInt(Math.abs(R.delta))}`,R.pace?`${R.pace.toLocaleString('de-DE')} kg pro Woche × 7.700 kcal ÷ 7`:''):''}
+    ${row('<b>Täglich essen</b>',`<b>${fmtInt(R.intake)} kcal</b>`,'','sum')}
+    </tbody></table>
+    ${e.calib?`<span class="tiny muted">Die Aktivität ist mit deiner Waage abgeglichen: Sie zählt so viel, wie dein Gewichtsverlauf tatsächlich zeigt (${Math.round((e.af||1)*100)} % des Health-Werts). Schritte, Training und Alltag sind darin anteilig aufgeteilt.</span>`:''}
+    <span class="tiny muted">Schritte und Training stecken bereits in der aktiven Energie von Apple Health und werden nicht doppelt gezählt. Fehlt sie an einem Tag, rechne ich diesen Tag aus Schritten und Training. Dein Zielgewicht bestimmt nur Richtung und Dauer.</span></div>`}
 function goalResHtml(R){
   if(R.missing)return `<div class="panel"><b>Noch nicht berechenbar</b><span class="small">${R.missing}</span><button class="btn sm" data-a="push" data-v="profile">Zum Profil</button></div>`;
   const lv={ok:['Realistisch','Dein Ziel passt so.'],warn:['Machbar, aber ehrgeizig','Lies die Hinweise unten.'],bad:['So nicht realisierbar','Pass Tempo oder Ziel an.']}[R.level];
   const dl=R.delta,dtx=R.type==='keep'&&!dl?'Ausgeglichen':`${dl<0?'Defizit':'Überschuss'} ${fmtInt(Math.abs(dl))} kcal`;
-  return `<div class="calcbase small">Gerechnet mit deinem <b>aktuellen Gewicht ${fmt1(R.kg)} kg</b>${latestWeight()?` (Wiegung vom ${fmtDay(latestWeight().k)})`:''}: Verbrauch ≈ ${fmtInt(R.tdee)} kcal ${R.delta<0?'−':'+'} ${fmtInt(Math.abs(R.delta))} kcal = <b>${fmtInt(R.intake)} kcal</b>. Dein Zielgewicht bestimmt nur Richtung und Dauer.</div><div class="panel gres g-${R.level}"><div class="rowflex" style="align-items:center"><span><b class="gtitle">${lv[0]}</b><br><span class="muted small">${lv[1]}</span></span><span class="gbadge">${R.level==='ok'?'✓':R.level==='warn'?'!':'×'}</span></div>
+  return `${energyBreakdown(R)}<div class="panel gres g-${R.level}"><div class="rowflex" style="align-items:center"><span><b class="gtitle">${lv[0]}</b><br><span class="muted small">${lv[1]}</span></span><span class="gbadge">${R.level==='ok'?'✓':R.level==='warn'?'!':'×'}</span></div>
       <div class="gbig"><span class="tiny muted">Täglich essen</span><b class="num">${fmtInt(R.intake)} kcal</b><span class="small muted">Verbrauch ≈ ${fmtInt(R.tdee)} kcal · ${dtx}</span></div>
       <div class="kpis"><div class="kpi"><b>${fmtInt(R.prot)} g</b><span>Eiweiß (${fmt1(R.ppk)} g/kg)</span></div><div class="kpi"><b>${fmtInt(R.carbs)} g</b><span>Kohlenhydrate</span></div><div class="kpi"><b>${fmtInt(R.fat)} g</b><span>Fett</span></div></div>
       ${R.weeks!=null?`<div class="fc"><span class="tiny muted">Zielgewicht ${fmt1(R.tw)} kg erreicht in</span><b>ca. ${R.weeks<1.5?Math.max(1,Math.round(R.weeks*7))+' Tagen':Math.round(R.weeks)+' Wochen'} · ${R.date.toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'})}</b><span class="tiny muted">bei ${R.pace.toLocaleString('de-DE')} kg pro Woche (${fmt1(R.pct)} % deines Gewichts)</span></div>`:''}
@@ -3092,7 +3139,7 @@ Object.assign(VIEWS,{goals(){
     ${activePlan()?`<h2>Laufender Plan</h2>${planCard(true)}<h2>Neu planen</h2>`:''}<div id="goalres">${goalResHtml(R)}</div>
     <h2>Schritte</h2><div id="goalsteps">${goalStepsHtml(R)}</div>
     ${fold('gSrc','So wird gerechnet','Grundlagen und Quellen',`<ul class="steps-guide small" style="padding-left:18px;margin:0">
-      <li><b>Verbrauch:</b> Ø Ruheenergie + Ø aktive Energie der letzten 14 Tage aus Apple Health, sonst Grundumsatz nach Mifflin-St Jeor.</li>
+      <li><b>Verbrauch:</b> Ø Ruheenergie (Apple Health, sonst Grundumsatz nach Mifflin-St Jeor) + Ø aktive Energie der letzten 14 Tage + Verdauung (ca. 10 % der Zufuhr). Die aktive Energie enthält Schritte und Training; fehlt sie an einem Tag, schätze ich sie aus Schritten (≈ 0,5 kcal je kg und 1.000 Schritte), gebuchtem Krafttraining (≈ 3 kcal je kg pro Einheit) und Alltagsbewegung. Uhren überschätzen die aktive Energie, deshalb wird sie gewertet und, sobald möglich, mit der Waage abgeglichen.</li>
       <li><b>Abnehmen:</b> 0,5–1 % des Körpergewichts pro Woche, um Muskeln zu erhalten (Helms et al. 2014). Mit „Muskeln zuerst“ höchstens ca. 0,5 %.</li>
       <li><b>Zunehmen:</b> ca. 0,25–0,5 % pro Woche bei 10–20 % Überschuss (Iraki et al. 2019). Mit „Fettabbau zuerst“ langsamer.</li>
       <li><b>Energie:</b> 1 kg Körpergewicht ≈ 7.700 kcal. Untergrenze: Grundumsatz bzw. 1.500 kcal (Männer) / 1.200 kcal (Frauen).</li>
@@ -3268,7 +3315,7 @@ function planChart(p){const tr=planTrend(p);const end=planEnd(p),today=new Date(
   s+=`<text x="${pl}" y="${H-6}">${fmtDay(ymd(t0))}</text><text x="${W-pr}" y="${H-6}" text-anchor="end">${fmtDay(ymd(last))}</text></svg>`;
   return s+`<div class="legend"><span><i class="lg lg-plan"></i>Soll-Kurve</span><span><i class="lg lg-band"></i>Toleranz ±${fmt1(tol)} kg</span><span><i class="lg lg-trend"></i>Trend</span><span><i class="dot nodata"></i>Wiegung</span></div>`}
 function adjustOptions(st){const p=st.p,d=planDir(p),e=energyBase();if(!e)return{missing:true};
-  const base=st.real?st.real.tdee:e.tdee,planIntake=Math.round((base+d*p.pace*KCAL_PER_KG/7)/10)*10,floor=S.profile.sex==='w'?1200:1500,maxPace=st.cur*st.L.max/100;
+  const base=st.real?st.real.tdee:e.tdee,planIntake=Math.round((base+d*p.pace*KCAL_PER_KG/7)/(st.real||!e.tef?1:1-TEF_SHARE)/10)*10,floor=S.profile.sex==='w'?1200:1500,maxPace=st.cur*st.L.max/100;
   const behind=d<0?st.diff:-st.diff,opts=[];
   if(st.level==='behind'&&behind>0)[2,4,6].forEach(n=>{const extra=behind*KCAL_PER_KG/(n*7),intake=Math.round((planIntake+d*extra)/10)*10,tot=p.pace+behind/n;
     const ok=intake>=floor&&tot<=maxPace+0.001;opts.push({id:'c'+n,kind:'catchup',weeks:n,intake,tot,ok,why:ok?'':(intake<floor?`unter ${fmtInt(floor)} kcal`:`Tempo ${fmt1(tot)} kg/Woche über deiner Grenze von ${fmt1(maxPace)} kg`)})});
