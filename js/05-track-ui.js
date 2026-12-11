@@ -16,7 +16,7 @@ track(c){
         ${stat(left!=null?(left>=0?'Noch frei bis Ziel':'Über dem Ziel'):'Kalorienziel',left!=null?fmtInt(Math.abs(left))+' kcal':'offen',left!=null&&left<0?'neg':'')}</div></div>
       <div class="mgrid">${macroBar('Eiweiß',T.protein,tg.protein,'g','k-nutrition')}${macroBar('Kohlenhydrate',T.carbs,tg.carbs,'g','k-nutrition')}${macroBar('Fett',T.fat,tg.fat,'g','k-nutrition')}${macroBar('Ballaststoffe',T.fiber,tg.fiber,'g','k-nutrition')}</div>${protLeft(T,tg,k)}
       ${ext?'<span class="muted tiny">Werte aus dem Sync (FatSecret). Sobald du hier etwas einträgst, zählt dein Tagebuch.</span>':''}
-      ${est?`<span class="muted tiny">Verbrannt = Grundumsatz. Mit Sync kommen aktive und Ruhe-kcal aus Apple Health dazu.</span>`:''}${bmrLine()}</div>`;
+      ${est?`<span class="muted tiny">Verbrannt = Grundumsatz. Mit Sync kommen aktive und Ruhe-kcal aus Apple Health dazu.</span>`:''}</div>`;
   const L=S.foodLog[k]||[];
   const entRow=e=>{const n=entryNut(e);return `<button class="ment" data-a="entryEdit" data-e="${e.id}" data-k="${k}"><span class="grow"><span class="mn">${esc(e.snap.name)}</span><span class="tiny muted">${e.pu?`${fmt1(e.pu.cnt)} × ${esc(e.pu.name)} (${fmtInt(e.amt)} ${e.snap.unit})`:`${fmt1(e.amt)} ${e.snap.unit}`}${n.kcal?` · E ${fmt1(n.protein)} · KH ${fmt1(n.carbs)} · F ${fmt1(n.fat)}`:''}</span></span><span class="num small">${fmtInt(n.kcal)}</span></button>`};
   const meals=MEAL_DEF.filter(([m])=>m!=='drinks').map(([m,t])=>{const es=L.filter(e=>e.meal===m),sum=es.reduce((a,e)=>a+entryNut(e).kcal,0);

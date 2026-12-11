@@ -220,3 +220,6 @@ nav.tabs .fab svg{width:28px;height:28px;stroke-width:2.4}
 .tgl input:focus-visible+i{outline:2px solid var(--fg);outline-offset:2px}
 .dots .dot{width:6px;height:6px}.dot.booked{background:var(--c-gym)}
 @media (prefers-reduced-motion:reduce){.sheetbox,.sheetbg{animation:none}.rg .rp{transition:none}}
+
+.herolink{display:block;width:100%;background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.herolink:active{opacity:.85}

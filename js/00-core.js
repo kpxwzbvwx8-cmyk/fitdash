@@ -1,7 +1,7 @@
 "use strict";
 
 
-const APP_VERSION="2.0.2";
+const APP_VERSION="2.0.3";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -381,7 +381,7 @@ function curBMR(){return S.settings.bmr||estBMR()||null}
 function bmrSrc(){return S.settings.bmr?'manuell':estBMR()?'berechnet':null}
 function measuredRest(){const v=[];for(let i=1;i<=14;i++){const d=S.days[ymd(addDays(new Date(),-i))];const r=d&&kc('resting',d.resting);if(r>0)v.push(r)}return v.length>=3?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null}
 function bmrLine(){const b=curBMR();if(!b)return '<span class="small st-pending">Grundumsatz unbekannt: Größe, Geburtsjahr und Geschlecht im Profil ergänzen, dann rechnet FitDash ihn automatisch.</span>';const w=latestWeight(),m=measuredRest();
-  return `<span class="muted tiny bmrl">Grundumsatz aktuell: <b>${fmtInt(b)} kcal</b> · ${S.settings.bmr?'manuell eingetragen':`automatisch aus ${fmt1(w.v)} kg, Größe, Alter`}${m?` · Apple Health Ø Ruhe: ${fmtInt(m)} kcal`:''}</span>${m&&m>b*1.15?`<span class="small st-pending">Apple Health meldet deutlich mehr Ruheenergie als die Formel (+${Math.round((m/b-1)*100)} %). Zur Sicherheit rechnet FitDash mit höchstens ${fmtInt(b*1.15)} kcal Ruheverbrauch, sonst würden Kalorienziel und Defizit zu hoch ausfallen. Prüf im Kurzbefehl, ob Ruheenergie nur von einer Quelle kommt (Apple Watch).</span>`:''}`}
+  return `<span class="muted tiny bmrl">Grundumsatz aktuell: <b>${fmtInt(b)} kcal</b> · ${S.settings.bmr?'manuell eingetragen':`automatisch aus ${fmt1(w.v)} kg, Größe, Alter`}${m?` · Apple Health Ø Ruhe: ${fmtInt(m)} kcal`:''}</span>`}
 function estBMR(){const p=S.profile||{},w=latestWeight(),a=ageYears();if(!w||!p.height||a==null||!p.sex)return null;return Math.round(10*w.v+6.25*p.height-5*a+(p.sex==='m'?5:-161))}
 // Körperfett: gemessen > US-Navy-Formel (Umfänge) > Schätzung aus BMI (Deurenberg)
 function bodyFat(){

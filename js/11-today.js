@@ -24,19 +24,14 @@ function energyHero(tk){
   const mac=(l,v,t)=>{const r=t&&(t.min??t.max);return `<div class="hm"><span class="tiny">${l}</span><b class="num">${fmtInt(v)}<small>${r?' / '+fmtInt(r):''} g</small></b><i style="--p:${r?Math.min(1,v/r):0}"></i></div>`};
   return `<section class="hero h-food">
     <button class="herohd" data-a="goArea" data-t="track" data-s="today"><span>Ernährung heute</span><span class="go">Öffnen ›</span></button>
-    <div class="herobody">
+    <button class="herolink" data-a="goArea" data-t="track" data-s="today" aria-label="Ernährung öffnen"><div class="herobody">
       <div class="heroring">${ringSvg(ref?T.kcal/ref:0,132,over?'over':'',12)}<div class="hc"><b class="num">${left!=null?fmtInt(Math.abs(left)):fmtInt(T.kcal)}</b><span>${left!=null?(over?'kcal drüber':'kcal frei'):'kcal gegessen'}</span></div></div>
       <div class="herostats">
         <div class="hs"><span class="tiny">Gegessen</span><b class="num">${fmtInt(T.kcal)}<small>${ref?' / '+fmtInt(ref):''}</small></b></div>
         <div class="hs"><span class="tiny">Verbraucht</span><b class="num">${burned?fmtInt(burned):'–'}</b></div>
         <div class="hs"><span class="tiny">${burned-T.kcal>=0?'Defizit':'Überschuss'}</span><b class="num ${T.kcal&&burned?(burned-T.kcal>=0?'pos':'neg'):''}">${T.kcal&&burned?fmtInt(Math.abs(burned-T.kcal)):'–'}</b></div>
       </div></div>
-    <div class="heromac">${mac('Eiweiß',T.protein,tg.protein)}${mac('Kohlenhydrate',T.carbs,tg.carbs)}${mac('Fett',T.fat,tg.fat)}</div>
-    <div class="heroact">
-      <button class="btn primary" data-a="qa" data-k="food">+ Essen</button>
-      <button class="btn" data-a="qa" data-k="scan">Barcode</button>
-      <button class="btn water" data-a="water" data-v="250" data-k="${tk}">+250 ml <small class="num">${fmt1(T.water/1000)}/${fmt1(wg/1000)} l</small></button>
-    </div>
+    <div class="heromac">${mac('Eiweiß',T.protein,tg.protein)}${mac('Kohlenhydrate',T.carbs,tg.carbs)}${mac('Fett',T.fat,tg.fat)}</div></button>
     ${T.ext?'<span class="tiny muted">Werte aus dem Sync (z. B. FatSecret). Sobald du selbst etwas einträgst, zählt dein Tagebuch.</span>':''}
   </section>`;
 }
