@@ -38,9 +38,11 @@ CHECKS=[
  ("Sync: mehrere Tage mit Einheit", "()=>{const k=ymd(addDays(new Date(),-3)),k2=ymd(addDays(new Date(),-4));importText('FITDASH\\ndatum: '+k+'\\naktiv: 512 kcal\\nFITDASH\\ndatum: '+k+'\\nruhe: 1.720 kcal\\nFITDASH\\ndatum: '+k2+'\\naktiv: 300');return [S.days[k].active,S.days[k].resting,S.days[k2].active]}", [512,1720,300]),
  ("Mahlzeit wie gestern kopieren", "()=>{const y=ymd(addDays(new Date(),-1)),k=todayKey();S.foods.t1={id:'t1',name:'Quark',unit:'g',n:{kcal:67,protein:12,fat:0.2,carbs:4},portions:[],uses:1,last:250};S.foodLog={};addEntry(y,S.foods.t1,250,'breakfast');copyEntries(k,'breakfast',mealEntries(y,'breakfast'));return mealEntries(k,'breakfast').length}", 1),
  ("Was passt noch schlägt Protein vor", "()=>{const h=fitSuggest(todayKey());return h.includes('Quark')||h===''}", True),
+ ("Rezept: Portion richtig gerechnet", "()=>{const f=saveRecipe({name:'Oats',servings:2,items:[{fid:'x',name:'Hafer',amt:100,n:{kcal:370,protein:13,fat:7,carbs:59}},{fid:'y',name:'Skyr',amt:300,n:{kcal:63,protein:11,fat:0.2,carbs:4}}]});const P=f.portions[0];return [P.amt,Math.round(f.n.kcal*P.amt/100)]}", [200,280]),
+ ("Rezept: Kochgewicht", "()=>{const f=saveRecipe({name:'Reis',servings:4,cooked:1000,items:[{fid:'r',name:'Reis roh',amt:400,n:{kcal:350,protein:7,fat:1,carbs:78}}]});return [f.portions[0].amt,f.n.kcal]}", [250,140]),
  ("Einheit Packung", "()=>{const f=offToFood({code:'9',product_name:'Skyr',nutriments:{'energy-kcal_100g':63},quantity:'500 g'});return f.portions[0].amt}", 500),
 ]
-VIEWS_CTX={'template':"{id:'a'}",'tedit':"{draft:{name:'x',exercises:[]}}",'session':"{draft:{title:'A',templateId:'a',date:todayKey(),ex:[{name:'Bankdrücken',sets:[{w:'',r:''}]}]}}",
+VIEWS_CTX={'template':"{id:'a'}",'recipeEdit':"{draft:rcDraft(null),pick:true}",'tedit':"{draft:{name:'x',exercises:[]}}",'session':"{draft:{title:'A',templateId:'a',date:todayKey(),ex:[{name:'Bankdrücken',sets:[{w:'',r:''}]}]}}",
  'splitEdit':"{id:'s'}",'splitView':"{id:'s'}",'foodAmount':"{fid:'water',k:todayKey(),meal:'drinks'}",'foodEdit':"{draft:newFoodDraft()}",'week':"{k:ymd(weekStart(new Date()))}",
  'day':"{k:todayKey()}",'suppFix':"{src:'plan',base:S.supps,sel:[],result:null}",'suppPlan':"{step:'pick',sel:[]}",'suppEdit':"{draft:toDraft(S.supps[0])}",'supp':"{id:(S.supps[0]||{}).id}"}
 async def main():

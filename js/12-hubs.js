@@ -38,6 +38,7 @@ Object.assign(VIEWS,{food(c){
     html=`${r.html||''}<div class="list">
       <button class="rowbtn" data-a="push" data-v="waterGoal"><span class="grow"><b>Trinkziel</b><span class="muted small">${fmt1(waterGoal(tk)/1000)} l pro Tag</span></span><span class="chev">›</span></button>
       <button class="rowbtn" data-a="push" data-v="goals"><span class="grow"><b>Ziel & Plan</b><span class="muted small">Zielgewicht, Tempo und daraus deine Kalorien</span></span><span class="chev">›</span></button>
+      <button class="rowbtn" data-a="push" data-v="recipes"><span class="grow"><b>Meine Rezepte</b><span class="muted small">${recipes().length} gespeichert · Gerichte mit einem Tipp eintragen</span></span><span class="chev">›</span></button>
       <button class="rowbtn" data-a="push" data-v="foods"><span class="grow"><b>Meine Lebensmittel</b><span class="muted small">${Object.keys(S.foods||{}).length} gespeichert</span></span><span class="chev">›</span></button></div>`;sub='Kalorien, Makros, Trinken'}
   return{title:'Ernährung',sub,status:seg==='today'&&(c.k||tk)===tk?nutrStatus(tk):null,top,html}},
 

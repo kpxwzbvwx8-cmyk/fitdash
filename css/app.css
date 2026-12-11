@@ -251,3 +251,7 @@ nav.tabs .fab svg{width:28px;height:28px;stroke-width:2.4}
 .mxtra{display:flex;flex-wrap:wrap;gap:6px;padding-top:6px}.mxtra button{border:0;background:var(--surface-2);color:var(--fg);font:inherit;font-size:13px;font-weight:600;border-radius:999px;padding:7px 12px;cursor:pointer}
 .mxtra button.ghost{background:none;border:1.5px dashed var(--line);color:var(--muted)}
 .fitsug{display:flex;flex-direction:column;gap:6px}.fitsug .chips button{font-size:12.5px}
+
+.rcrow{display:grid;grid-template-columns:1fr 70px auto 28px;gap:8px;align-items:center}.rcrow .grow{display:flex;flex-direction:column;min-width:0}.rcrow input{text-align:right}
+.rcpick{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}.rcpick .list{max-height:320px;overflow:auto}
+.unithint{display:flex;flex-direction:column;gap:6px;background:var(--surface-2);border-radius:12px;padding:10px 12px}

@@ -35,7 +35,7 @@ track(c){
 foodAdd(c){const q=norm(c.q||''),fs=Object.values(S.foods),k=c.k||todayKey(),m=c.meal||mealNow();
   const match=f=>!q||norm(f.name+' '+(f.brand||'')+' '+(f.barcode||'')).includes(q);
   const recent=fs.filter(f=>f.lastUsed&&match(f)&&(m==='drinks'?f.drink:true)).sort((a,b)=>b.lastUsed-a.lastUsed).slice(0,8);
-  const mine=fs.filter(f=>match(f)&&!recent.includes(f)).sort((a,b)=>(b.uses||0)-(a.uses||0)||a.name.localeCompare(b.name)).slice(0,40);
+  const mine=fs.filter(f=>match(f)&&!recent.includes(f)&&(q||!f.recipe)).sort((a,b)=>(b.uses||0)-(a.uses||0)||a.name.localeCompare(b.name)).slice(0,40);
   const top=`<div class="seg mealseg">${MEAL_DEF.map(([x,t])=>`<button class="${m===x?'on':''}" data-a="faMeal" data-m="${x}">${t.replace('Mittagessen','Mittag').replace('Abendessen','Abend')}</button>`).join('')}</div>
     <div class="scanbtns"><button class="btn primary" data-a="scan" data-m="${m}" data-k="${k}">${'<svg class="i" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>'} Barcode scannen</button>
       <label class="btn" for="bcPhoto" style="cursor:pointer">Foto vom Barcode</label><input id="bcPhoto" type="file" accept="image/*" capture="environment" hidden></div>
