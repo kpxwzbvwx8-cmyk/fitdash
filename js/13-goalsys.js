@@ -87,7 +87,9 @@ function todayGoalsHtml(k){const dg=dayGoals(k),wg=activeGoals('week').map(g=>({
 // Tagesansicht im Verlauf: Ziele des Tages und der Woche oben
 {const _day=VIEWS.day;VIEWS.day=function(c){const r=_day(c),k=c.k,dg=dayGoals(k),wg=weekGoals(weekStart(parseYmd(k))).filter(x=>x.g.scope==='week');
   const row=(x,st,txt)=>`<button class="rowbtn" data-a="goArea" data-t="${x.g.go[0]}" data-s="${x.g.go[1]}"><span class="gdot a-${x.g.area}">${x.g.icon()}</span><span class="grow"><b>${x.g.name}</b><span class="muted small num">${txt}</span></span>${chip(st)}</button>`;
-  const sc=dayScore(k),blk=dg.length||wg.length?`<div class="sect"><h2>Ziele an diesem Tag</h2><span class="muted small">${sc.n?`${sc.met} von ${sc.n}`:''}</span></div><div class="list">${dg.map(x=>row(x,x.r.st,x.r.txt)).join('')}${wg.map(x=>row(x,x.st,x.txt+' (Woche)')).join('')}</div>`:'';
+  const sc=dayScore(k),dp=dayPct(k),ord={missed:0,pending:1,met:2,nodata:3},dgs=[...dg].sort((a,b)=>ord[a.r.st]-ord[b.r.st]),miss=dg.filter(x=>x.r.st==='missed').map(x=>x.g.name);
+  const head=dp!=null?`<div class="panel dayscore"><div class="dsring" style="--c:${pctColor(dp)};--p:${dp}"><b class="num">${dp}<small>%</small></b></div><span class="grow"><b>${dp>=100?'Alle Tagesziele erreicht':isT(k)?'Tagesziele bisher':'Tagesziele erreicht'}</b><span class="small muted">${sc.met} von ${sc.n} voll erreicht${miss.length?` · verfehlt: ${miss.join(', ')}`:''}</span></span></div>`:'';
+  const blk=dg.length||wg.length?`<div class="sect"><h2>Ziele an diesem Tag</h2></div>${head}<div class="list">${dgs.map(x=>row(x,x.r.st,x.r.txt+(x.r.st!=='nodata'?` · ${Math.round((goalCredit(x.g,x.r)??0)*100)} %`:''))).join('')}${wg.map(x=>row(x,x.st,x.txt+' (Woche)')).join('')}</div>`:'';
   return Object.assign(r,{top:blk+(r.top||'')})}}
 
 // Zielübersicht: was zählt in Bewertung und Kalender, mit aktuellem Stand
@@ -101,6 +103,12 @@ function todayGoalsHtml(k){const dg=dayGoals(k),wg=activeGoals('week').map(g=>({
 Object.assign(INPUTS,{goalOn(el){const o=S.settings.goalOff=S.settings.goalOff||{};if(el.checked)delete o[el.dataset.id];else o[el.dataset.id]=true;save()}});
 
 // Kalender: Punkte je aktivem Tagesziel, dazu Training gebucht
-function calDots(k){const fut=k>todayKey(),dots=fut?[]:dayGoals(k).map(x=>`<i class="dot ${x.r.st} a-${x.g.area}" title="${x.g.name}: ${ST_LBL[x.r.st]}"></i>`);
-  if(S.sessions.some(s=>s.date===k))dots.push('<i class="dot booked a-gym" title="Training gebucht"></i>');return dots.join('')}
-function calLegend(){const dg=activeGoals('day');return `<span class="small"><b>Punkte je Tag:</b> ${dg.map(g=>g.name).concat(['Training gebucht']).join(' · ')}</span>`}
+// Erfolgsmatrix: jedes Tagesziel gibt 0–100 % (erreicht = 100 %, verfehlt = halber Anteil, heute laufend = Anteil), der Tag ist der Durchschnitt
+function goalCredit(g,r){if(r.st==='met')return 1;if(r.st==='nodata')return null;
+  if(g.id==='kcal'&&r.p>1)return Math.max(0,1-(r.p-1)*4);   // über dem Limit: 10 % drüber = 60 %
+  const p=Math.min(1,Math.max(0,r.p||0));return r.st==='missed'?p*0.5:p}   // verfehlt zählt nur halb
+function dayPct(k){if(k>todayKey())return null;const xs=dayGoals(k).map(x=>goalCredit(x.g,x.r)).filter(v=>v!=null);return xs.length?Math.round(xs.reduce((a,v)=>a+v,0)/xs.length*100):null}
+function pctColor(x){x=Math.max(0,Math.min(100,x));const f=Math.pow(x/100,1.8);return `hsl(${Math.round(4+f*136)} ${Math.round(55+f*30)}% ${Math.round(54-f*12)}%)`}
+function calDots(k){const v=dayPct(k);if(v==null)return '';return `<i class="sdot${isT(k)?' live':''}" style="--c:${pctColor(v)}" title="${v} % der Tagesziele"></i>`}
+function calLegend(){const dg=activeGoals('day');return `<span class="small"><b>Ein Punkt pro Tag:</b> Je grüner, desto mehr deiner Tagesziele hast du erreicht (${dg.map(g=>g.name).join(', ')||'noch keine Ziele'}). Tag antippen zeigt Prozent und was gefehlt hat.</span>
+  <div class="pctscale"><span>0 %</span><i style="background:linear-gradient(90deg,${[0,25,50,75,100].map(pctColor).join(',')})"></i><span>100 %</span></div>`}

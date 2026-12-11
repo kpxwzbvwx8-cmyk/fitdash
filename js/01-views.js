@@ -226,7 +226,6 @@ calendar(c){
   const html=`<div class="cal-head"><button class="btn sm" data-a="month" data-d="-1" aria-label="Vormonat">‹</button><b>${m.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</b><button class="btn sm" data-a="month" data-d="1" aria-label="Nächster Monat">›</button></div>
     <div class="calgrid">${grid}</div>
     <div class="panel">${calLegend()}
-    <div class="legend"><span><i class="dot met"></i>erreicht</span><span><i class="dot missed"></i>verfehlt</span><span><i class="dot pending"></i>läuft noch</span><span><i class="dot nodata"></i>keine Daten</span><span><i class="dot booked"></i>Training</span></div>
     <span class="muted tiny">Spalte „Wo“: Wochenbewertung in Prozent und erreichte Wochenziele. Antippen öffnet den Wochenrückblick. Welche Ziele zählen, stellst du unter Profil → Ziele & Plan ein.</span></div>
     <h2>Wochen in diesem Monat</h2><div class="list">${weeks.length?[...weeks].reverse().map(weekRow).join(''):'<div class="muted">Noch keine Wochen.</div>'}</div>
     <button class="btn wide" data-a="push" data-v="weekHistory">Wochen-Historie (alle Wochen)</button>`;

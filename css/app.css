@@ -224,3 +224,12 @@ nav.tabs .fab svg{width:28px;height:28px;stroke-width:2.4}
 .herolink{display:block;width:100%;background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .herolink:active{opacity:.85}
 .photobig{width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:var(--bg)}
+
+.dots .sdot{width:11px;height:11px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 25%,transparent)}
+.dots .sdot.live{opacity:.75;box-shadow:0 0 0 2px var(--c) inset;background:color-mix(in srgb,var(--c) 45%,transparent)}
+.dots{height:12px;justify-content:center;align-items:center}
+.pctscale{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}.pctscale i{flex:1;height:8px;border-radius:99px}
+.dayscore{flex-direction:row;align-items:center;gap:14px}
+.dsring{--p:0;width:64px;height:64px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),color-mix(in srgb,var(--c) 15%,transparent) 0)}
+.dsring b{width:50px;height:50px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:17px}.dsring small{font-size:10px}
+.dayscore .grow{display:flex;flex-direction:column;gap:3px;min-width:0}
