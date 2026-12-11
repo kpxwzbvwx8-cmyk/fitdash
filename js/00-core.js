@@ -1,7 +1,7 @@
 "use strict";
 
 
-const APP_VERSION="2.0.6";
+const APP_VERSION="2.0.7";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -214,7 +214,7 @@ const kc=(f,v)=>{v=+v||0;return v>KCAL_MAX[f]*1.5?0:v};
    Überschätzung steigt mit Körperfett). Plausibilität: Schritte + Krafttraining + Alltagsbewegung, später Abgleich mit der Waage. */
 function actExpected(k){const w=latestWeight(),b=curBMR();if(!w)return null;const d=S.days[k]||{},kg=w.v,sess=S.sessions.filter(x=>x.date===k).length;
   return Math.round((d.steps||0)/1000*0.5*kg+sess*3*kg+(b?b*0.08:150))}
-function energyCheck(){const keys=Array.from({length:14},(_,i)=>ymd(addDays(new Date(),-1-i))).filter(k=>S.days[k]&&kc('active',S.days[k].active)>0);
+function energyCheck(){const keys=Array.from({length:14},(_,i)=>ymd(addDays(new Date(),-1-i))).filter(k=>S.days[k]&&kc('active',S.days[k].active)>0&&!activeImplausible(S.days[k],k));
   if(keys.length<5)return{few:true,n:keys.length};const meas=keys.reduce((a,k)=>a+kc('active',S.days[k].active),0)/keys.length,exp=keys.reduce((a,k)=>a+(actExpected(k)||0),0)/keys.length;
   const ratio=exp?meas/exp:1,rt=realTdeeRaw(),b=curBMR();let calib=null;
   if(rt&&b){const restU=Math.min(avgOf(keys,d=>kc('resting',d.resting))?.v||b,b*1.15),needAct=rt.tdee-restU;calib=Math.max(0.3,Math.min(1.2,needAct/meas))}
@@ -230,7 +230,9 @@ const STEP_KCAL_PER_KG=0.5,TRAIN_KCAL_PER_KG=3,TEF_SHARE=0.1;
 // Ist die Aktivenergie mit der Waage abgeglichen, ist sie dort schon enthalten und wird nicht extra gezählt.
 function tefOn(){AF();return !_calibUsed}
 // Aktive Energie eines Tages: gemessen (Apple Health, gewertet), sonst geschätzt aus Schritten und gebuchtem Training
-function activeFor(d,k){if(d&&kc('active',d.active)>0)return{v:kcA(d.active),src:'health'};
+// Unplausibel hohe Health-Werte (z. B. mehrere Tage aufsummiert) werden ignoriert und geschätzt
+function activeImplausible(d,k){const v=kc('active',d.active),e=k?actExpected(k):null;return v>Math.max(1500,(e||0)*2.5)}
+function activeFor(d,k){if(d&&kc('active',d.active)>0){if(!activeImplausible(d,k))return{v:kcA(d.active),src:'health'};const e=k?actExpected(k):null;if(e)return{v:e,src:'est',bad:kc('active',d.active)}}
   if(!k)return{v:0,src:'none'};const has=(d&&d.steps>0)||S.sessions.some(x=>x.date===k),e=has?actExpected(k):null;
   return e?{v:e,src:'est'}:{v:0,src:'none'}}
 // Eine Quelle für den Tagesverbrauch: Ruhe (Health, begrenzt auf Formel +15 %, sonst Formel) + Aktivität + Verdauung

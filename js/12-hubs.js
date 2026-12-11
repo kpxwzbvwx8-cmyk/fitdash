@@ -11,11 +11,11 @@
 function sectionTitle(t,link){return `<div class="sect"><h2>${t}</h2>${link||''}</div>`}
 
 /* ---------- Energiebilanz des Tages (einzige Stelle mit der vollen Aufschlüsselung) ---------- */
-function dayEnergy(k){const d=S.days[k]||{},T=dayFood(k),E=energyParts(d,k,T.kcal),rest=E.rest,r0=E.restRaw,cap=curBMR()?Math.round(curBMR()*1.15):null,a={v:E.act,src:E.actSrc},tef=E.tef,burned=E.total,bal=burned-T.kcal;
+function dayEnergy(k){const d=S.days[k]||{},T=dayFood(k),E=energyParts(d,k,T.kcal),rest=E.rest,r0=E.restRaw,cap=curBMR()?Math.round(curBMR()*1.15):null,a={v:E.act,src:E.actSrc,bad:activeFor(d,k).bad},tef=E.tef,burned=E.total,bal=burned-T.kcal;
   const row=(l,v,sub,cls)=>`<div class="${cls||''}"><span class="grow">${l}${sub?`<span class="tiny muted">${sub}</span>`:''}</span><b class="num">${v}</b></div>`;
   return `<div class="list ebal">
     ${row('Ruheenergie',fmtInt(rest)+' kcal',r0>0?(cap&&r0>cap?`Health ${fmtInt(r0)}, begrenzt`:'Apple Health'):'Grundumsatz (Formel)')}
-    ${row('Aktivität',fmtInt(a.v)+' kcal',a.src==='health'?(AF()<0.99?`Health ${fmtInt(kc('active',d.active))}, gewertet ${Math.round(AF()*100)} %`:'Apple Health'):a.src==='est'?'aus Schritten und Training geschätzt':'noch keine Daten')}
+    ${row('Aktivität',fmtInt(a.v)+' kcal',a.src==='health'?(AF()<0.99?`Health ${fmtInt(kc('active',d.active))}, gewertet ${Math.round(AF()*100)} %`:'Apple Health'):a.src==='est'?(a.bad?`Health meldet ${fmtInt(a.bad)}, unplausibel · aus Schritten geschätzt`:'aus Schritten und Training geschätzt'):'noch keine Daten')}
     ${tef?row('Verdauung',fmtInt(tef)+' kcal','ca. 10 % der Zufuhr'):''}
     ${row('<b>Verbraucht</b>','<b>'+fmtInt(burned)+' kcal</b>','','sum')}
     ${row('Gegessen',fmtInt(T.kcal)+' kcal','')}
