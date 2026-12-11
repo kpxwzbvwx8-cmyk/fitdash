@@ -233,3 +233,13 @@ nav.tabs .fab svg{width:28px;height:28px;stroke-width:2.4}
 .dsring{--p:0;width:64px;height:64px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),color-mix(in srgb,var(--c) 15%,transparent) 0)}
 .dsring b{width:50px;height:50px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:17px}.dsring small{font-size:10px}
 .dayscore .grow{display:flex;flex-direction:column;gap:3px;min-width:0}
+
+/* Tagesziele als hervorgehobene Fläche auf der Startseite */
+.hero.h-goals{border-top:5px solid var(--dc);background:linear-gradient(180deg,color-mix(in srgb,var(--dc) 10%,var(--surface)) 0,var(--surface) 60%)}
+.h-goals .herohd .go{color:var(--fg);opacity:.7}
+.gsum{display:flex;align-items:center;gap:16px;border:0;background:none;font:inherit;color:inherit;text-align:left;padding:0;cursor:pointer;width:100%}
+.gsum:active{transform:scale(.99)}
+.dring{--p:0;width:96px;height:96px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--dc) calc(var(--p)*1%),color-mix(in srgb,var(--dc) 16%,transparent) 0)}
+.dring b{width:76px;height:76px;border-radius:50%;background:var(--surface);display:flex;align-items:baseline;justify-content:center;padding-top:22px;box-sizing:border-box;font:700 28px/1 var(--font-display)}.dring small{font-size:14px;margin-left:1px}
+.gsum .grow{display:flex;flex-direction:column;gap:4px;min-width:0}.gtl{font:700 17px var(--font-display)}
+.gbar{display:flex;gap:4px;margin-top:4px}.gbar i{flex:1;height:8px;border-radius:4px;background:var(--c)}

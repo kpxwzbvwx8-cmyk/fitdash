@@ -79,10 +79,16 @@ function goalChip(x,k){const r=x.r,col=`a-${x.g.area}`;
     <span class="gring">${ringSvg(r.st==='met'?1:r.p,40,'',4)}<span class="gi">${x.g.icon()}</span></span>
     <span class="gt"><b>${x.g.name}</b><span class="num">${r.txt}</span></span></button>`}
 function todayGoalsHtml(k){const dg=dayGoals(k),wg=activeGoals('week').map(g=>({g,r:g.week(weekStart(parseYmd(k)))}));if(!dg.length&&!wg.length)return '';
-  const sc=dayScore(k);
-  return `<section class="goalsec"><div class="sect"><h2>Ziele heute</h2><span class="muted small">${sc.n?`${sc.met} von ${sc.n} erreicht`:''}</span></div>
+  const sc=dayScore(k),dp=dayPct(k),c=dp!=null?pctColor(dp):'var(--muted)',open=dg.filter(x=>x.r.st!=='met'&&x.r.st!=='nodata').map(x=>x.g.name),live=isT(k);
+  const msg=dp==null?'Noch keine Daten für heute':dp>=100?'Alle Tagesziele erreicht':open.length?`Offen: ${open.slice(0,3).join(', ')}${open.length>3?' …':''}`:'Läuft';
+  return `<section class="hero h-goals" style="--dc:${c}">
+    <button class="herohd" data-a="day" data-k="${k}"><span>Tagesziele ${live?'heute':''}</span><span class="go">Details ›</span></button>
+    <button class="herolink gsum" data-a="day" data-k="${k}" aria-label="Tagesziele im Detail öffnen">
+      <div class="dring" style="--p:${dp??0}"><b class="num">${dp??'–'}${dp!=null?'<small>%</small>':''}</b></div>
+      <span class="grow"><b class="gtl">${sc.n?`${sc.met} von ${sc.n} erreicht`:'Tagesziele'}</b><span class="small muted">${esc(msg)}</span>
+        <span class="gbar">${dg.map(x=>{const v=goalCredit(x.g,x.r);return `<i title="${esc(x.g.name)}" style="--c:${v==null?'var(--line)':pctColor(Math.round(v*100))}"></i>`}).join('')}</span></span></button>
     <div class="gchips">${dg.map(x=>goalChip(x,k)).join('')}</div>
-    ${wg.length?`<div class="sect"><h2>Diese Woche</h2></div><div class="gchips">${wg.map(x=>goalChip(x,k)).join('')}</div>`:''}</section>`}
+    ${wg.length?`<span class="tiny muted" style="font-weight:700;letter-spacing:.04em;text-transform:uppercase">Diese Woche</span><div class="gchips">${wg.map(x=>goalChip(x,k)).join('')}</div>`:''}</section>`}
 
 // Startseite: Ziele direkt unter der Ernährung
 {const _d=VIEWS.dashboard;VIEWS.dashboard=function(c){const r=_d(c),tk=todayKey(),g=todayGoalsHtml(tk);
