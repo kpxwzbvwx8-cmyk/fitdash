@@ -1,7 +1,7 @@
 // Offline-Cache: App startet auch ohne Internet.
 // Immer zuerst frisch vom Server laden (am Browser-Zwischenspeicher vorbei),
 // nur ohne Netz die gespeicherte Kopie verwenden.
-const C='fitdash-v65';
+const C='fitdash-v66';
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(
   caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
