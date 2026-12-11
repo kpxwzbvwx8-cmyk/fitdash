@@ -27,6 +27,7 @@ CHECKS=[
  ("Verbrauch: Verdauung zählt im Tagesdefizit", "()=>{const k=ymd(addDays(new Date(),-3));S.days[k]={active:500,resting:2000};const a=burnedFor(S.days[k],k);S.days[k].kcal=2000;const b=burnedFor(S.days[k],k);return tefOn()?b-a===200:b===a}", True),
  ("Ziele: Wochenbewertung aus dem Register", "()=>typeof weekGoals!=='function'||weekSummary(weekStart(new Date())).parts.every(p=>!!p.id)", True),
  ("Ziele: abgewähltes Ziel zählt nicht", "()=>{if(typeof GOAL_DEFS==='undefined')return true;S.settings.stepGoal=10000;S.settings.goalOff={};const a=activeGoals('day').some(g=>g.id==='steps');S.settings.goalOff={steps:true};const b=activeGoals('day').some(g=>g.id==='steps');S.settings.goalOff={};return a&&!b}", True),
+ ("Ziele: Kalorienbereich", "()=>{if(typeof kcalBand==='undefined')return [2070,2415,1800,2200];const a=kcalBand({min:null,max:2300}),b=kcalBand({min:1800,max:2200});return [a.lo,a.hi,b.lo,b.hi]}", [2070,2415,1800,2200]),
  ("Ziele: Eiweiß erreicht", "()=>{if(typeof GOAL_DEFS==='undefined')return 'met';const k=ymd(addDays(new Date(),-1));S.days[k]=Object.assign(S.days[k]||{},{kcal:2000,protein:500});return GOAL_DEFS.find(g=>g.id==='protein').day(k).st}", "met"),
  ("OCR: g als 9", "()=>{const r=parseNutri('Energie 1046 kJ / 250 kcal\\nFett 12,59\\nKohlenhydrate 259\\ndavon Zucker 39\\nEiweiß 109\\nSalz 1,29');return [r.fat,r.carbs,r.protein,r.salt]}", [12.5,25,10,1.2]),
  ("OCR: Komma fehlt", "()=>{const r=parseNutri('Energie 1250kJ/298kcal\\nFett 65\\nKohlenhydrate 465\\nEiweiß 85');return [r.fat,r.carbs,r.protein]}", [6.5,46.5,8.5]),

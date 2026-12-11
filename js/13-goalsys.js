@@ -12,6 +12,10 @@ const ICON_SCALE='<svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16
 const isT=k=>k===todayKey();
 const pct=(v,t)=>t?Math.max(0,v/t):0;
 function waterLogged(k){return ((S.foodLog||{})[k]||[]).some(e=>e.fid==='water')}
+// Kalorien gelten als erreicht in einem Bereich um das Ziel: 10 % darunter bis 5 % darüber
+// (bei einem selbst gesetzten Min–Max-Bereich gilt genau dieser)
+const KCAL_TOL_LO=0.10,KCAL_TOL_HI=0.05;
+function kcalBand(t){if(t.min!=null&&t.max!=null&&t.max>t.min)return{lo:t.min,hi:t.max,ref:(t.min+t.max)/2};const ref=t.max??t.min;return{lo:Math.round(ref*(1-KCAL_TOL_LO)),hi:Math.round(ref*(1+KCAL_TOL_HI)),ref}}
 const anyWater=()=>Object.keys(S.foodLog||{}).some(waterLogged);
 
 const GOAL_DEFS=[
@@ -20,12 +24,12 @@ const GOAL_DEFS=[
     day:k=>{const v=(S.days[k]||{}).steps||0,t=stepGoalFor(k);return{st:stepsStatus(k),p:pct(v,t),txt:`${fmtInt(v)} / ${fmtInt(t)}`}}},
   {id:'kcal',scope:'day',area:'food',name:'Kalorien',icon:()=>ICON.nutrition,go:['track','today'],set:'nutrGoals',
     has:()=>isSet(effNutrition().kcal),
-    day:k=>{const t=targetsFor(k).kcal,T=dayFood(k),v=T.kcal;if(!isSet(t))return{st:'nodata',p:0,txt:'kein Ziel'};
-      const ref=t.max??t.min,txt=`${fmtInt(v)} / ${fmtInt(ref)} kcal`;
+    day:k=>{const t=targetsFor(k).kcal,v=dayFood(k).kcal;if(!isSet(t))return{st:'nodata',p:0,txt:'kein Ziel'};
+      const b=kcalBand(t),txt=`${fmtInt(v)} / ${fmtInt(b.lo)}–${fmtInt(b.hi)} kcal`;
       if(!v)return{st:isT(k)?'pending':'nodata',p:0,txt};
-      if(t.max!=null&&v>t.max)return{st:'missed',p:pct(v,ref),txt};
-      if(t.min!=null&&v<t.min)return{st:isT(k)?'pending':'missed',p:pct(v,ref),txt};
-      return{st:isT(k)&&t.min==null?'pending':'met',p:pct(v,ref),txt}}},
+      if(v>b.hi)return{st:'missed',p:v/b.hi,over:true,txt};
+      if(v<b.lo)return{st:isT(k)?'pending':'missed',p:v/b.lo,txt};
+      return{st:'met',p:1,txt}}},
   {id:'protein',scope:'day',area:'food',name:'Eiweiß',icon:()=>ICON_PROT,go:['track','today'],set:'nutrGoals',
     has:()=>{const t=effNutrition().protein;return !!(t&&t.min)},
     day:k=>{const t=targetsFor(k).protein,v=dayFood(k).protein||0;if(!t||!t.min)return{st:'nodata',p:0,txt:'kein Ziel'};
@@ -105,7 +109,7 @@ Object.assign(INPUTS,{goalOn(el){const o=S.settings.goalOff=S.settings.goalOff||
 // Kalender: Punkte je aktivem Tagesziel, dazu Training gebucht
 // Erfolgsmatrix: jedes Tagesziel gibt 0–100 % (erreicht = 100 %, verfehlt = halber Anteil, heute laufend = Anteil), der Tag ist der Durchschnitt
 function goalCredit(g,r){if(r.st==='met')return 1;if(r.st==='nodata')return null;
-  if(g.id==='kcal'&&r.p>1)return Math.max(0,1-(r.p-1)*4);   // über dem Limit: 10 % drüber = 60 %
+  if(r.over)return Math.max(0,1-(r.p-1)*5)*0.5;   // über dem Bereich: je 10 % drüber halbiert, verfehlt zählt halb
   const p=Math.min(1,Math.max(0,r.p||0));return r.st==='missed'?p*0.5:p}   // verfehlt zählt nur halb
 function dayPct(k){if(k>todayKey())return null;const xs=dayGoals(k).map(x=>goalCredit(x.g,x.r)).filter(v=>v!=null);return xs.length?Math.round(xs.reduce((a,v)=>a+v,0)/xs.length*100):null}
 function pctColor(x){x=Math.max(0,Math.min(100,x));const f=Math.pow(x/100,1.8);return `hsl(${Math.round(4+f*136)} ${Math.round(55+f*30)}% ${Math.round(54-f*12)}%)`}
