@@ -12,8 +12,13 @@ energyBase=function(){const bmr=curBMR(),w=latestWeight();if(!bmr||!w)return nul
   const act=comp.steps+comp.train+comp.neat;
   return{rigid:true,restCapped:false,restRaw:null,base:bmr,act,actEst:false,actFromSteps:false,healthDays:0,estDays:0,
     tdee:bmr+act,bmr,steps,restMeasured:false,spw,comp,kg,tef:true,calib:false,af:1}};
-// Kein stilles Nachrechnen mehr bei jedem Öffnen: Ziele ändern sich nur durch deine Aktionen
-autoMacros=function(){};
+// Neu gerechnet wird nur, wenn sich deine Angaben ändern: Gewicht, Schrittziel, Trainings pro Woche, Plan, Profil.
+// Health-Werte spielen dafür keine Rolle.
+autoMacros=function(){if(S.demo||!G().plan)return;const w=latestWeight(),P=S.profile||{},pl=G().plan;
+  const sig=['r2',w&&w.v,S.settings.stepGoal,wTarget(),S.settings.bmr||'',P.height,P.birth,P.sex,JSON.stringify(S.settings.macroOver||{}),G().corr&&G().corr.kcal,pl.pace,pl.type,pl.prio].join('|');
+  if(S.settings.macroSig===sig)return;const old=effNutrition().kcal,ok=old?(old.max??old.min):null;
+  try{const M=applyMacros();if(M&&!M.missing&&M.ok){const first=!String(S.settings.macroSig||'').startsWith('r2');S.settings.macroSig=sig;save();
+    if(!first&&ok!=null&&Math.abs(M.kcal-ok)>=10)setTimeout(()=>toast(`Neu berechnet${w?` für ${fmt1(w.v)} kg`:''}: ${fmtInt(M.kcal)} kcal, ${fmtInt(M.prot)} g Eiweiß`),400)}}catch(e){}};
 // Abgleich mit der Waage darf Health nur herunter-, nie hochrechnen
 {const _af=actFactor;actFactor=function(){const f=_af();return Math.min(1,f)}}
 
@@ -45,7 +50,7 @@ energyBreakdown=function(R){const e=R.e,c=e.comp||{},m=(()=>{try{return _energyM
     ${R.delta?row(R.delta<0?'Defizit für dein Tempo':'Überschuss für dein Tempo',`${R.delta<0?'−':'+'} ${fmtInt(Math.abs(R.delta))}`,R.pace?`${R.pace.toLocaleString('de-DE')} kg pro Woche × 7.700 kcal ÷ 7`:''):''}
     ${row('<b>Täglich essen</b>',`<b>${fmtInt(R.intake)} kcal</b>`,'','sum')}
     </tbody></table>
-    <span class="tiny muted">Das Ziel ist fest und ändert sich nur, wenn du es übernimmst. Bewegst du dich an einem Tag mehr als geplant, bekommst du die Hälfte des Mehrverbrauchs als Tagesbonus (höchstens ${BONUS_CAP} kcal).${m&&m.tdee?` Zum Vergleich: Apple Health ergibt im Schnitt der letzten 14 Tage ${fmtInt(m.tdee)} kcal ohne Verdauung.`:''}</span></div>`};
+    <span class="tiny muted">Das Ziel hängt nur von deinen Angaben ab (Gewicht, Schrittziel, Trainings pro Woche, Tempo) und wird neu berechnet, sobald sich eine davon ändert, z. B. bei jeder Wiegung. Apple Health verändert es nicht. Bewegst du dich an einem Tag mehr als geplant, bekommst du die Hälfte des Mehrverbrauchs als Tagesbonus (höchstens ${BONUS_CAP} kcal).${m&&m.tdee?` Zum Vergleich: Apple Health ergibt im Schnitt der letzten 14 Tage ${fmtInt(m.tdee)} kcal ohne Verdauung.`:''}</span></div>`};
 
 // Hinweis, wenn sich die feste Rechnung geändert hat (z. B. weniger Gewicht): nur Vorschlag, nichts passiert automatisch
 function kcalRecalcHtml(){const g=G();if(!g.plan||S.demo)return '';let M;try{M=macroCalc()}catch(e){return ''}if(!M||M.missing||!M.ok)return '';
@@ -55,7 +60,7 @@ A.kcalRecalc=function(){const M=applyMacros();save();render();if(M&&M.kcal)toast
 A.burnBonusTgl=function(){S.settings.burnBonus=S.settings.burnBonus===false;save();render()};
 {const _f=VIEWS.food;VIEWS.food=function(c){const r=_f(c);if((c.seg||'today')==='goals'){
   const on=S.settings.burnBonus!==false;
-  r.html=kcalRecalcHtml()+r.html+`<div class="panel"><div class="rowflex" style="align-items:center;gap:12px"><span class="grow" style="display:flex;flex-direction:column;gap:3px"><b>Tagesbonus bei mehr Bewegung</b><span class="small muted">Verbrauchst du laut Apple Health mehr als geplant (${storedPlanTdee()?fmtInt(storedPlanTdee())+' kcal':'Plan-Verbrauch'}), darfst du die Hälfte davon zusätzlich essen, höchstens ${BONUS_CAP} kcal.</span></span><button class="btn sm${on?' primary':''}" data-a="burnBonusTgl">${on?'An':'Aus'}</button></div></div>`}
+  r.html=r.html+`<div class="panel"><div class="rowflex" style="align-items:center;gap:12px"><span class="grow" style="display:flex;flex-direction:column;gap:3px"><b>Tagesbonus bei mehr Bewegung</b><span class="small muted">Verbrauchst du laut Apple Health mehr als geplant (${storedPlanTdee()?fmtInt(storedPlanTdee())+' kcal':'Plan-Verbrauch'}), darfst du die Hälfte davon zusätzlich essen, höchstens ${BONUS_CAP} kcal.</span></span><button class="btn sm${on?' primary':''}" data-a="burnBonusTgl">${on?'An':'Aus'}</button></div></div>`}
   else if((c.seg||'today')==='today'){const k=c.k||todayKey(),bo=kcalBonus(k);if(bo)r.html=`<div class="notice"><span class="grow"><b>+${fmtInt(bo)} kcal Bonus ${k===todayKey()?'heute':'an diesem Tag'}</b><span class="small">Du hast mehr verbraucht als geplant. Die Hälfte davon ist im Kalorienziel schon dazugerechnet.</span></span></div>`+r.html}
   return r}}
 // Einmalig: bisheriges (aus Health-Durchschnitten hochgerechnetes) Ziel auf die feste Rechnung umstellen
