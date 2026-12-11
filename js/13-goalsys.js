@@ -117,7 +117,7 @@ function todayGoalsHtml(k){const dg=dayGoals(k),wg=activeGoals('week').map(g=>({
     return `<div class="goalrowx"><span class="gdot a-${g.area}">${g.icon()}</span><span class="grow"><b>${g.name}</b><span class="muted small">${has?`${g.scope==='day'?'Heute':'Diese Woche'}: ${x.txt}`:'noch kein Ziel eingestellt'}</span></span>
       ${has?`<label class="tgl"><input type="checkbox" ${off[g.id]?'':'checked'} data-in="goalOn" data-id="${g.id}" aria-label="${g.name} in Bewertung und Kalender"><i></i></label>`:`<button class="btn sm" data-a="push" data-v="${g.set}">Einstellen</button>`}</div>`};
   const html=`<div class="panel"><b>Was zählt</b><span class="muted small">Eingeschaltete Ziele erscheinen auf der Startseite, als Punkte im Kalender und in der Wochenbewertung.</span>
-    <div class="goallist">${GOAL_DEFS.map(row).join('')}</div></div>`+r.html;
+    <div class="goallist">${GOAL_DEFS.filter(g=>!(g.hide&&g.hide())).map(row).join('')}</div></div>`+r.html;
   return Object.assign(r,{title:'Ziele & Plan',html})}}
 Object.assign(INPUTS,{goalOn(el){const o=S.settings.goalOff=S.settings.goalOff||{};if(el.checked)delete o[el.dataset.id];else o[el.dataset.id]=true;save()}});
 
