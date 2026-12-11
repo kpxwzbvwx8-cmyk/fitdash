@@ -23,7 +23,7 @@ function parseDate(v){
   return null;
 }
 function importText(text){
-  try{S.lastImport={t:Date.now(),raw:String(text).slice(0,3000)}}catch(e){}
+  try{S.lastImport={t:Date.now(),raw:String(text).slice(0,12000),len:String(text).length}}catch(e){}
   const blocks=[];let cur=null;
   for(const line of String(text).split(/\r?\n/)){
     const m=line.match(/^\s*([A-Za-zÄÖÜäöüß]+)\s*[:=]\s*(.*)$/);
@@ -62,6 +62,8 @@ function importText(text){
     if(!Object.keys(vals).length){if(b.weight)done.push(k);continue}
     upsertDay(k,vals); done.push(k);
   }
+  try{const per={};blocks.forEach(b=>{if(b.badDate)return;const k=b.date||todayKey(),o=per[k]=per[k]||{};['steps','active','resting','kcal','protein'].forEach(f=>{if(b[f]!=null)o[f]=b[f]});if(b.weight)o.weight=b.weight});
+    S.lastImport.days=per;S.lastImport.bad=importText.bad.length;S.lastImport.blocks=blocks.length}catch(e){}
   if(done.length){S.lastSync=Date.now();save()}
   return done;
 }

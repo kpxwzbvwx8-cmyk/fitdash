@@ -1,7 +1,7 @@
 "use strict";
 
 
-const APP_VERSION="2.0.1";
+const APP_VERSION="2.0.2";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -315,7 +315,7 @@ function weekSummaryHtml(sm){
 function deficitTable(rows,clickable){
   const dd=rows.filter(r=>r.def!=null),tot=dd.reduce((a,r)=>a+r.def,0),te=dd.reduce((a,r)=>a+r.eaten,0),tb=dd.reduce((a,r)=>a+r.burned,0),n=dd.length;
   return `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tag</th><th>Gegessen</th><th>Verbrannt</th><th>Defizit</th></tr></thead><tbody>
-    ${rows.map((r,i)=>`<tr${clickable?` class="click" data-a="day" data-k="${r.k}"`:''}><td>${WD[i]} <span class="muted small">${parseYmd(r.k).getDate()}.</span></td><td>${r.eaten==null?'–':fmtInt(r.eaten)}</td><td>${r.eaten==null?'–':fmtInt(r.burned)}</td><td class="${defCls(r.def)}">${defText(r.def)}</td></tr>`).join('')}</tbody>
+    ${rows.map((r,i)=>`<tr${clickable?` class="click" data-a="day" data-k="${r.k}"`:''}><td>${WD[i]} <span class="muted small">${parseYmd(r.k).getDate()}.</span></td><td>${r.eaten==null?'–':fmtInt(r.eaten)}</td><td${r.eaten==null&&r.burned!=null?' class="muted"':''}>${r.burned==null?'–':fmtInt(r.burned)}</td><td class="${defCls(r.def)}">${defText(r.def)}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td>Ø / Tag</td><td>${n?fmtInt(te/n):'–'}</td><td>${n?fmtInt(tb/n):'–'}</td><td class="${defCls(n?tot/n:null)}">${n?defText(tot/n):'–'}</td></tr>
     <tr><td>Woche</td><td>${n?fmtInt(te):'–'}</td><td>${n?fmtInt(tb):'–'}</td><td class="${defCls(n?tot:null)}">${n?defText(tot):'–'}</td></tr></tfoot></table></div>
     ${n?(()=>{const kg=tot/KCAL_PER_KG,loss=kg>=0,g=Math.abs(kg)*1000;
@@ -323,7 +323,8 @@ function deficitTable(rows,clickable){
       return `<div class="fatbox ${loss?'loss':'gain'}"><span class="fatico" aria-hidden="true">${loss?'↓':'↑'}</span><span class="grow"><span class="tiny muted">Geschätzt ${loss?'verbranntes':'zugelegtes'} Körperfett${open?' bisher':''}</span>
         <b class="num">≈ ${g<1000?fmtInt(g)+' g':fmt1(Math.abs(kg))+' kg'}</b>
         ${proj!=null&&Math.abs(proj-kg)>0.005?`<span class="tiny muted">Bei gleichem Ø bis Sonntag: ≈ ${Math.abs(proj)<1?fmtInt(Math.abs(proj)*1000)+' g':fmt1(Math.abs(proj))+' kg'}</span>`:''}</span></div>`})():''}
-    <span class="muted tiny">Verbrannt = aktive Energie + Ruheenergie. Positive Zahl = Defizit, „+“ = Überschuss. Körperfett geschätzt mit 7.700 kcal ≈ 1 kg; die Waage schwankt zusätzlich durch Wasser.</span>`;
+    ${rows.some(r=>r.eaten==null&&r.burned!=null&&r.k<todayKey())?'<span class="muted tiny"><b>Tage ohne Essen</b> zeigen nur den Verbrauch (grau). Ein Defizit lässt sich erst berechnen, wenn für den Tag gegessene Kalorien da sind, aus deinem Tagebuch oder aus Health (Kurzbefehl Teil 4, letzte 7 Tage). Sie zählen nicht in Ø und Woche.</span>':''}
+    <span class="muted tiny">Verbrannt = Ruheenergie + Aktivität + Verdauung. Positive Zahl = Defizit, „+“ = Überschuss. Körperfett geschätzt mit 7.700 kcal ≈ 1 kg; die Waage schwankt zusätzlich durch Wasser.</span>`;
 }
 function allWeeks(){
   const keys=[...Object.keys(S.days).filter(k=>hasNutr(S.days[k])||S.days[k].steps),...S.sessions.map(s=>s.date),...Object.keys(S.body)].sort();
