@@ -237,6 +237,10 @@ nav.tabs .fab svg{width:28px;height:28px;stroke-width:2.4}
 /* Tagesziele als hervorgehobene Fläche auf der Startseite */
 .hero.h-goals{border-top:5px solid var(--dc);background:linear-gradient(180deg,color-mix(in srgb,var(--dc) 10%,var(--surface)) 0,var(--surface) 60%)}
 .h-goals .herohd .go{color:var(--fg);opacity:.7}
+.rings2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rcell{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;border:0;background:color-mix(in srgb,var(--surface) 70%,transparent);border-radius:18px;padding:12px 8px;font:inherit;color:inherit;cursor:pointer;box-shadow:var(--shadow)}
+.rcell:active{transform:scale(.98)}.rcell .dring{margin-bottom:4px}.rcell .small{line-height:1.3}
+.gsum .go{font-weight:700;opacity:.7;white-space:nowrap}
 .gsum{display:flex;align-items:center;gap:16px;border:0;background:none;font:inherit;color:inherit;text-align:left;padding:0;cursor:pointer;width:100%}
 .gsum:active{transform:scale(.99)}
 .dring{--p:0;width:96px;height:96px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--dc) calc(var(--p)*1%),color-mix(in srgb,var(--dc) 16%,transparent) 0)}

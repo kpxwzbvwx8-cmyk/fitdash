@@ -66,6 +66,11 @@ function weekGoals(ws){const tk=todayKey(),keys=Array.from({length:7},(_,i)=>ymd
       return{g,met,ev,r:ev?met/ev:null,st:ev?(met/ev>=0.7?'met':keys.length===7&&keys[6]<tk?'missed':'pending'):'nodata',txt:`${met} von ${ev} Tag${ev===1?'':'en'}`}}),
     weekly=activeGoals('week').map(g=>{const x=g.week(ws);return{g,r:x.st==='nodata'?null:Math.min(1,x.p),st:x.st,txt:x.txt}});
   return weekly.concat(daily)}
+/* Wochenwert: Durchschnitt der Tage (bis heute) plus die Wochenziele (Training, Schritte-Ø, Plan), jeweils gleich gewichtet */
+function weekPct(ws){const tk=todayKey(),keys=Array.from({length:7},(_,i)=>ymd(addDays(ws,i))).filter(k=>k<=tk),ds=keys.map(dayPct).filter(v=>v!=null);
+  const parts=[],vals=[];if(ds.length){const a=Math.round(ds.reduce((x,y)=>x+y,0)/ds.length);vals.push(a);parts.push([`Tage Ø ${a} %`,a])}
+  activeGoals('week').forEach(g=>{const x=g.week(ws);if(x.st==='nodata')return;const v=Math.round(Math.min(1,x.p||0)*100);vals.push(x.st==='met'?100:v);parts.push([`${g.name.replace(/ Ø$/,'')} ${x.st==='met'?'✓':v+' %'}`,v])});
+  return{v:vals.length?Math.round(vals.reduce((x,y)=>x+y,0)/vals.length):null,parts}}
 function dayScore(k){const d=dayGoals(k).filter(x=>x.r.st==='met'||x.r.st==='missed'||(isT(k)&&x.r.st==='pending'));return{met:d.filter(x=>x.r.st==='met').length,n:d.length}}
 
 /* ---------- Wochenbewertung aus dem Register ---------- */
@@ -81,12 +86,16 @@ function goalChip(x,k){const r=x.r,col=`a-${x.g.area}`;
 function todayGoalsHtml(k){const dg=dayGoals(k),wg=activeGoals('week').map(g=>({g,r:g.week(weekStart(parseYmd(k)))}));if(!dg.length&&!wg.length)return '';
   const sc=dayScore(k),dp=dayPct(k),c=dp!=null?pctColor(dp):'var(--muted)',open=dg.filter(x=>x.r.st!=='met'&&x.r.st!=='nodata').map(x=>x.g.name),live=isT(k);
   const msg=dp==null?'Noch keine Daten für heute':dp>=100?'Alle Tagesziele erreicht':open.length?`Offen: ${open.slice(0,3).join(', ')}${open.length>3?' …':''}`:'Läuft';
+  const W=weekPct(weekStart(parseYmd(k))),wc=W.v!=null?pctColor(W.v):'var(--muted)';
   return `<section class="hero h-goals" style="--dc:${c}">
-    <button class="herohd" data-a="day" data-k="${k}"><span>Tagesziele ${live?'heute':''}</span><span class="go">Details ›</span></button>
-    <button class="herolink gsum" data-a="day" data-k="${k}" aria-label="Tagesziele im Detail öffnen">
-      <div class="dring" style="--p:${dp??0}"><b class="num">${dp??'–'}${dp!=null?'<small>%</small>':''}</b></div>
-      <span class="grow"><b class="gtl">${sc.n?`${sc.met} von ${sc.n} erreicht`:'Tagesziele'}</b><span class="small muted">${esc(msg)}</span>
-        <span class="gbar">${dg.map(x=>{const v=goalCredit(x.g,x.r);return `<i title="${esc(x.g.name)}" style="--c:${v==null?'var(--line)':pctColor(Math.round(v*100))}"></i>`}).join('')}</span></span></button>
+    <div class="herohd"><span>Ziele</span><span class="muted small">${live?'heute & diese Woche':''}</span></div>
+    <div class="rings2">
+      <button class="rcell" data-a="day" data-k="${k}" aria-label="Tagesziele im Detail"><div class="dring" style="--p:${dp??0};--dc:${c}"><b class="num">${dp??'–'}${dp!=null?'<small>%</small>':''}</b></div>
+        <b class="gtl">Heute</b><span class="small muted">${sc.n?`${sc.met} von ${sc.n} erreicht`:'noch keine Daten'}</span></button>
+      <button class="rcell" data-a="week" data-k="${ymd(weekStart(parseYmd(k)))}" aria-label="Wochenziele im Detail"><div class="dring" style="--p:${W.v??0};--dc:${wc}"><b class="num">${W.v??'–'}${W.v!=null?'<small>%</small>':''}</b></div>
+        <b class="gtl">Diese Woche</b><span class="small muted">${W.parts.map(x=>esc(x[0])).join('<br>')||'noch keine Daten'}</span></button></div>
+    <button class="gsum" data-a="day" data-k="${k}"><span class="grow"><span class="small muted">${esc(msg)}</span>
+      <span class="gbar">${dg.map(x=>{const v=goalCredit(x.g,x.r);return `<i title="${esc(x.g.name)}" style="--c:${v==null?'var(--line)':pctColor(Math.round(v*100))}"></i>`}).join('')}</span></span><span class="go small">Details ›</span></button>
     <div class="gchips">${dg.map(x=>goalChip(x,k)).join('')}</div>
     ${wg.length?`<span class="tiny muted" style="font-weight:700;letter-spacing:.04em;text-transform:uppercase">Diese Woche</span><div class="gchips">${wg.map(x=>goalChip(x,k)).join('')}</div>`:''}</section>`}
 
