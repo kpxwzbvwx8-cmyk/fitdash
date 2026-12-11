@@ -19,7 +19,7 @@ function syncBlock(){
 }
 
 function energyHero(tk){
-  const T=dayFood(tk),tg=effNutrition(),ref=kcalRef(tg),d=S.days[tk]||{},burned=burnedFor(d,tk,T.kcal),wg=waterGoal(tk);
+  const T=dayFood(tk),tg=targetsFor(tk),ref=kcalRef(tg),d=S.days[tk]||{},burned=burnedFor(d,tk,T.kcal),wg=waterGoal(tk);
   const max=tg.kcal&&tg.kcal.max!=null?tg.kcal.max:null,left=max!=null?max-T.kcal:ref?ref-T.kcal:null,over=left!=null&&left<0;
   const mac=(l,v,t)=>{const r=t&&(t.min??t.max);return `<div class="hm"><span class="tiny">${l}</span><b class="num">${fmtInt(v)}<small>${r?' / '+fmtInt(r):''} g</small></b><i style="--p:${r?Math.min(1,v/r):0}"></i></div>`};
   return `<section class="hero h-food">
