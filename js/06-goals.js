@@ -98,10 +98,10 @@ function goalResHtml(R){
   const dl=R.delta,dtx=R.type==='keep'&&!dl?'Ausgeglichen':`${dl<0?'Defizit':'Überschuss'} ${fmtInt(Math.abs(dl))} kcal`;
   return `${energyBreakdown(R)}<div class="panel gres g-${R.level}"><div class="rowflex" style="align-items:center"><span><b class="gtitle">${lv[0]}</b><br><span class="muted small">${lv[1]}</span></span><span class="gbadge">${R.level==='ok'?'✓':R.level==='warn'?'!':'×'}</span></div>
       <div class="gbig"><span class="tiny muted">Täglich essen</span><b class="num">${fmtInt(R.intake)} kcal</b><span class="small muted">Verbrauch ≈ ${fmtInt(R.tdee)} kcal · ${dtx}</span></div>
-      <div class="kpis"><div class="kpi"><b>${fmtInt(R.prot)} g</b><span>Eiweiß (${fmt1(R.ppk)} g/kg)</span></div><div class="kpi"><b>${fmtInt(R.carbs)} g</b><span>Kohlenhydrate</span></div><div class="kpi"><b>${fmtInt(R.fat)} g</b><span>Fett</span></div></div>
+      ${(()=>{const AM=macroCalc({kcal:R.intake});if(AM.missing)return "";return `<div class="kpis"><div class="kpi"><b>${fmtInt(AM.prot)} g</b><span>Eiweiß (${fmt1(AM.prot/AM.kg)} g/kg)</span></div><div class="kpi"><b>${fmtInt(AM.carbs)} g</b><span>Kohlenhydrate (${fmt1(AM.carbs/AM.cBase)} g/kg)</span></div><div class="kpi"><b>${fmtInt(AM.fat)} g</b><span>Fett</span></div></div><span class="muted tiny">Alles automatisch aus Gewicht und Ziel: Eiweiß und Kohlenhydrate in g/kg, Fett bekommt den Rest (mind. ${fmtInt(AM.fatFloor)} g), Ballaststoffe ${fmtInt(AM.fiber)} g.</span>`})()}
       ${R.weeks!=null?`<div class="fc"><span class="tiny muted">Zielgewicht ${fmt1(R.tw)} kg erreicht in</span><b>ca. ${R.weeks<1.5?Math.max(1,Math.round(R.weeks*7))+' Tagen':Math.round(R.weeks)+' Wochen'} · ${R.date.toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'})}</b><span class="tiny muted">bei ${R.pace.toLocaleString('de-DE')} kg pro Woche (${fmt1(R.pct)} % deines Gewichts)</span></div>`:''}
       ${R.issues.length?`<div class="isslist">${R.issues.map(([sv,t,x])=>`<div class="iss iss-${sv==='bad'?'bad':sv==='warn'?'warn':'tip'}"><i class="isd"></i><span class="grow"><b>${esc(t)}</b><span class="small">${esc(x)}</span></span></div>`).join('')}</div>`:''}
-      ${Object.keys(S.settings.macroOver||{}).some(k=>k!=='protMode'&&S.settings.macroOver[k])?'<span class="small st-pending">Du hast eigene Ernährungsvorgaben. Sie bleiben beim Übernehmen erhalten und werden mit den neuen Kalorien neu gerechnet.</span>':''}
+      ${Object.keys(S.settings.macroOver||{}).some(k=>k!=='protMode'&&S.settings.macroOver[k])?'<span class="small st-pending">Du hast eigene Ernährungsvorgaben. Beim Übernehmen werden alle Werte (Kalorien, Eiweiß, Kohlenhydrate, Fett, Ballaststoffe) wieder automatisch aus deinem Ziel berechnet.</span>':''}
       <button class="btn ${R.level==='bad'?'':'primary'}" data-a="goalApply" ${R.level==='bad'?'disabled':''}>Als Ernährungsziele übernehmen</button>
       ${R.level==='bad'?'<span class="muted tiny">Übernehmen geht erst, wenn das Ziel realisierbar ist.</span>':''}</div>`}
 function goalStepsHtml(R){if(R.missing)return '';const g=R.g,cur=R.cur;
@@ -145,8 +145,8 @@ Object.assign(A,{
     S.profile.pace=R.pace||S.profile.pace;const tr=weightTrend(60),sw=tr.length?tr[tr.length-1].ema:R.kg;
     {const old=G().plan;S.goal=Object.assign(G(),S.goal||{},{plan:newPlan({pace:R.pace,type:R.type,prio:R.g.prio,targetW:R.tw,intake:R.intake,byDate:R.byW!=null?R.g.byDate:null},old,R.byW!=null?`Neues Ziel: ${fmt1(R.tw)} kg bis ${fmtDay(R.g.byDate)}`:'Neues Ziel übernommen')})};delete S.goal.corr;
     if(R.tw)S.profile.goalStart={date:todayKey(),weight:Math.round(sw*10)/10};
-    applyMacros();save();render();
-    toast(`Übernommen: ${R.type==='lose'?'max. ':'ca. '}${fmtInt(R.intake)} kcal, ${fmtInt(R.prot)} g Eiweiß`)},
+    S.settings.macroOver={};moDraft=null;const M=applyMacros();save();render();
+    toast(M&&!M.missing?`Übernommen: ${fmtInt(M.kcal)} kcal · ${fmtInt(M.prot)} g Eiweiß · ${fmtInt(M.carbs)} g KH · ${fmtInt(M.fat)} g Fett`:`Übernommen: ${fmtInt(R.intake)} kcal`)},
   goalSteps(){const R=goalCalc();if(R.missing)return;S.settings.stepGoal=R.stepTarget;S.settings.stepWeekAvg=R.stepTarget;upsertDay(todayKey(),{});save();render();toast(`Schrittziel: ${fmtInt(R.stepTarget)} pro Tag`)}
 });
 Object.assign(INPUTS,{
@@ -357,13 +357,13 @@ function protCtl(M,o){const isK=o.prot&&o.protMode==='gkg',isG=o.prot&&o.protMod
     <span class="muted tiny">Standard ist dein aktuelles Gewicht (letzte Wiegung), neu gerechnet bei jeder Wiegung. Bei BMI ab 30 empfiehlt FitDash dann höchstens 1,6 g/kg, weil Fettgewebe kein Protein braucht. Alternativ: Bezugsgewicht = Gewicht bei BMI 25.</span>`:'<span class="muted tiny">Wird bei jeder Wiegung mit deinem aktuellen Gewicht neu gerechnet.</span>'}</div>`}
 function carbCtl(M,o){const own=o.carbs>0,ch=[2,3,4,5,6];
   return `<div class="protctl"><div class="rowflex" style="align-items:center"><b>Kohlenhydrate</b><span class="chip ${own?'st-pending':'st-met'}">${own?'eigene Vorgabe':'automatisch'}</span></div>
-    <span class="small">Aktuell: <b>${fmt1(M.carbs/M.kg)} g pro kg</b> Körpergewicht = <b>${fmtInt(M.carbs)} g</b> am Tag${M.carbCut?` <span class="st-pending">(gewünscht ${fmt1(M.cpk)} g/kg, mehr passt nicht in die Kalorien)</span>`:''}</span>
+    <span class="small">Aktuell: <b>${fmt1(M.carbs/M.cBase)} g pro kg</b> ${Math.abs(M.cBase-M.kg)>1?`Bezugsgewicht (${fmtInt(M.cBase)} kg = Gewicht bei BMI 25, weil Fettgewebe kaum Kohlenhydrate braucht)`:'Körpergewicht'} = <b>${fmtInt(M.carbs)} g</b> am Tag${M.carbCut?` <span class="st-pending">(gewünscht ${fmt1(M.cpk)} g/kg, mehr passt nicht in die Kalorien)</span>`:''}</span>
     <div class="chips">${ch.map(v=>`<button class="${own&&Math.abs(o.carbs-v)<0.01?'on':''}" data-a="carbSet" data-v="${v}">${v}</button>`).join('')}<button class="${!own?'on':''}" data-a="carbSet" data-v="">Auto (${fmt1(M.autoCpk)})</button></div>
     <div class="minmax" style="grid-template-columns:1fr auto auto"><input id="carbK" type="text" inputmode="decimal" placeholder="eigener Wert, z. B. 4,5" value="${own&&!ch.includes(o.carbs)?fmtRaw(o.carbs):''}" aria-label="Kohlenhydrate in Gramm pro Kilogramm"><span class="muted small">g/kg</span><button class="btn sm" data-a="carbSet" data-in="1">OK</button></div>
     <span class="muted tiny">Automatisch aus Ziel und Priorität: Muskelaufbau 4,5–5 g/kg, Halten 3–4,5, im Defizit 2,5–3,5 (Kraftsport-Empfehlung 3–5 g/kg). Neu gerechnet bei jeder Wiegung. Fett bekommt, was übrig bleibt, aber nie weniger als das Minimum.</span></div>`}
 function macroRes(M){if(M.missing)return '';
   return `<div class="kpis"><div class="kpi"><b>${fmtInt(M.kcal)}</b><span>kcal</span></div><div class="kpi"><b>${fmtInt(M.prot)} g</b><span>Protein (${fmt1(M.ppk)} g/kg)</span></div></div>
-    <div class="kpis"><div class="kpi"><b>${fmtInt(M.carbs)} g</b><span>Kohlenhydrate (${fmt1(M.carbs/M.kg)} g/kg)</span></div><div class="kpi"><b>${fmtInt(M.fat)} g</b><span>Fett (mind. ${fmtInt(M.fatFloor)})</span></div><div class="kpi"><b>${fmtInt(M.fiber)} g</b><span>Ballaststoffe</span></div></div>
+    <div class="kpis"><div class="kpi"><b>${fmtInt(M.carbs)} g</b><span>Kohlenhydrate (${fmt1(M.carbs/(M.cBase||M.kg))} g/kg)</span></div><div class="kpi"><b>${fmtInt(M.fat)} g</b><span>Fett (mind. ${fmtInt(M.fatFloor)})</span></div><div class="kpi"><b>${fmtInt(M.fiber)} g</b><span>Ballaststoffe</span></div></div>
     ${M.I.map(([sv,t,x])=>`<div class="iss iss-${sv}"><i class="isd"></i><span class="grow"><b>${esc(t)}</b><span class="small">${esc(x)}</span></span></div>`).join('')}
     ${M.ok?'':'<span class="small st-missed">So nicht übernehmbar. Passe die Vorgaben an.</span>'}`}
 let moDraft=null;

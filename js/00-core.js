@@ -1,7 +1,7 @@
 "use strict";
 
 
-const APP_VERSION="2.3";
+const APP_VERSION="2.3.1";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -450,11 +450,11 @@ function macroCalc(o){o=o||S.settings.macroOver||{};const R=goalCalc(),w=latestW
   const pBase=o.protBase==='ref'?refW:kg,prot=o.prot?Math.round(o.protMode==='gkg'?o.prot*pBase:o.prot):Math.round(autoPpk*kg);
   const fatFloor=Math.round(Math.max(0.5*kg,kcal*0.15/9)),fatAuto=Math.round(Math.max(0.8*kg,kcal*0.25/9));
   // Kohlenhydrate: g pro kg Körpergewicht, automatisch nach Ziel und Priorität oder eigene Vorgabe; Fett bekommt den Rest
-  const prio=(pl&&pl.prio)||G().prio||'balanced',autoCpk=CARB_PER_KG[type][prio]||3,cpk=o.carbs>0?o.carbs:autoCpk,carbWant=Math.round(cpk*kg);
+  const prio=G().prio||(pl&&pl.prio)||'balanced',autoCpk=CARB_PER_KG[type][prio]||3,cpk=o.carbs>0?o.carbs:autoCpk,cBase=refW||kg,carbWant=Math.round(cpk*cBase);   // bei BMI ab 30 wie beim Protein: Bezugsgewicht
   let carbs=carbWant,fat=(kcal-prot*4-carbs*4)/9;const I=[];let ok=true,carbCut=false;
   if(o.fatMax&&fat>o.fatMax){fat=o.fatMax;carbs=(kcal-prot*4-fat*9)/4}
   if(fat<fatFloor){fat=fatFloor;carbs=(kcal-prot*4-fat*9)/4;carbCut=carbs<carbWant-2}
-  if(carbCut&&carbs>=0)I.push([o.carbs?'warn':'info','Kohlenhydrate begrenzt',`${fmt1(cpk)} g/kg wären ${fmtInt(carbWant)} g. In deine ${fmtInt(kcal)} kcal passen neben ${fmtInt(prot)} g Protein und mindestens ${fmtInt(fatFloor)} g Fett nur ${fmtInt(carbs)} g (${fmt1(carbs/kg)} g/kg). Mehr geht nur mit mehr Kalorien oder etwas weniger Protein.`]);
+  if(carbCut&&carbs>=0)I.push([o.carbs?'warn':'info','Kohlenhydrate begrenzt',`${fmt1(cpk)} g/kg wären ${fmtInt(carbWant)} g. In deine ${fmtInt(kcal)} kcal passen neben ${fmtInt(prot)} g Protein und mindestens ${fmtInt(fatFloor)} g Fett nur ${fmtInt(carbs)} g (${fmt1(carbs/cBase)} g/kg). Mehr geht nur mit mehr Kalorien oder etwas weniger Protein.`]);
   if(carbs<0){ok=false;I.push(['bad','Passt nicht in deine Kalorien',`${fmtInt(prot)} g Protein (${fmtInt(prot*4)} kcal) und mindestens ${fmtInt(fatFloor)} g Fett (${fmtInt(fatFloor*9)} kcal) sind zusammen mehr als ${fmtInt(kcal)} kcal. Protein senken oder Kalorien erhöhen.`]);carbs=0}
   if(fat<fatFloor-0.5){if(o.fatMax&&o.fatMax<fatFloor){ok=false;I.push(['bad','Zu wenig Fett',`Mindestens ca. ${fmtInt(fatFloor)} g Fett pro Tag (0,5 g/kg bzw. 15 % der Kalorien) braucht der Körper für Hormone und fettlösliche Vitamine.`])}}
   const ppk=prot/kg,ppkBody=prot/kg,ppkRef=prot/refW;
@@ -463,7 +463,7 @@ function macroCalc(o){o=o||S.settings.macroOver||{};const R=goalCalc(),w=latestW
   if(ok&&carbs<50)I.push(['warn','Sehr wenig Kohlenhydrate',`${fmtInt(carbs)} g. Möglich, aber Kraft und Trainingsvolumen leiden oft. Für Muskelaufbau eher 2–5 g/kg.`]);
   if(o.kcal&&planK&&Math.abs(o.kcal-planK)>=100)I.push(['warn','Weicht von deinem Plan ab',`Dein Plan sieht ${fmtInt(planK)} kcal vor. Mit ${fmtInt(o.kcal)} kcal ${o.kcal<planK?'nimmst du schneller ab':'kommst du langsamer voran'} als geplant, der Plan-Abgleich zeigt das.`]);
   if(o.kcal&&o.kcal<(S.profile.sex==='w'?1200:1500)){ok=false;I.push(['bad','Zu wenig Kalorien',`Unter ${S.profile.sex==='w'?'1.200':'1.500'} kcal pro Tag ist ohne ärztliche Begleitung nicht sinnvoll.`])}
-  return{ok,kcal,planK,prot,ppk,ppkBody,ppkRef,kg,autoPpk,fat:Math.round(fat),fatFloor,carbs:Math.round(carbs),fiber:o.fiber||30,refW,type,I,custom:!!(o.kcal||o.prot||o.fatMax||o.carbs||o.fiber),cpk,autoCpk,carbWant,carbCut}}
+  return{ok,kcal,planK,prot,ppk,ppkBody,ppkRef,kg,autoPpk,fat:Math.round(fat),fatFloor,carbs:Math.round(carbs),fiber:o.fiber||30,refW,type,I,custom:!!(o.kcal||o.prot||o.fatMax||o.carbs||o.fiber),cpk,autoCpk,carbWant,carbCut,cBase}}
 let macroSig='';
 function autoMacros(){if(S.demo||!G().plan)return;const w=latestWeight(),e=energyBase(),sig=[w&&w.v,w&&w.k,e&&Math.round(e.tdee/10),JSON.stringify(S.settings.macroOver||{}),G().corr&&G().corr.kcal,G().plan.pace,todayKey()].join('|');
   if(sig===macroSig||S.settings.macroSig===sig){macroSig=sig;return}macroSig=sig;try{const M=applyMacros();if(M&&!M.missing&&M.ok){S.settings.macroSig=sig;save()}}catch(e){}}
