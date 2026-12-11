@@ -496,27 +496,28 @@ function GUIDE(){
     <b>Teil 1 · Grundgerüst</b>
     <ol class="steps-guide"><li>App <b>Kurzbefehle</b> → <b>+</b> → Name <b>${sc}</b>.</li></ol>
     <b>Teil 2 · Schritte der Uhr</b>
-    <ol class="steps-guide"><li><b>Health-Samples suchen</b>: Typ <i>Schritte</i>, Filter <i>Startdatum ist heute</i>, Filter <i>Quelle ist [deine Apple Watch]</i>, <b>Gruppieren nach: Stunde</b>, Einheit <i>Anzahl</i>.</li>
+    <ol class="steps-guide"><li><b>Health-Samples suchen</b>: Typ <i>Schritte</i>, Filter <i>Startdatum ist in den letzten 7 Tagen</i>, Filter <i>Quelle ist [deine Apple Watch]</i>, <b>Gruppieren nach: Stunde</b>, Einheit <i>Anzahl</i>.</li>
       <li><b>Mit jedem Objekt wiederholen</b>, darin eine Aktion <b>Text</b>:${pre('FITDASH\ndatum: [Objekt wiederholen → Startdatum]\nstundenschritte: [Objekt wiederholen]')}Beim Startdatum auf die Variable tippen → Datumsformat <b>Benutzerdefiniert</b> <code>yyyy-MM-dd HH:mm</code>.</li>
       <li>Nach <b>Ende der Wiederholung</b>: <b>Zu Variable hinzufügen</b> → <i>Wiederholungsergebnisse</i> zu Variable <code>daten</code>.</li></ol>
     <b>Teil 3 · Schritte des iPhones</b>
     <ol class="steps-guide"><li>Teil 2 komplett duplizieren (lange drücken → Duplizieren) und nur die Quelle auf <i>[dein iPhone]</i> ändern. Prüfen, dass die Variablen im Text zur neuen Schleife gehören. Auch hier zu <code>daten</code> hinzufügen.</li></ol>
-    <b>Teil 4 · Tageswerte</b>
-    <ol class="steps-guide"><li>Für jeden Wert: <b>Health-Samples suchen</b> (Filter <i>Startdatum ist heute</i>) → <b>Statistik berechnen</b> → <b>Variable festlegen</b>:
-      <div style="overflow-x:auto"><table class="tbl small"><thead><tr><th>Typ</th><th>Quelle</th><th>Statistik</th><th>Variable</th></tr></thead><tbody>
-      <tr><td>Aktive Energie</td><td>Apple Watch</td><td>Summe</td><td><code>aktiv</code></td></tr>
-      <tr><td>Ruheenergie</td><td>Apple Watch</td><td>Summe</td><td><code>ruhe</code></td></tr>
-      <tr><td>Nahrungsenergie</td><td>Ernährungs-App*</td><td>Summe</td><td><code>kcal</code></td></tr>
-      <tr><td>Protein</td><td>Ernährungs-App*</td><td>Summe</td><td><code>protein</code></td></tr>
-      <tr><td>Fett gesamt</td><td>Ernährungs-App*</td><td>Summe</td><td><code>fett</code></td></tr>
-      <tr><td>Kohlenhydrate</td><td>Ernährungs-App*</td><td>Summe</td><td><code>kh</code></td></tr>
-      <tr><td>Ballaststoffe</td><td>Ernährungs-App*</td><td>Summe</td><td><code>ballaststoffe</code></td></tr>
-      <tr><td>Gewicht</td><td>keine</td><td>Durchschnitt</td><td><code>gewicht</code></td></tr></tbody></table></div>
-      <span class="muted tiny">*Nur nötig, wenn mehrere Apps Ernährung in Health schreiben. Trackst du nur in FitDash, lass die Ernährungszeilen weg: FitDash nutzt dann dein Tagebuch.</span></li>
-      <li><b>Text</b>:${pre('FITDASH\ndatum: [Aktuelles Datum]\naktiv: [aktiv]\nruhe: [ruhe]\nkcal: [kcal]\nprotein: [protein]\nfett: [fett]\nkh: [kh]\nballaststoffe: [ballaststoffe]\ngewicht: [gewicht]')}Aktuelles Datum im Format <code>yyyy-MM-dd</code>. Danach <b>Zu Variable hinzufügen</b> → <i>Text</i> zu <code>daten</code>.</li></ol>
+    <b>Teil 4 · Tageswerte der letzten 7 Tage</b>
+    <ol class="steps-guide"><li>Für jeden Wert der Tabelle: <b>Health-Samples suchen</b>: Typ und Quelle laut Tabelle, Filter <i>Startdatum ist in den letzten 7 Tagen</i>, <b>Gruppieren nach: Tag</b>.</li>
+      <li>Direkt darunter <b>Mit jedem Objekt wiederholen</b>, darin eine Aktion <b>Text</b> (Beispiel Aktive Energie):${pre('FITDASH\ndatum: [Objekt wiederholen → Startdatum]\naktiv: [Objekt wiederholen]')}Startdatum im Format <code>yyyy-MM-dd</code>. Nach <b>Ende der Wiederholung</b>: <b>Zu Variable hinzufügen</b> → <i>Wiederholungsergebnisse</i> zu <code>daten</code>.
+      <div style="overflow-x:auto"><table class="tbl small"><thead><tr><th>Typ</th><th>Quelle</th><th>Zeile im Text</th></tr></thead><tbody>
+      <tr><td>Aktive Energie</td><td>Apple Watch</td><td><code>aktiv:</code></td></tr>
+      <tr><td>Ruheenergie</td><td>Apple Watch</td><td><code>ruhe:</code></td></tr>
+      <tr><td>Nahrungsenergie</td><td>Ernährungs-App*</td><td><code>kcal:</code></td></tr>
+      <tr><td>Protein</td><td>Ernährungs-App*</td><td><code>protein:</code></td></tr>
+      <tr><td>Fett gesamt</td><td>Ernährungs-App*</td><td><code>fett:</code></td></tr>
+      <tr><td>Kohlenhydrate</td><td>Ernährungs-App*</td><td><code>kh:</code></td></tr>
+      <tr><td>Ballaststoffe</td><td>Ernährungs-App*</td><td><code>ballaststoffe:</code></td></tr></tbody></table></div>
+      Tipp: Ersten Block fertig bauen, dann duplizieren und nur Typ, Quelle und das Wort vor dem Doppelpunkt ändern.
+      <span class="muted tiny">*Nur nötig, wenn mehrere Apps Ernährung in Health schreiben. Trackst du nur in FitDash, lass die Ernährungsblöcke weg: FitDash nutzt dann dein Tagebuch.</span></li>
+      <li><b>Gewicht</b> (nur heute): <b>Health-Samples suchen</b> Typ <i>Gewicht</i>, Filter <i>Startdatum ist heute</i> → <b>Statistik berechnen</b> Durchschnitt → <b>Text</b>:${pre('FITDASH\ndatum: [Aktuelles Datum]\ngewicht: [Statistik]')}Datum im Format <code>yyyy-MM-dd</code>, dann <b>Zu Variable hinzufügen</b> → <i>Text</i> zu <code>daten</code>.</li></ol>
     <b>Teil 5 · Abschluss</b>
     <ol class="steps-guide"><li><b>Text kombinieren</b>: <code>daten</code> mit <i>Neue Zeile</i>.</li><li><b>In Zwischenablage kopieren</b>: <i>Kombinierter Text</i>.</li><li>Einmal ausführen und den Health-Zugriff erlauben.</li></ol>
-    <p class="muted" style="margin:0">Prüfen: Nach dem Sync unter „Schritte stimmen nicht?“ sollte „Stundenwerte“ stehen und der Wert nahe an der Health-App liegen (Health gleicht minutengenau ab, FitDash stundenweise, wenige Prozent Unterschied sind normal). Fehlt ein Wert in Health, bleibt die Zeile leer und zählt als 0.</p></div>`;
+    <p class="muted" style="margin:0">Prüfen: Nach dem Sync unter „Schritte stimmen nicht?“ sollte „Stundenwerte“ stehen und der Wert nahe an der Health-App liegen (Health gleicht minutengenau ab, FitDash stundenweise, wenige Prozent Unterschied sind normal). Fehlt ein Wert in Health, bleibt die Zeile leer und zählt als 0. Weil jedes Mal die letzten 7 Tage mitkommen, füllen sich Tage ohne Sync beim nächsten Abgleich automatisch nach.</p></div>`;
 }
 // Krafttraining-Kachel mit "ausgeklapptem" Bereich für das nächste Training
 function workoutGroup(tk,d){return card('workout',tk,d)}

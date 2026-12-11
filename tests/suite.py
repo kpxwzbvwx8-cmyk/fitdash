@@ -31,6 +31,7 @@ CHECKS=[
  ("OCR: g als 9", "()=>{const r=parseNutri('Energie 1046 kJ / 250 kcal\\nFett 12,59\\nKohlenhydrate 259\\ndavon Zucker 39\\nEiweiß 109\\nSalz 1,29');return [r.fat,r.carbs,r.protein,r.salt]}", [12.5,25,10,1.2]),
  ("OCR: Komma fehlt", "()=>{const r=parseNutri('Energie 1250kJ/298kcal\\nFett 65\\nKohlenhydrate 465\\nEiweiß 85');return [r.fat,r.carbs,r.protein]}", [6.5,46.5,8.5]),
  ("OCR: normale Tabelle bleibt", "()=>{const r=parseNutri('Brennwert 264 kJ / 63 kcal\\nFett 0,2 g\\nKohlenhydrate 3,8 g\\nEiweiß 11 g\\nSalz 0,13 g');return [r.fat,r.carbs,r.protein,r.salt]}", [0.2,3.8,11,0.13]),
+ ("Sync: mehrere Tage mit Einheit", "()=>{const k=ymd(addDays(new Date(),-3)),k2=ymd(addDays(new Date(),-4));importText('FITDASH\\ndatum: '+k+'\\naktiv: 512 kcal\\nFITDASH\\ndatum: '+k+'\\nruhe: 1.720 kcal\\nFITDASH\\ndatum: '+k2+'\\naktiv: 300');return [S.days[k].active,S.days[k].resting,S.days[k2].active]}", [512,1720,300]),
  ("Einheit Packung", "()=>{const f=offToFood({code:'9',product_name:'Skyr',nutriments:{'energy-kcal_100g':63},quantity:'500 g'});return f.portions[0].amt}", 500),
 ]
 VIEWS_CTX={'template':"{id:'a'}",'tedit':"{draft:{name:'x',exercises:[]}}",'session':"{draft:{title:'A',templateId:'a',date:todayKey(),ex:[{name:'Bankdrücken',sets:[{w:'',r:''}]}]}}",

@@ -2393,7 +2393,7 @@ function importText(text){
     cur=cur||{};
     if(f==='date'){if(cur.date||cur.badDate){blocks.push(cur);cur={}}const dk=parseDate(m[2]);if(dk){cur.date=dk;const hm=m[2].match(/T(\d{1,2}):|\s(\d{1,2}):\d{2}/);cur.hour=hm?+(hm[1]??hm[2]):null}else if(m[2].trim())cur.badDate=m[2].trim()}
     else if(f==='weight'){const w=parseImportNum(m[2]);if(w&&w>20)cur.weight=w}
-    else{const raw=String(m[2]).trim();let v=parseImportNum(raw)??0;if(/^-?\d{1,3}\.\d{3}$/.test(raw)&&['steps','stepsHour','kcal','active','resting'].includes(f))v=Math.round(v*1000);cur[f]=v}   // 8.193 Schritte = 8193
+    else{const raw=String(m[2]).trim();let v=parseImportNum(raw)??0;if(/^-?\d{1,3}\.\d{3}(?![\d.,])\s*[a-zA-Zäöü]*$/.test(raw)&&['steps','stepsHour','kcal','active','resting'].includes(f))v=Math.round(v*1000);cur[f]=v}   // 8.193 Schritte = 8193
   }
   if(cur&&Object.keys(cur).length) blocks.push(cur);
   const done=[];importText.bad=[];
