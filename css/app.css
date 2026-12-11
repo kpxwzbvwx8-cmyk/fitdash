@@ -111,7 +111,7 @@ nav.tabs .fab svg{width:28px;height:28px;stroke-width:2.4}
 .sheetbg{position:absolute;inset:0;background:rgba(8,12,18,.45);animation:fadein .18s ease}
 .sheetbox{position:relative;width:100%;max-width:600px;background:var(--bg);border-radius:26px 26px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(22px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px;animation:sheetup .24s cubic-bezier(.2,.8,.2,1)}
 .shhead{display:flex;justify-content:space-between;align-items:center}.shhead b{font:700 19px var(--font-display)}
-.qagrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.qagrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .qa{border:0;background:var(--surface);border-radius:18px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:var(--fg);font:inherit;cursor:pointer;box-shadow:var(--shadow);text-decoration:none;min-width:0}
 .qa b{font-size:13px}.qa span:last-child{font-size:10.5px;color:var(--muted);line-height:1.2}
 .qa .qi{width:42px;height:42px;border-radius:14px;display:grid;place-items:center}
@@ -223,3 +223,4 @@ nav.tabs .fab svg{width:28px;height:28px;stroke-width:2.4}
 
 .herolink{display:block;width:100%;background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .herolink:active{opacity:.85}
+.photobig{width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:var(--bg)}

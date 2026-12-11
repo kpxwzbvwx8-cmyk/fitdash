@@ -16,7 +16,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const el=e.target.closest('[data-in]');if(el&&INPUTS[el.dataset.in])INPUTS[el.dataset.in](el)});
 document.addEventListener('change',async e=>{
-  if(e.target.id==='photoInput'&&e.target.files[0]){try{const data=await shrinkImage(e.target.files[0]);await idbPut({id:uid(),date:($('#photoDate')||{}).value||todayKey(),data});await loadPhotos();render();toast('Foto gespeichert')}catch(err){toast('Foto konnte nicht gespeichert werden')}return}
+  if(e.target.id==='photoInput'&&e.target.files[0]){try{await savePhoto(e.target.files[0])}catch(err){toast('Foto konnte nicht gespeichert werden')}return}
   if(e.target.id==='restoreFile'&&e.target.files[0]){try{const o=JSON.parse(await e.target.files[0].text());if(!o.settings||!o.days)throw 0;S=Object.assign(defaults(),o);S.settings=Object.assign(defaults().settings,o.settings);S.profile=Object.assign(defaults().profile,o.profile||{});save();applyTheme();toast('Backup wiederhergestellt');render()}catch(err){toast('Das ist keine gültige FitDash-Backup-Datei')}return}
   const el=e.target.closest('[data-in]');if(!el)return;
   if(el.dataset.in==='set'&&el.dataset.f==='r'&&el.value.trim()){const d=cur().draft,ex=d&&d.ex[Number(el.dataset.i)];if(ex)startRest(restFor(d,ex.name),ex.name)}
