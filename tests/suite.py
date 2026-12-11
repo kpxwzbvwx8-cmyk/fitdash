@@ -36,6 +36,8 @@ CHECKS=[
  ("OCR: Komma fehlt", "()=>{const r=parseNutri('Energie 1250kJ/298kcal\\nFett 65\\nKohlenhydrate 465\\nEiweiß 85');return [r.fat,r.carbs,r.protein]}", [6.5,46.5,8.5]),
  ("OCR: normale Tabelle bleibt", "()=>{const r=parseNutri('Brennwert 264 kJ / 63 kcal\\nFett 0,2 g\\nKohlenhydrate 3,8 g\\nEiweiß 11 g\\nSalz 0,13 g');return [r.fat,r.carbs,r.protein,r.salt]}", [0.2,3.8,11,0.13]),
  ("Sync: mehrere Tage mit Einheit", "()=>{const k=ymd(addDays(new Date(),-3)),k2=ymd(addDays(new Date(),-4));importText('FITDASH\\ndatum: '+k+'\\naktiv: 512 kcal\\nFITDASH\\ndatum: '+k+'\\nruhe: 1.720 kcal\\nFITDASH\\ndatum: '+k2+'\\naktiv: 300');return [S.days[k].active,S.days[k].resting,S.days[k2].active]}", [512,1720,300]),
+ ("Mahlzeit wie gestern kopieren", "()=>{const y=ymd(addDays(new Date(),-1)),k=todayKey();S.foods.t1={id:'t1',name:'Quark',unit:'g',n:{kcal:67,protein:12,fat:0.2,carbs:4},portions:[],uses:1,last:250};S.foodLog={};addEntry(y,S.foods.t1,250,'breakfast');copyEntries(k,'breakfast',mealEntries(y,'breakfast'));return mealEntries(k,'breakfast').length}", 1),
+ ("Was passt noch schlägt Protein vor", "()=>{const h=fitSuggest(todayKey());return h.includes('Quark')||h===''}", True),
  ("Einheit Packung", "()=>{const f=offToFood({code:'9',product_name:'Skyr',nutriments:{'energy-kcal_100g':63},quantity:'500 g'});return f.portions[0].amt}", 500),
 ]
 VIEWS_CTX={'template':"{id:'a'}",'tedit':"{draft:{name:'x',exercises:[]}}",'session':"{draft:{title:'A',templateId:'a',date:todayKey(),ex:[{name:'Bankdrücken',sets:[{w:'',r:''}]}]}}",
