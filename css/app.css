@@ -263,3 +263,5 @@ nav.tabs .fab svg{width:28px;height:28px;stroke-width:2.4}
 .manrow{display:flex;align-items:center;gap:12px;width:100%;margin-top:4px;padding:12px 14px;border:1px dashed var(--line);border-radius:14px;background:var(--surface);color:var(--fg);font:inherit;text-align:left;cursor:pointer}
 .manrow .grow{display:flex;flex-direction:column;gap:2px;min-width:0}.manrow .grow .small{color:var(--muted)}
 .manrow .mi{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c-food,#e8590c) 18%,transparent);color:var(--c-food,#e8590c);font-size:17px}
+.fc.spotbox{display:flex;flex-direction:row;gap:12px;align-items:flex-start}.spotbox .grow{display:flex;flex-direction:column;gap:6px;min-width:0}
+.spotbox svg.spotfig{width:60px;height:112px;flex:none}.spotfig .body{fill:color-mix(in srgb,var(--fg) 14%,transparent)}.spotfig .mark line{stroke:var(--c-body,#c42a5d);stroke-width:3;stroke-linecap:round}
