@@ -81,10 +81,9 @@ Object.assign(INPUTS,{
 });
 // Rezepte im Hinzufügen-Dialog oben; in Ergebnislisten markieren
 {const _fa=VIEWS.foodAdd;VIEWS.foodAdd=function(c){const r=_fa(c),rs=recipes(),k=c.k||todayKey(),m=c.meal||mealNow();if(c.q)return r;
-  const blk=`<div class="sect"><h2>Rezepte</h2><button class="link small" data-a="push" data-v="recipes">${rs.length?'Alle':'+ Rezept anlegen'}</button></div>${rs.length?`<div class="list">${rs.slice(0,5).map(f=>{const P=f.portions[0];return `<div><button class="grow rowlink" data-a="foodPick" data-f="${f.id}" data-m="${m}" data-k="${k}"><b>🍲 ${esc(f.name)}</b><br><span class="muted small">1 Portion ${fmtInt(P.amt)} g · ${fmtInt(f.n.kcal*P.amt/100)} kcal · ${fmt1(f.n.protein*P.amt/100)} g E</span></button><button class="btn sm primary" data-a="recipeQuick" data-f="${f.id}" data-k="${k}" data-m="${m}" aria-label="1 Portion ${esc(f.name)} eintragen">+1</button></div>`}).join('')}</div>`:''}`;
+  r.top=r.top.replace('<button data-a="foodNew">＋ Neues Lebensmittel</button>','<button data-a="foodNew">＋ Neu</button><button data-a="push" data-v="recipes">🍲 Rezepte</button>');
+  if(!rs.length)return r;
+  const blk=`<div class="sect"><h2>Rezepte</h2><button class="link small" data-a="push" data-v="recipes">Alle</button></div>${rs.length?`<div class="list">${rs.slice(0,5).map(f=>{const P=f.portions[0];return `<div><button class="grow rowlink" data-a="foodPick" data-f="${f.id}" data-m="${m}" data-k="${k}"><b>🍲 ${esc(f.name)}</b><br><span class="muted small">1 Portion ${fmtInt(P.amt)} g · ${fmtInt(f.n.kcal*P.amt/100)} kcal · ${fmt1(f.n.protein*P.amt/100)} g E</span></button><button class="btn sm primary" data-a="recipeQuick" data-f="${f.id}" data-k="${k}" data-m="${m}" aria-label="1 Portion ${esc(f.name)} eintragen">+1</button></div>`}).join('')}</div>`:''}`;
   r.html=blk+r.html;return r}}
-// Menge: fehlt eine Portionsgröße, gleich passende Einheiten anbieten
-{const _am=VIEWS.foodAmount;VIEWS.foodAmount=function(c){const r=_am(c),f=foodById(c.fid);
-  if(f&&f.id!=='water'&&!(f.portions||[]).length&&!c.newUnit&&S.foods[f.id])r.html=r.html.replace('<label class="field" for="amtIn">',`<div class="unithint"><span class="small">Keine Portionsgröße hinterlegt. Einmal anlegen, dann tippst du nur noch „1 Scheibe“:</span><div class="chips">${['Scheibe','Stück','Portion','Becher','Packung'].map(x=>`<button data-a="amtUnitQuick" data-v="${x}">+ ${x}</button>`).join('')}</div></div><label class="field" for="amtIn">`);
-  return r}}
+
 {const _fe=A.foodEditOpen;A.foodEditOpen=function(el){const f=S.foods[el.dataset.f];if(isRecipe(f)){push({v:'recipeEdit',draft:rcDraft(f)});return}_fe(el)}}

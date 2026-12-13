@@ -20,7 +20,7 @@ track(c){
   const L=S.foodLog[k]||[];
   const entRow=e=>{const n=entryNut(e);return `<button class="ment" data-a="entryEdit" data-e="${e.id}" data-k="${k}"><span class="grow"><span class="mn">${esc(e.snap.name)}</span><span class="tiny muted">${e.manual?'eigene Nährwerte':e.pu?`${fmt1(e.pu.cnt)} × ${esc(e.pu.name)} (${fmtInt(e.amt)} ${e.snap.unit})`:`${fmt1(e.amt)} ${e.snap.unit}`}${n.kcal?` · E ${fmt1(n.protein)} · KH ${fmt1(n.carbs)} · F ${fmt1(n.fat)}`:''}</span></span><span class="num small">${fmtInt(n.kcal)}</span></button>`};
   const meals=MEAL_DEF.filter(([m])=>m!=='drinks').map(([m,t])=>{const es=L.filter(e=>e.meal===m),sum=es.reduce((a,e)=>a+entryNut(e).kcal,0);
-    return `<div class="mealcard"><div class="mch"><span class="mdot md-${m}"></span><b>${t}</b><span class="muted small num">${es.length?fmtInt(sum)+' kcal':'–'}</span><button class="addbtn" data-a="foodAdd" data-m="${m}" data-k="${k}" aria-label="${t}: hinzufügen">+</button></div>${es.length?`<div class="ments">${es.map(entRow).join('')}</div>`:''}${mealExtras(k,m)}</div>`}).join('');
+    return `<div class="mealcard"><div class="mch"><span class="mdot md-${m}"></span><b>${t}</b><span class="muted small num">${es.length?`${fmtInt(sum)} kcal · ${fmtInt(es.reduce((a,e)=>a+entryNut(e).protein,0))} g E`:''}</span><button class="addbtn" data-a="foodAdd" data-m="${m}" data-k="${k}" aria-label="${t}: hinzufügen">+</button></div>${es.length?`<div class="ments">${es.map(entRow).join('')}</div>`:''}${mealExtras(k,m)}</div>`}).join('');
   const drinks=L.filter(e=>e.meal==='drinks'&&e.fid!=='water'),hasW=L.some(e=>e.fid==='water');
   const drinkCard=`<div class="mealcard"><div class="mch"><span class="mdot md-drinks"></span><b>Getränke</b><span class="muted small num">${fmt1(T.fluid/1000)} l</span><button class="addbtn" data-a="foodAdd" data-m="drinks" data-k="${k}" aria-label="Getränk hinzufügen">+</button></div>
     <div class="wbox"><div class="rowflex"><span class="small"><b>Wasser</b> <span class="num">${fmt1(T.water/1000)} von ${fmt1(wg/1000)} l</span></span><button class="link tiny" data-a="push" data-v="waterGoal">Ziel ${fmt1(wg/1000)} l ›</button></div>
@@ -39,7 +39,7 @@ foodAdd(c){const q=norm(c.q||''),fs=Object.values(S.foods),k=c.k||todayKey(),m=c
   const top=`<div class="seg mealseg">${MEAL_DEF.map(([x,t])=>`<button class="${m===x?'on':''}" data-a="faMeal" data-m="${x}">${t.replace('Mittagessen','Mittag').replace('Abendessen','Abend')}</button>`).join('')}</div>
     <div class="scanbtns"><button class="btn primary" data-a="scan" data-m="${m}" data-k="${k}">${'<svg class="i" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>'} Barcode scannen</button>
       <label class="btn" for="bcPhoto" style="cursor:pointer">Foto vom Barcode</label><input id="bcPhoto" type="file" accept="image/*" capture="environment" hidden></div>
-    <div class="rowflex"><button class="link small" data-a="codeAsk">Barcode eintippen</button><button class="link small" data-a="foodNew">Neues Lebensmittel anlegen</button></div>
+    <div class="falinks"><button data-a="codeAsk">⌨︎ Barcode tippen</button><button data-a="foodNew">＋ Neues Lebensmittel</button></div>
     ${c.codeAsk?`<div class="minmax" style="grid-template-columns:1fr auto"><input id="codeIn" type="text" inputmode="numeric" placeholder="z. B. 4008400401621" aria-label="Barcode"><button class="btn sm primary" data-a="codeGo">Suchen</button></div>`:''}
     <label class="field" for="foodQ">Suchen<input id="foodQ" type="search" value="${esc(c.q||'')}" placeholder="z. B. Skyr, Haferflocken, Cola" data-in="foodQ" autocomplete="off"></label>`;
   const html=`<div id="foodres">${foodResults(c,recent,mine,m,k)}</div>`;
@@ -51,20 +51,23 @@ foodAmount(c){const f=foodById(c.fid);if(!f)return{title:'Lebensmittel',html:'<d
   if(c.amt==null)c.amt=c.pi>=0?P[c.pi].amt*(+c.cnt||1):e?e.amt:(f.last||(u==='ml'?250:100));
   if(!c.meal)c.meal=e?e.meal:(f.drink?'drinks':mealNow());
   const a=+c.amt||0,n=Object.fromEntries(NUT_KEYS.map(([x])=>[x,(+src.n[x]||0)*a/100]));
-  const pp=c.pi>=0?P[c.pi]:null,chips=pp?[[0.5,'½'],[1,'1'],[2,'2'],[3,'3'],[4,'4']]:(u==='ml'?[[100,'100'],[200,'200'],[250,'250'],[330,'330'],[500,'500']]:[[50,'50'],[100,'100'],[150,'150'],[200,'200'],[300,'300'],[400,'400']]);
+  const pp=c.pi>=0?P[c.pi]:null;
+  // Schnellwahl nur aus echten Angaben: Packung/Portion vom Produkt bzw. eigene Einheiten, dazu die zuletzt gegessene Menge
+  const chips=pp?[[0.5,'½'],[1,'1'],[1.5,'1½'],[2,'2'],[3,'3']].map(([v,t])=>[v,t+' '+pp.name])
+    :(f.last&&!P.some(x=>Math.abs(x.amt-f.last)<0.5)&&Math.abs(f.last-a)>0.5?[[f.last,`Zuletzt ${fmtInt(f.last)} ${u}`]]:[]);
   const cv=pp?(+String(c.cnt).replace(',','.')||0):a;
   const html=`${c.found?'<div class="banner small" style="background:var(--good-soft)">In Open Food Facts gefunden und in deinen Lebensmitteln gespeichert.</div>':''}
     <div class="panel"><div class="rowflex"><span><b style="font-size:17px">${esc(src.name)}</b>${f.brand&&!e?`<br><span class="muted small">${esc(f.brand)}</span>`:''}</span>${f.id!=='water'?`<button class="link small" data-a="foodEditOpen" data-f="${esc(f.id)}">Bearbeiten</button>`:''}</div>
-      <div class="field"><span>Einheit</span><div class="chips unitsel"><button class="${pp?'':'on'}" data-a="amtUnit" data-i="-1">${u==='ml'?'Milliliter':'Gramm'}</button>${P.map((x,i)=>`<button class="${c.pi===i?'on':''}" data-a="amtUnit" data-i="${i}">${esc(x.name)} <span class="muted tiny">${fmtInt(x.amt)} ${u}</span></button>`).join('')}<button data-a="amtUnitNew" class="ghost">+ Einheit</button></div></div>
+      <div class="field"><span>Einheit</span><div class="chips unitsel"><button class="${pp?'':'on'}" data-a="amtUnit" data-i="-1">${u==='ml'?'Milliliter':'Gramm'}</button>${P.map((x,i)=>`<button class="${c.pi===i?'on':''}" data-a="amtUnit" data-i="${i}">${esc(x.name)} <span class="muted tiny">${fmtInt(x.amt)} ${u}</span></button>`).join('')}<button data-a="amtUnitNew" class="ghost">+ ${P.length?'Einheit':'Portion / Einheit'}</button></div></div>
       ${c.newUnit?`<div class="panel" style="background:var(--surface-2);gap:8px"><b class="small">Neue Einheit für dieses Lebensmittel</b><div class="chips">${['Stück','Becher','Packung','Wrap','Scheibe','Riegel','Flasche','Dose','Glas','Portion'].map(x=>`<button class="${c.newUnit.name===x?'on':''}" data-a="nuName" data-v="${x}">${x}</button>`).join('')}</div>
         <div class="minmax" style="grid-template-columns:1fr 1fr auto"><input id="nuN" type="text" placeholder="Name" value="${esc(c.newUnit.name||'')}" data-in="nu" data-f="name"><input id="nuA" type="text" inputmode="decimal" placeholder="${u} pro Einheit" value="${esc(c.newUnit.amt||'')}" data-in="nu" data-f="amt"><button class="btn sm primary" data-a="nuSave">OK</button></div>
         <span class="muted tiny">Z. B. 1 Wrap = 62 g oder 1 Becher = 500 g (steht meist auf der Packung).</span></div>`:''}
       <label class="field" for="amtIn">${pp?`Anzahl ${esc(pp.name)} <span class="muted small">(je ${fmtInt(pp.amt)} ${u})</span>`:`Menge in ${u}`}<input id="amtIn" type="text" inputmode="decimal" value="${fmtRaw(cv)}" data-in="amt"></label>
-      <div class="chips">${chips.map(([v,t])=>`<button class="${Math.abs(v-cv)<0.01?'on':''}" data-a="amtSet" data-v="${v}">${esc(t)}${pp?'':' '+u}</button>`).join('')}</div>
+      ${chips.length?`<div class="chips">${chips.map(([v,t,pi,cnt])=>pi!=null?`<button data-a="amtPick" data-i="${pi}" data-c="${cnt}">${esc(t)}</button>`:`<button class="${Math.abs(v-cv)<0.01?'on':''}" data-a="amtSet" data-v="${v}">${esc(t)}</button>`).join('')}</div>`:''}
       ${pp?`<span class="muted small">= ${fmtInt(a)} ${u}</span>`:''}
       <div class="field"><span>Mahlzeit</span><div class="seg mealseg">${MEAL_DEF.map(([x,t])=>`<button class="${c.meal===x?'on':''}" data-a="amtMeal" data-m="${x}">${t.replace('Mittagessen','Mittag').replace('Abendessen','Abend')}</button>`).join('')}</div></div></div>
     <div class="panel" id="amtnut">${amtNutHtml(n,a,u)}</div>
-    <div class="panel"><table class="tbl small"><thead><tr><th>pro 100 ${u}</th><th></th></tr></thead><tbody>${NUT_KEYS.map(([x,t,uu])=>`<tr><td>${t}</td><td>${fmt1(src.n[x]||0)} ${uu}</td></tr>`).join('')}</tbody></table></div>
+    ${fold('amtPer100',`Nährwerte pro 100 ${u}`,`${fmtInt(src.n.kcal||0)} kcal · ${fmt1(src.n.protein||0)} g Eiweiß`,`<table class="tbl small"><tbody>${NUT_KEYS.map(([x,t,uu])=>`<tr><td>${t}</td><td>${fmt1(src.n[x]||0)} ${uu}</td></tr>`).join('')}</tbody></table>`)}
     ${e?`<div class="rowflex"><button class="btn danger" data-a="entryDel">Löschen</button><button class="btn primary" data-a="amtSave">Speichern</button></div>`:`<button class="btn primary wide" data-a="amtSave">Hinzufügen · ${fmtInt(n.kcal)} kcal</button>`}`;
   return{title:e?'Eintrag ändern':'Menge',sub:`${MEAL_NAME[c.meal]} · ${fmtDay(c.k)}`,html}},
 foodEdit(c){const d=c.draft,isNew=!d.id;
@@ -125,6 +128,7 @@ Object.assign(A,{
   foodNew(){const c=cur();push({v:'foodEdit',draft:newFoodDraft(),then:c.v==='foodAdd'?{meal:c.meal,k:c.k}:null})},
   async offGo(){const c=cur();c.offBusy=true;c.off=null;refreshFoodRes();try{c.off=await offSearch(c.q)}catch(e){toast('Keine Verbindung zu Open Food Facts');c.off=null}c.offBusy=false;if(cur()===c)refreshFoodRes()},
   offPick(el){const c=cur(),f=c.off[Number(el.dataset.i)];S.foods[f.id]=Object.assign(S.foods[f.id]||{},f);save();push({v:'foodAmount',fid:f.id,meal:c.meal,k:c.k,found:true})},
+  amtPick(el){const c=cur(),f=foodById(c.fid),i=Number(el.dataset.i),n=Number(el.dataset.c);c.pi=i;c.cnt=n;c.amt=f.portions[i].amt*n;render()},
   amtSet(el){const c=cur(),f=foodById(c.fid),pp=c.pi>=0?f.portions[c.pi]:null,v=Number(el.dataset.v);if(pp){c.cnt=v;c.amt=v*pp.amt}else c.amt=v;render()},
   amtUnit(el){const c=cur(),f=foodById(c.fid),i=Number(el.dataset.i);c.pi=i;if(i>=0){c.cnt=1;c.amt=f.portions[i].amt}else{c.amt=Math.round(parseNum(c.amt)||100)}render()},
   amtUnitNew(){const c=cur();c.newUnit=c.newUnit?null:{name:'',amt:''};render()},
