@@ -165,7 +165,7 @@ template(c){
       <span class="muted small">${last?`Zuletzt: ${fmtDayLong(last.date)} · ${hist.length}× trainiert`:'Noch nie trainiert'}</span></div>
     <h2>Übungen</h2>${tp.exercises.length?tp.exercises.map(e=>{const pe=last&&last.exercises.find(x=>norm(x.name)===norm(e.name)),rec=allRecords().best[norm(e.name)];
       return `<div class="panel exd"><div class="rowflex"><b>${esc(e.name)}</b><span class="muted small">${e.sets} × ${repRange(e)} Wdh.${e.rest?` · ${e.rest} s Pause`:''}</span></div>
-        ${pe&&pe.sets.length?`<div class="setgrid">${pe.sets.map((x,i)=>`<span class="sg"><span class="tiny muted">Satz ${i+1}</span><b class="num">${x.w>0?fmt1(x.w)+' kg':'KG'}</b><span class="small num">× ${x.r}</span></span>`).join('')}</div><span class="muted tiny">Letztes Mal (${fmtDay(last.date)})${rec?` · Bestwert ≈ ${fmt1(rec.v)} kg (1RM)`:''}</span>`:'<span class="muted tiny">Noch keine Werte.</span>'}</div>`}).join(''):'<div class="panel muted">Keine Übungen. Tippe auf „Vorlage bearbeiten“.</div>'}
+        ${pe&&pe.sets.length?`<div class="setgrid">${pe.sets.map((x,i)=>`<span class="sg"><span class="tiny muted">Satz ${i+1}</span><b class="num">${x.w>0?fmt1(x.w)+' kg':'KG'}</b><span class="small num">× ${x.r}</span></span>`).join('')}</div><span class="muted tiny">Letztes Mal (${fmtDay(last.date)})${rec?` · Bestwert ≈ ${fmt1(rec.v)} kg (1RM)`:''}</span>`:'<span class="muted tiny">Noch keine Werte.</span>'}${guideHtml(e.name)}</div>`}).join(''):'<div class="panel muted">Keine Übungen. Tippe auf „Vorlage bearbeiten“.</div>'}
     <button class="btn wide" data-a="editTemplate" data-id="${tp.id}">Vorlage bearbeiten</button>`;
   return{title:tp.name,sub:`${tp.exercises.length} Übungen`,html};
 },
@@ -192,17 +192,22 @@ session(c){
         ${d.past?`<label class="field" for="s-date">An welchem Tag hast du trainiert?<input id="s-date" type="date" max="${todayKey()}" value="${d.date}" data-in="sDate"></label>`:`<span class="muted small">Wird für heute gebucht.</span>`}`}</div>
     ${d.ex.map((e,i)=>{const H=histFor(e.name,d.id),prev=H.length?H[0].ex.sets.filter(z=>z.r>0):prevSets(d,e.name),sg=d.id?null:suggestFor(d,e.name),rt=repTargets(d,e.name,prev,sg);return `<section class="ex">
       <input class="exname" id="ex-${i}" aria-label="Übung" value="${esc(e.name)}" placeholder="Übung" data-in="exName" data-i="${i}">
+      ${e.orig?`<div class="altbadge"><span>⇄ Ersatz für <b>${esc(e.orig)}</b> · zählt separat</span><button class="link small" data-a="exSwapBack" data-i="${i}">Zurück</button></div>`:''}
+      ${c.swap===i?`<div class="swapbox"><b class="small">Übung tauschen für heute</b><div class="chips">${altSuggestions(e.orig||e.name).map(x=>`<button data-a="exSwapPick" data-i="${i}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+        <div class="minmax" style="grid-template-columns:1fr auto"><input id="swapIn" type="text" placeholder="Andere Übung eintippen" aria-label="Ersatzübung"><button class="btn sm primary" data-a="exSwapPick" data-i="${i}">Tauschen</button></div>
+        <span class="muted tiny">Gerät belegt oder anders gemacht? Die Ersatzübung wird mit eigenem Verlauf gespeichert und verändert weder die Werte von ${esc(e.orig||e.name)} noch deine Vorlage.</span></div>`:''}
+      ${guideHtml(e.orig&&!guideFor(e.name)?e.orig:e.name)}
       ${lastBox(d,e,i,H,prev,sg)}
       ${e.sets.map((s,j)=>{const p=prev&&prev[j];return `<div class="setrow"><span class="muted">${j+1}.</span>
         <input id="w-${i}-${j}" aria-label="Gewicht Satz ${j+1}" type="text" inputmode="decimal" placeholder="${p?fmtRaw(p.w):'kg'}" value="${esc(s.w)}" data-in="set" data-i="${i}" data-j="${j}" data-f="w"><span class="muted small">kg</span>
         <input id="r-${i}-${j}" aria-label="Wiederholungen Satz ${j+1}" type="text" inputmode="numeric" placeholder="${rt[j]!=null?rt[j]:p?p.r:(targetFor(d,e.name)?repRange(targetFor(d,e.name)):'Wdh')}" value="${esc(s.r)}" data-in="set" data-i="${i}" data-j="${j}" data-f="r"><span class="muted small">Wdh</span>
         <span class="ps">${p?`zuletzt ${p.w>0?fmt1(p.w):'KG'}×${p.r}`:''}</span>
         <button class="xbtn" data-a="sRmSet" data-i="${i}" data-j="${j}" aria-label="Satz löschen">×</button></div>`}).join('')}
-      <div class="rowflex"><button class="btn sm" data-a="sAddSet" data-i="${i}">+ Satz</button><button class="btn sm" data-a="restGo" data-i="${i}">Pause ${Math.round(restFor(d,e.name)/60*10)/10} min</button><button class="btn sm danger" data-a="sRmEx" data-i="${i}">Entfernen</button></div></section>`}).join('')}
+      <div class="rowflex"><button class="btn sm" data-a="sAddSet" data-i="${i}">+ Satz</button><button class="btn sm" data-a="exSwap" data-i="${i}">⇄ Tauschen</button><button class="btn sm" data-a="restGo" data-i="${i}">Pause ${Math.round(restFor(d,e.name)/60*10)/10} min</button><button class="xbtn" data-a="sRmEx" data-i="${i}" aria-label="Übung entfernen" title="Übung entfernen">×</button></div></section>`}).join('')}
     <p class="muted small" style="margin:0">Der Pausentimer startet automatisch, wenn du die Wiederholungen eines Satzes einträgst.</p>
     <button class="btn wide" data-a="sAddEx">+ Übung hinzufügen</button>
     ${tp?`<label class="check panel" for="updT"><input type="checkbox" id="updT" ${d.updT?'checked':''} data-in="updT"><span>Geänderte Übungen auch in der Vorlage „${esc(tp.name)}“ speichern</span></label>`:''}
-    <p class="muted small" style="margin:0">Übung tauschen: einfach den Namen überschreiben. Die Vorlage bleibt gleich, außer du setzt das Häkchen. Rechts neben jedem Satz steht, was du letztes Mal geschafft hast, die grauen Zahlen im Feld sind das Ziel für heute.</p>
+    <p class="muted small" style="margin:0">Gerät belegt? Mit „⇄ Tauschen“ machst du die Übung heute anders, sie zählt separat. Rechts neben jedem Satz steht, was du letztes Mal geschafft hast, die grauen Zahlen im Feld sind das Ziel für heute.</p>
     <button class="btn good wide" data-a="sSave">${d.id?'Änderungen sichern':d.date===todayKey()?'Training buchen':'Für '+fmtDay(d.date)+' buchen'}</button>
     ${d.id?(c.confirmDel?`<div class="panel"><span>Dieses Training löschen?</span><div class="rowflex"><button class="btn" data-a="sDelNo">Abbrechen</button><button class="btn danger" data-a="sDelYes">Löschen</button></div></div>`:`<button class="btn danger wide" data-a="sDel">Training löschen</button>`):''}`;
   return{title:d.id?'Training bearbeiten':'Training buchen',html};

@@ -1,7 +1,7 @@
 "use strict";
 
 
-const APP_VERSION="2.6.5";
+const APP_VERSION="2.6.6";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -113,7 +113,7 @@ function lastBox(d,e,i,H,prev,sg){const tg=targetFor(d,e.name),rec=(allRecords()
   return `<div class="lastbox"><div class="lb-h"><span>Letztes Mal${dt?' · '+fmtDay(dt):''}</span><span>${tg?`Ziel ${repRange(tg)} Wdh.`:''}</span></div>
     <div class="lb-sets">${prev.map(z=>`<span>${+z.w>0?fmt1(z.w)+' kg':'KG'} × <b>${z.r}</b></span>`).join('')}</div>
     ${sg?`<div class="lb-sug sg-${sg.kind}"><span class="grow"><b>${sg.kind==='up'?'↑ Steigern':sg.kind==='deload'?'↓ Entlasten':sg.kind==='hold'?'→ Halten':'→ Mehr Wiederholungen'}</b><span class="small">${esc(sg.txt)}</span></span>${sg.w>0&&e.sets.some(z=>String(z.r||'').trim()===''&&Math.abs((parseNum(z.w)||0)-sg.w)>0.01)?`<button class="btn sm" data-a="sugApply" data-i="${i}" data-w="${sg.w}">${fmt1(sg.w)} kg übernehmen</button>`:''}</div>`:''}</div>`}
-function targetFor(d,name){const t=d.templateId&&S.templates.find(x=>x.id===d.templateId);return t&&t.exercises.find(e=>norm(e.name)===norm(name))}
+function targetFor(d,name){const t=d.templateId&&S.templates.find(x=>x.id===d.templateId);if(!t)return null;const f=t.exercises.find(e=>norm(e.name)===norm(name));if(f)return f;const a=(d.ex||[]).find(x=>x.orig&&norm(x.name)===norm(name));return a?t.exercises.find(e=>norm(e.name)===norm(a.orig)):undefined}
 // Energie-Werte, die um den Faktor 1.000 zu groß sind (Komma als Tausender gelesen), zurückrechnen
 const KCAL_MAX={active:8000,resting:6000,kcal:15000};
 function fixScale(f,v){const mx=KCAL_MAX[f];if(!mx||v==null||!(v>mx*1.5))return v;let r=v;while(r>mx*1.5)r/=1000;return r>=(f==='resting'?500:10)?Math.round(r*1000)/1000:null}   // auch mehrfach falsch skaliert

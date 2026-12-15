@@ -36,7 +36,7 @@ const A={
     const d0={templateId:t.id,title:t.name,date:el.dataset.k||todayKey(),updT:false};d0.ex=t.exercises.map(e=>{const sg=suggestFor(d0,e.name);return{name:e.name,sets:Array.from({length:e.sets},()=>({w:sg&&sg.w>0?fmtRaw(sg.w):'',r:''}))}});
     push({v:'session',draft:d0})},
   editSession(el){const s=S.sessions.find(x=>x.id===el.dataset.id);
-    push({v:'session',draft:{id:s.id,templateId:s.templateId,title:s.title,date:s.date,updT:false,ex:s.exercises.map(e=>({name:e.name,sets:e.sets.map(x=>({w:fmtRaw(x.w),r:String(x.r)}))}))}})},
+    push({v:'session',draft:{id:s.id,templateId:s.templateId,title:s.title,date:s.date,updT:false,ex:s.exercises.map(e=>({name:e.name,...(e.orig?{orig:e.orig}:{}),sets:e.sets.map(x=>({w:fmtRaw(x.w),r:String(x.r)}))}))}})},
   sAddSet(el){const e=cur().draft.ex[Number(el.dataset.i)],l=e.sets[e.sets.length-1];e.sets.push({w:l?l.w:'',r:l?l.r:''});render()},
   sRmSet(el){cur().draft.ex[Number(el.dataset.i)].sets.splice(Number(el.dataset.j),1);render()},
   sRmEx(el){cur().draft.ex.splice(Number(el.dataset.i),1);render()},
