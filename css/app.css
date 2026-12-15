@@ -322,3 +322,11 @@ nav.tabs .fab svg{width:28px;height:28px;stroke-width:2.4}
 .mealcard .mch{padding:6px 12px 6px 6px}.mtog{padding:8px 4px 8px 10px;min-height:44px;border-radius:14px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}.mtog:active{background:var(--surface-2)}
 .mtog b{flex:1;min-width:0}.mtog .msum{white-space:nowrap;flex:none}.mtog .chev{font-size:20px;line-height:1;width:14px;text-align:center;flex:none}
 .mbody{padding:4px 16px 14px;display:flex;flex-direction:column;gap:8px}.mbody .mxtra{padding-top:0}.mempty{border-top:1px solid var(--line);padding-top:12px}
+
+.dkpanel{gap:12px}.dksel{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dksel b{font-family:var(--font-display);font-size:18px}
+.dkin{display:flex;align-items:baseline;gap:8px;background:var(--surface-2);border-radius:18px;padding:10px 18px}
+.dkin input{flex:1;min-width:0;border:0;background:none;color:var(--fg);font:700 40px var(--font-display);padding:0;outline:none;font-variant-numeric:tabular-nums}
+.dkin span{font:600 18px var(--font-body);color:var(--muted)}
+.dkq{display:flex;flex-wrap:wrap;gap:6px}.dkq button{border:0;border-radius:999px;background:color-mix(in srgb,#2f8fd8 13%,var(--surface));color:#2f8fd8;font:600 14px var(--font-body);padding:9px 14px;cursor:pointer}
+.dkq button.on{background:#2f8fd8;color:#fff}
+.dkscan{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0}.dkscan .i{width:20px;height:20px}
