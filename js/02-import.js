@@ -2,7 +2,9 @@
 /* ---------- Import ---------- */
 const KEYMAP={stundenschritte:'stepsHour',schrittestunde:'stepsHour',schritte:'steps',steps:'steps',aktiv:'active',aktive:'active',active:'active',kcal:'kcal',kalorien:'kcal',energie:'kcal',nahrungsenergie:'kcal',protein:'protein',eiweiss:'protein','eiweiß':'protein',fett:'fat',fat:'fat',kh:'carbs',kohlenhydrate:'carbs',carbs:'carbs',ballaststoffe:'fiber',fiber:'fiber',datum:'date',date:'date',ruhe:'resting',ruheenergie:'resting',resting:'resting',gewicht:'weight',weight:'weight',schlaf:'sleep',sleep:'sleep',schlafdauer:'sleep',schlafwert:'sleepScore',schlafscore:'sleepScore',schlafindex:'sleepScore'};
 // Schlaf: "7,2" (Stunden), "7:12", "7 Std. 12 Min.", "432 min" oder Sekunden
-function parseSleep(raw){const t=String(raw).toLowerCase().replace(',','.');let m=t.match(/(\d+)\s*:\s*(\d{1,2})/);if(m)return +m[1]+m[2]/60;
+function parseSleep(raw){let t=String(raw).toLowerCase().trim();
+  // deutsche Zahlen: 25.920 (Tausenderpunkt) oder 25.920,5 → 25920 bzw. 25920.5
+  if(/\d\.\d{3}(?!\d)/.test(t)&&!/:\d/.test(t))t=t.replace(/(\d)\.(?=\d{3}(?!\d))/g,'$1');t=t.replace(',','.');let m=t.match(/(\d+)\s*:\s*(\d{1,2})/);if(m)return +m[1]+m[2]/60;
   const h=t.match(/(\d+(?:\.\d+)?)\s*(?:h|std|stunden?)/),mi=t.match(/(\d+)\s*(?:m|min|minuten?)\b/);if(h||mi)return (h?+h[1]:0)+(mi?mi[1]/60:0);
   const v=parseFloat(t);if(!(v>0))return null;return v<=24?v:v<=1440?v/60:v/3600}
 const MONTHS=['jan','feb','mär','apr','mai','jun','jul','aug','sep','okt','nov','dez'];
