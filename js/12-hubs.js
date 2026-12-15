@@ -86,10 +86,15 @@ more(){const p=S.profile,a=ageYears(),row=(v,t,sub)=>`<button class="rowbtn" dat
   const html=`<button class="profcard" data-a="push" data-v="profile"><span class="avatar lg">${initials()||'?'}</span><span class="grow"><b>${esc(p.name||'Profil anlegen')}</b><span class="muted small">${[a!=null?a+' Jahre':null,p.height?p.height+' cm':null,p.sex?({m:'männlich',w:'weiblich'})[p.sex]:null].filter(Boolean).join(' · ')||'Größe, Geburtsdatum, Geschlecht'}</span></span><span class="chev">›</span></button>
     ${sectionTitle('Ziele')}<div class="list">
       ${row('goalHub','Ziele & Plan',R.missing?'Gewicht, Ernährung, Schritte, Training':`${GOAL_TYPES.find(x=>x[0]===R.type)[1]} · ${fmtInt((macroCalc().kcal)||R.intake)} kcal · ${fmtInt(S.settings.stepGoal)} Schritte · ${splitMode()?esc(activeSplit().name):wTarget()+'× Training'}`)}</div>
+    ${sectionTitle('Ernährung')}<div class="list">
+      ${row('nutrGoals','Kalorien & Makros',(()=>{const M=macroCalc();return M.missing?'Automatisch, sobald ein Ziel steht':`${fmtInt(M.kcal)} kcal · ${fmtInt(M.prot)} g Eiweiß · ${M.custom?'eigene Vorgaben':'automatisch'}`})())}
+      ${row('waterGoal','Trinkziel',`${fmt1(waterGoal(todayKey())/1000)} l pro Tag`)}
+      ${row('recipes','Meine Rezepte',`${recipes().length} gespeichert`)}
+      ${row('foods','Meine Lebensmittel',Object.values(S.foods||{}).filter(f=>!f.base||f.uses).length+' gespeichert')}</div>
     ${sectionTitle('Daten')}<div class="list">
       ${row('sync','Apple Health & Kurzbefehl',S.lastSync?'Zuletzt '+new Date(S.lastSync).toLocaleString('de-DE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Einrichten')}
       ${row('energyCheck','Verbrauch & Energie-Check',`Aktive Energie zählt zu ${Math.round(AF()*100)} %`)}
-      ${row('foods','Meine Lebensmittel',Object.keys(S.foods||{}).length+' gespeichert')}</div>
+</div>
     ${sectionTitle('App')}<div class="list">
       ${row('notify','Erinnerungen',NS().enabled?'An':'Aus')}
       ${row('appearance','Darstellung',`${{system:'Automatisch',light:'Hell',dark:'Dunkel'}[th]} · Schrift ${({s:'klein',m:'normal',l:'groß'})[S.settings.uiSize||'m']}`)}

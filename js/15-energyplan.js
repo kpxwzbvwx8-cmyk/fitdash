@@ -28,7 +28,7 @@ function storedPlanTdee(){if(!S.settings.planTdee&&G().plan){const t=planTdee();
 {const _am=applyMacros;applyMacros=function(){const M=_am();try{const t=planTdee();if(t)S.settings.planTdee=t}catch(e){}return M}}
 
 // Tagesbonus: Hälfte des Mehrverbrauchs gegenüber dem Plan, höchstens 500 kcal, nur mit gemessener Aktivität
-function kcalBonus(k){if(S.settings.burnBonus===false)return 0;const d=S.days[k];if(!d)return 0;const pt=storedPlanTdee();if(!pt)return 0;
+function kcalBonus(k){if(typeof kbDay==='function')return 0;if(S.settings.burnBonus===false)return 0;const d=S.days[k];if(!d)return 0;const pt=storedPlanTdee();if(!pt)return 0;
   const a=activeFor(d,k);if(a.src!=='health')return 0;const T=dayFood(k),b=burnedFor(d,k,T.kcal);
   return Math.min(BONUS_CAP,Math.max(0,Math.round((b-pt)*BONUS_SHARE/10)*10))}
 // Ziel eines Tages inklusive Bonus

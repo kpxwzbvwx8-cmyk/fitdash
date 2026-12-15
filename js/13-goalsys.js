@@ -89,11 +89,11 @@ function todayGoalsHtml(k){const dg=dayGoals(k),wg=activeGoals('week').map(g=>({
   const W=weekPct(weekStart(parseYmd(k))),wc=W.v!=null?pctColor(W.v):'var(--muted)';
   return `<section class="hero h-goals" style="--dc:${c}">
     <div class="herohd"><span>Ziele</span><span class="muted small">${live?'heute & diese Woche':''}</span></div>
-    <div class="rings2">
+    <div class="rings2${live&&typeof tankCell==='function'?' r3':''}">
       <button class="rcell" data-a="day" data-k="${k}" aria-label="Tagesziele im Detail"><div class="dring" style="--p:${dp??0};--dc:${c}"><b class="num">${dp??'–'}${dp!=null?'<small>%</small>':''}</b></div>
         <b class="gtl">Heute</b><span class="small muted">${sc.n?`${sc.met} von ${sc.n} erreicht`:'noch keine Daten'}</span></button>
       <button class="rcell" data-a="week" data-k="${ymd(weekStart(parseYmd(k)))}" aria-label="Wochenziele im Detail"><div class="dring" style="--p:${W.v??0};--dc:${wc}"><b class="num">${W.v??'–'}${W.v!=null?'<small>%</small>':''}</b></div>
-        <b class="gtl">Diese Woche</b><span class="small muted">${W.parts.map(x=>esc(x[0])).join('<br>')||'noch keine Daten'}</span></button></div>
+        <b class="gtl">Diese Woche</b><span class="small muted">${W.parts.map(x=>esc(x[0])).join('<br>')||'noch keine Daten'}</span></button>${live&&typeof tankCell==='function'?tankCell():''}</div>
     <button class="gsum" data-a="day" data-k="${k}"><span class="grow"><span class="small muted">${esc(msg)}</span>
       <span class="gbar">${dg.map(x=>{const v=goalCredit(x.g,x.r);return `<i title="${esc(x.g.name)}" style="--c:${v==null?'var(--line)':pctColor(Math.round(v*100))}"></i>`}).join('')}</span></span><span class="go small">Details ›</span></button>
     <div class="gchips">${dg.map(x=>goalChip(x,k)).join('')}</div>
