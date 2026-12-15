@@ -40,3 +40,7 @@ Object.assign(A,{
     <button class="dmini" data-a="goArea" data-t="track" data-s="konto"><span class="dmi md-tank">⛽</span><span class="grow"><b>${t.value<0?`Tank −${fmtInt(-t.value)} kcal`:`Tank ${fmtInt(t.free)} kcal frei`}</b><span class="small muted">${t.value<0?'über dem Plan, wird abgebaut':'über dein Defizit hinaus gespart'}</span></span><span class="chev">›</span></button>`;
   const i=r.html.indexOf('<section class="hero h-goals"');if(i>=0){const j=r.html.indexOf('</section>',i)+10;r.html=r.html.slice(0,j)+`<div class="dminis">${mini}</div>`+r.html.slice(j)}else r.html=`<div class="dminis">${mini}</div>`+r.html;
   return r}}
+
+// Mehrzahl für Einheiten: 2 Portionen, 2 Scheiben, 2 Gläser
+function plural(n){const s=String(n||''),m=s.match(/^(\S+)(.*)$/);if(!m)return s;const w=m[1],r=m[2],X={Glas:'Gläser',Ei:'Eier',Stück:'Stück',Stk:'Stk',Becher:'Becher',Riegel:'Riegel',Löffel:'Löffel',Esslöffel:'Esslöffel',Teelöffel:'Teelöffel',EL:'EL',TL:'TL',Messlöffel:'Messlöffel',Scoop:'Scoops',Shot:'Shots',Handvoll:'Handvoll',Prise:'Prisen'};
+  const p=X[w]??(/e$/.test(w)?w+'n':/(ung|ion|heit|keit|schaft)$/.test(w)?w+'en':/(el|er)$/.test(w)?w:w);return p+r}

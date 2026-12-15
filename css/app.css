@@ -318,3 +318,7 @@ nav.tabs .fab svg{width:28px;height:28px;stroke-width:2.4}
 .tapbox{gap:10px}.tdays{background:var(--surface);border-radius:16px;padding:10px 14px;box-shadow:var(--shadow)}.tdays summary{cursor:pointer;font-weight:700;font-size:14px}
 .tankfine{display:block;line-height:1.45;margin-top:4px}
 @media (prefers-reduced-motion:reduce){.tfill,.tfill .wave{animation:none}}
+
+.mealcard .mch{padding:6px 12px 6px 6px}.mtog{padding:8px 4px 8px 10px;min-height:44px;border-radius:14px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}.mtog:active{background:var(--surface-2)}
+.mtog b{flex:1;min-width:0}.mtog .msum{white-space:nowrap;flex:none}.mtog .chev{font-size:20px;line-height:1;width:14px;text-align:center;flex:none}
+.mbody{padding:4px 16px 14px;display:flex;flex-direction:column;gap:8px}.mbody .mxtra{padding-top:0}.mempty{border-top:1px solid var(--line);padding-top:12px}
