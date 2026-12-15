@@ -14,7 +14,7 @@ track(c){
         ${stat('Verbrannt'+(est?' (geschätzt)':''),burned?fmtInt(burned)+' kcal':'–')}
         ${stat(bal>=0?'Defizit':'Überschuss',T.kcal&&burned?fmtInt(Math.abs(bal))+' kcal':'–',T.kcal&&burned?(bal>=0?'pos':'neg'):'')}
         ${stat(left!=null?(left>=0?'Noch frei bis Ziel':'Über dem Ziel'):'Kalorienziel',left!=null?fmtInt(Math.abs(left))+' kcal':'offen',left!=null&&left<0?'neg':'')}</div></div>
-      <div class="mgrid">${macroBar('Eiweiß',T.protein,tg.protein,'g','k-nutrition')}${macroBar('Kohlenhydrate',T.carbs,tg.carbs,'g','k-nutrition')}${macroBar('Fett',T.fat,tg.fat,'g','k-nutrition')}${macroBar('Ballaststoffe',T.fiber,tg.fiber,'g','k-nutrition')}</div>${protLeft(T,tg,k)}${fitSuggest(k)}
+      <div class="mgrid">${macroBar('Eiweiß',T.protein,tg.protein,'g','k-nutrition')}${macroBar('Kohlenhydrate',T.carbs,tg.carbs,'g','k-nutrition')}${macroBar('Fett',T.fat,tg.fat,'g','k-nutrition')}${macroBar('Ballaststoffe',T.fiber,tg.fiber,'g','k-nutrition')}</div>${protLeft(T,tg,k)}${fitSuggest(k)}${kbCard(k)}
       ${ext?'<span class="muted tiny">Werte aus dem Sync (FatSecret). Sobald du hier etwas einträgst, zählt dein Tagebuch.</span>':''}
       ${est?`<span class="muted tiny">Verbrannt = Grundumsatz. Mit Sync kommen aktive und Ruhe-kcal aus Apple Health dazu.</span>`:''}</div>`;
   const L=S.foodLog[k]||[];
