@@ -118,9 +118,11 @@ function coachRecs(){const out=[],mg=muscleGuard(),db=dbSuggest(),T=sleepTarget(
   return r}}
 
 // ---------- 2. Erinnerungen: wiegen, Backup ----------
+// Feste Wiegetage (Mo=0 … So=6): Samstag und Sonntag. Wiegungen an anderen Tagen zählen trotzdem voll mit, es wird nur nicht erinnert.
+const weighDays=()=>S.settings.weighDays||[5,6];
 {const _n=nudges;nudges=function(now=new Date()){const out=_n(now),tk=todayKey(),mins=now.getHours()*60+now.getMinutes();
   const ws=weighIns(),last=ws.length?ws[ws.length-1]:null,age=last?(parseYmd(tk)-parseYmd(last))/864e5:99,wd=wdIdx(tk);
-  if(last!==tk&&mins>=toMin('07:00')&&(([0,2,4].includes(wd)&&age>=2)||age>=4))out.push({id:`g:weigh:${tk}`,kind:'body',at:toMin('07:00'),go:'body',title:'Heute wiegen',body:`${last?'Letzte Wiegung vor '+Math.round(age)+' Tagen':'Noch keine Wiegung'}. Morgens nüchtern nach dem Klo. Davon hängen Waage-Abgleich und Tank-Freigabe ab.`});
+  if(last!==tk&&mins>=toMin('07:00')&&weighDays().includes(wd))out.push({id:`g:weigh:${tk}`,kind:'body',at:toMin('07:00'),go:'body',title:'Heute wiegen',body:`${last?'Letzte Wiegung vor '+Math.round(age)+' Tagen':'Noch keine Wiegung'}. Morgens nüchtern nach dem Klo, an beiden Wochenendtagen gleich. Davon hängen Waage-Abgleich und Tank-Freigabe ab.`});
   if(typeof backupDue==='function'&&backupDue()&&wd===6&&mins>=toMin('10:00'))out.push({id:`g:backup:${tk}`,kind:'sync',at:toMin('10:00'),go:'more',title:'Backup sichern',body:'Einmal pro Woche: iOS kann Daten von Web-Apps löschen. Konto › Backup, dauert 10 Sekunden.'});
   return out}}
 
