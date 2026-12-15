@@ -69,7 +69,7 @@ function importText(text){
     if(!Object.keys(vals).length){if(b.weight||b.sleep!=null||b.sleepScore!=null)done.push(k);continue}
     upsertDay(k,vals); done.push(k);
   }
-  try{const per={};blocks.forEach(b=>{if(b.badDate)return;const k=b.date||todayKey(),o=per[k]=per[k]||{};['steps','active','resting','kcal','protein'].forEach(f=>{if(b[f]!=null)o[f]=b[f]});if(b.weight)o.weight=b.weight});
+  try{const per={};blocks.forEach(b=>{if(b.badDate)return;const k=b.date||todayKey(),o=per[k]=per[k]||{};['steps','active','resting','kcal','protein','sleep','sleepScore'].forEach(f=>{if(b[f]!=null)o[f]=b[f]});if(b.weight)o.weight=b.weight});
     S.lastImport.days=per;S.lastImport.bad=importText.bad.length;S.lastImport.blocks=blocks.length}catch(e){}
   if(done.length){S.lastSync=Date.now();save()}
   return done;
