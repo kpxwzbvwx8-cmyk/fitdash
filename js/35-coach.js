@@ -24,39 +24,48 @@ function muscleGuard(){const T=strengthTrend();if(!T||T.n<3||T.med>-5)return nul
     body:`Deine besten Sätze liegen im Schnitt ${fmt1(-T.med)} % unter denen vor 3–7 Wochen (${worst}).`+(fast?` Gleichzeitig nimmst du ${fmt1(loss)} % deines Gewichts pro Woche ab. Das spricht dafür, dass auch Muskeln verloren gehen. Vorschlag: Abnehm-Tempo im Plan senken oder eine Diätpause einlegen.`:' Prüf Schlaf, Eiweiß und Erholung. Hält das an, Abnehm-Tempo senken oder Diätpause einlegen.')}}
 
 // ---------- 3. Schlaf ----------
+// Zwei Werte, beide mit Mindestwert aus dem Hauptziel (im Defizit und beim Muskelaufbau):
+//  Schlafdauer Ø mind. 7 h · Schlafwert Ø mind. 80 (nur wenn die Uhr einen Schlafwert liefert).
+//  Das Wochenziel ist erreicht, wenn beide Schnitte reichen. Höher setzen geht, niedriger nicht.
 const SLEEP_MIN_H=7,SLEEP_MIN_SCORE=80;
-function sleepCfg(){return Object.assign({mode:'h',h:SLEEP_MIN_H,score:SLEEP_MIN_SCORE},S.settings.sleepGoal||{})}
-// Mindestwert ist aus dem Hauptziel abgeleitet: im Defizit und beim Muskelaufbau mind. 7 h bzw. Schlafwert 80. Höher geht, niedriger nicht.
-function sleepTarget(){const c=sleepCfg();return c.mode==='score'?{mode:'score',v:Math.max(SLEEP_MIN_SCORE,+c.score||SLEEP_MIN_SCORE),unit:''}:{mode:'h',v:Math.max(SLEEP_MIN_H,+c.h||SLEEP_MIN_H),unit:'h'}}
-const sleepVal=(d,mode)=>d?(mode==='score'?d.sleepScore:d.sleep):null;
+function sleepCfg(){return Object.assign({h:SLEEP_MIN_H,score:SLEEP_MIN_SCORE},S.settings.sleepGoal||{})}
+function sleepTarget(){const c=sleepCfg();return{h:Math.max(SLEEP_MIN_H,+c.h||SLEEP_MIN_H),score:Math.max(SLEEP_MIN_SCORE,+c.score||SLEEP_MIN_SCORE)}}
 const hasSleep=()=>Object.values(S.days).some(d=>d&&(d.sleep>0||d.sleepScore>0));
-function sleepAvg(from,to,mode){const v=[];for(let k=from;k<=to;k=ymd(addDays(parseYmd(k),1))){const x=sleepVal(S.days[k],mode);if(x>0)v.push(x)}return{avg:avgA(v),n:v.length}}
-const fmtSleep=(v,mode)=>v==null?'–':mode==='score'?fmtInt(v):fmt1(v)+' h';
+function sleepAvg(from,to,f){const v=[];for(let k=from;k<=to;k=ymd(addDays(parseYmd(k),1))){const x=(S.days[k]||{})[f];if(x>0)v.push(x)}return{avg:avgA(v),n:v.length}}
+const fmtH=v=>v==null?'–':fmt1(v)+' h',fmtSc=v=>v==null?'–':fmtInt(v);
+// Bewertung eines Zeitraums: Dauer zählt immer, Schlafwert nur wenn vorhanden
+function sleepEval(from,to){const T=sleepTarget(),d=sleepAvg(from,to,'sleep'),s=sleepAvg(from,to,'sleepScore');
+  const okH=d.n?d.avg>=T.h:null,okS=s.n?s.avg>=T.score:null,parts=[okH,okS].filter(x=>x!=null);
+  return{T,d,s,ok:parts.length?parts.every(Boolean):null,p:Math.min(d.n?d.avg/T.h:9,s.n?s.avg/T.score:9)}}
 GOAL_DEFS.push({id:'sleep',scope:'week',area:'body',name:'Schlaf Ø',icon:()=>'<svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',go:['stats','sleep'],set:'sleepGoal',
   has:()=>hasSleep(),
-  week:ws=>{const T=sleepTarget(),s=ymd(ws),e=ymd(addDays(ws,6)),tk=todayKey(),A2=sleepAvg(s,e<tk?e:tk,T.mode);if(!A2.n)return{st:'nodata',p:0,txt:'keine Daten'};
-    const done=e<tk,ok=A2.avg>=T.v;return{st:ok?(done?'met':'pending'):done?'missed':'pending',p:pct(A2.avg,T.v),txt:`Ø ${fmtSleep(A2.avg,T.mode)} / ${fmtSleep(T.v,T.mode)}`}}});
-function sleepView(){const T=sleepTarget(),c=sleepCfg(),tk=todayKey(),hasScore=Object.values(S.days).some(d=>d&&d.sleepScore>0);
-  const last=(()=>{for(let i=0;i<3;i++){const k=ymd(addDays(new Date(),-i)),v=sleepVal(S.days[k],T.mode);if(v>0)return{k,v}}return null})();
-  const a7=sleepAvg(ymd(addDays(new Date(),-6)),tk,T.mode),a28=sleepAvg(ymd(addDays(new Date(),-27)),tk,T.mode);
-  const pts=[];for(let i=29;i>=0;i--){const k=ymd(addDays(new Date(),-i)),v=sleepVal(S.days[k],T.mode);if(v>0)pts.push({k,label:prLbl(k),v})}
-  let h=`<div class="panel"><div class="kpis"><div class="kpi"><b>${last?fmtSleep(last.v,T.mode):'–'}</b><span>${last&&last.k===tk?'letzte Nacht':'zuletzt'}</span></div>
-      <div class="kpi"><b class="${a7.avg==null?'':a7.avg>=T.v?'pos':'neg'}">${fmtSleep(a7.avg,T.mode)}</b><span>Ø 7 Nächte</span></div>
-      <div class="kpi"><b>${fmtSleep(T.v,T.mode)}</b><span>Ziel Ø pro Woche</span></div></div>
-    ${pts.length?`<div class="chart">${lineChart(pts,T.mode==='score'?'':'h')}</div>`:'<span class="small muted">Noch keine Schlafdaten. Unten steht, wie der Kurzbefehl sie mitschickt.</span>'}
-    ${a28.n?`<span class="tiny muted">Ø 4 Wochen: ${fmtSleep(a28.avg,T.mode)} aus ${a28.n} Nächten.</span>`:''}</div>
-  <div class="panel"><b>Schlafziel</b><span class="small">Abgeleitet aus deinem Ziel: Im Kaloriendefizit verlierst du mit wenig Schlaf deutlich mehr Muskeln und weniger Fett, und auch Muskelaufbau braucht Erholung. Deshalb gilt ein Mindestwert von <b>${SLEEP_MIN_H} h</b>${hasScore?` bzw. Schlafwert <b>${SLEEP_MIN_SCORE}</b>`:''} im Wochenschnitt. Höher setzen geht, niedriger nicht.</span>
-    ${hasScore?`<div class="seg">${[['h','Schlafdauer'],['score','Schlafwert']].map(([k,l])=>`<button class="${T.mode===k?'on':''}" data-a="slMode" data-v="${k}">${l}</button>`).join('')}</div>`:''}
-    <label class="field" for="slT">${T.mode==='score'?'Ziel Schlafwert (Ø pro Woche)':'Ziel Stunden (Ø pro Woche)'}<input id="slT" type="text" inputmode="decimal" value="${T.mode==='score'?c.score:fmt1(c.h)}" data-in="slT"></label></div>
-  ${fold('slHow','Schlaf in den Kurzbefehl aufnehmen','einmalig, 2 Minuten',`<ol class="steps-guide small">
-    <li>Im Kurzbefehl <b>${esc(S.settings.shortcut)}</b> vor „Text kombinieren“: <b>Health-Samples suchen</b>, Typ <i>Schlafanalyse</i>, Filter <i>Startdatum ist nach</i> gestern 18:00 und <i>Wert ist Schlafend</i> (bzw. Kern, Tief, REM).</li>
-    <li><b>Statistik berechnen</b>: <i>Summe</i> der Dauer.</li>
-    <li>Aktion <b>Text</b>:<pre class="mono">FITDASH\ndatum: [Aktuelles Datum]\nschlaf: [Statistik]</pre>und mit <b>Zu Variable hinzufügen</b> zu <code>daten</code> hängen.</li>
-    <li>Optional Schlafwert (falls deine Uhr ihn in Health speichert): genauso mit <code>schlafwert: [Wert]</code>.</li></ol>
-    <span class="tiny muted">FitDash versteht „7,2“, „7:12“, „7 Std. 12 Min.“, Minuten und Sekunden. Die Nacht zählt zum Tag, an dem du aufwachst.</span>`)}`;
-  return h}
-Object.assign(A,{slMode(el){S.settings.sleepGoal=Object.assign(sleepCfg(),{mode:el.dataset.v});save();render()}});
-Object.assign(INPUTS,{slT(el){const v=parseNum(el.value),c=sleepCfg();if(!(v>0))return;if(c.mode==='score')c.score=Math.max(SLEEP_MIN_SCORE,Math.min(100,Math.round(v)));else c.h=Math.max(SLEEP_MIN_H,Math.min(10,v));S.settings.sleepGoal=c;save()}});
+  week:ws=>{const tk=todayKey(),s=ymd(ws),e=ymd(addDays(ws,6)),E=sleepEval(s,e<tk?e:tk);if(E.ok==null)return{st:'nodata',p:0,txt:'keine Daten'};
+    const done=e<tk,txt=[E.d.n?`Ø ${fmtH(E.d.avg)} / ${fmtH(E.T.h)}`:'',E.s.n?`Wert ${fmtSc(E.s.avg)} / ${E.T.score}`:''].filter(Boolean).join(' · ');
+    return{st:E.ok?(done?'met':'pending'):done?'missed':'pending',p:Math.min(1.5,E.p),txt}}});
+function sleepView(){const T=sleepTarget(),c=sleepCfg(),tk=todayKey(),f7=ymd(addDays(new Date(),-6)),E7=sleepEval(f7,tk),a28=sleepAvg(ymd(addDays(new Date(),-27)),tk,'sleep');
+  const lastK=(()=>{for(let i=0;i<4;i++){const k=ymd(addDays(new Date(),-i)),d=S.days[k];if(d&&(d.sleep>0||d.sleepScore>0))return k}return null})(),ld=lastK?S.days[lastK]:null;
+  const pts=f=>{const o=[];for(let i=29;i>=0;i--){const k=ymd(addDays(new Date(),-i)),v=(S.days[k]||{})[f];if(v>0)o.push({k,label:prLbl(k),v})}return o},ph=pts('sleep'),ps=pts('sleepScore');
+  const cls=(v,t)=>v==null?'':v>=t?'pos':'neg';
+  return `<div class="panel"><div class="kpis"><div class="kpi"><b>${ld&&ld.sleep?fmtH(ld.sleep):'–'}</b><span>${lastK===tk?'letzte Nacht':lastK?'zuletzt '+prLbl(lastK):'letzte Nacht'}${ld&&ld.sleepScore?' · Wert '+ld.sleepScore:''}</span></div>
+      <div class="kpi"><b class="${cls(E7.d.avg,T.h)}">${fmtH(E7.d.avg)}</b><span>Ø 7 Nächte (Ziel ${fmtH(T.h)})</span></div>
+      <div class="kpi"><b class="${cls(E7.s.avg,T.score)}">${fmtSc(E7.s.avg)}</b><span>Schlafwert Ø (Ziel ${T.score})</span></div></div>
+    ${ph.length?`<div class="chart">${lineChart(ph,'h')}</div>`:'<span class="small muted">Noch keine Schlafdaten. Unten eintragen oder per Kurzbefehl schicken.</span>'}
+    ${ps.length>1?`<b class="small">Schlafwert</b><div class="chart">${lineChart(ps,'')}</div>`:''}
+    ${a28.n?`<span class="tiny muted">Ø 4 Wochen: ${fmtH(a28.avg)} aus ${a28.n} Nächten.</span>`:''}</div>
+  ${typeof sleepEntryHtml==='function'?sleepEntryHtml():''}
+  <div class="panel"><b>Schlafziel</b><span class="small">Abgeleitet aus deinem Ziel: Im Kaloriendefizit verlierst du mit wenig Schlaf deutlich mehr Muskeln und weniger Fett, und Muskelaufbau braucht Erholung. Deshalb gilt im Wochenschnitt mindestens <b>${SLEEP_MIN_H} h</b> Schlafdauer und, wenn deine Uhr einen Schlafwert liefert, mindestens Schlafwert <b>${SLEEP_MIN_SCORE}</b>. Das Wochenziel ist erreicht, wenn beides passt. Höher setzen geht, niedriger nicht.</span>
+    <div class="minmax" style="grid-template-columns:1fr 1fr"><label class="field" for="slT">Dauer Ø (h)<input id="slT" type="text" inputmode="decimal" value="${fmt1(T.h)}" data-in="slT"></label>
+    <label class="field" for="slS">Schlafwert Ø<input id="slS" type="text" inputmode="numeric" value="${T.score}" data-in="slS"></label></div></div>
+  ${fold('slHow','Schlaf in den Kurzbefehl aufnehmen','einmalig',`<ol class="steps-guide small">
+    <li>Im Kurzbefehl <b>${esc(S.settings.shortcut)}</b> vor „daten kombinieren“: <b>Health-Messungen suchen</b>, Typ <i>Schlaf</i>, Filter: Startdatum innerhalb der letzten 2 Tage, Enddatum innerhalb des letzten 1 Tages, Quelle ist deine Apple Watch, Wert ist nicht Wach, Wert ist nicht Im Bett.</li>
+    <li><b>Mit jedem Objekt wiederholen</b>, darin <b>Zeit zwischen Datumsangaben abrufen</b>: Startdatum bis Enddatum in Minuten.</li>
+    <li>Nach der Wiederholung: <b>Statistik berechnen</b>, Summe der Wiederholungsergebnisse.</li>
+    <li><b>Text</b>:<pre class="mono">FITDASH\ndatum: [Aktuelles Datum]\nschlaf: [Statistik] min</pre>und mit <b>Zu Variable hinzufügen</b> an <code>daten</code> hängen.</li>
+    <li>Schlafwert (falls vorhanden) genauso mit <code>schlafwert: [Wert]</code>.</li></ol>
+    <span class="tiny muted">Die Nacht zählt zum Tag, an dem du aufwachst.</span>`)}`}
+Object.assign(INPUTS,{
+  slT(el){const v=parseNum(el.value),c=sleepCfg();if(v>0){c.h=Math.max(SLEEP_MIN_H,Math.min(10,v));S.settings.sleepGoal=c;save()}},
+  slS(el){const v=parseNum(el.value),c=sleepCfg();if(v>0){c.score=Math.max(SLEEP_MIN_SCORE,Math.min(100,Math.round(v)));S.settings.sleepGoal=c;save()}}});
 VIEWS.sleepGoal=function(){return{title:'Schlaf',sub:'Ziel und Verlauf',html:sleepView()}};
 HUBS.bodyHub.segs.push(['sleep','Schlaf']);
 {const _b=VIEWS.bodyHub;VIEWS.bodyHub=function(c){if(c.hs==='sleep')return{title:'Körper',sub:'Schlaf',top:'',html:sleepView()};const r=_b(c);
@@ -105,9 +114,10 @@ Object.assign(A,{
 {const _g=VIEWS.goalHub;VIEWS.goalHub=function(c){const r=_g(c);r.html=r.html+dbPanel();return r}}
 
 // ---------- Hinweise: Startseite und Wochenbewertung ----------
-function coachRecs(){const out=[],mg=muscleGuard(),db=dbSuggest(),T=sleepTarget(),tk=todayKey(),s7=sleepAvg(ymd(addDays(new Date(),-6)),tk,T.mode);
+function coachRecs(){const out=[],mg=muscleGuard(),db=dbSuggest(),tk=todayKey(),E7=sleepEval(ymd(addDays(new Date(),-6)),tk);
   if(mg)out.push([mg.level,mg.title,mg.body]);if(db)out.push([db.level,db.title,db.body]);
-  if(s7.n>=4&&s7.avg<T.v)out.push(['warn','Zu wenig Schlaf',`Ø ${fmtSleep(s7.avg,T.mode)} statt mind. ${fmtSleep(T.v,T.mode)}. Im Defizit kostet das Muskeln statt Fett.`]);
+  if(E7.d.n>=4&&E7.d.avg<E7.T.h)out.push(['warn','Zu wenig Schlaf',`Ø ${fmtH(E7.d.avg)} statt mind. ${fmtH(E7.T.h)}. Im Defizit kostet das Muskeln statt Fett.`]);
+  else if(E7.s.n>=4&&E7.s.avg<E7.T.score)out.push(['tip','Schlafqualität unter Ziel',`Schlafwert Ø ${fmtSc(E7.s.avg)} statt mind. ${E7.T.score}. Regelmäßige Zeiten, kühles dunkles Zimmer, kein spätes Essen helfen.`]);
   return out}
 {const _v=volWarn;volWarn=function(){return [...coachRecs(),..._v()]}}
 {const _d=VIEWS.dashboard;VIEWS.dashboard=function(c){const r=_d(c),items=[];
