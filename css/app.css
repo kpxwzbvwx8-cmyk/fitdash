@@ -293,3 +293,28 @@ nav.tabs .fab svg{width:28px;height:28px;stroke-width:2.4}
 .kbcard .grow{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}.kbcard b{font-size:14.5px}
 .kbcard.kb-save{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}.kbcard.kb-pay{background:color-mix(in srgb,var(--warn) 14%,var(--surface))}
 .kbline{display:block;line-height:1.4}.herobuf{border-top:1px solid var(--line);padding-top:8px;margin-top:2px}
+
+/* ---------- Aufgeräumte Ernährung ---------- */
+.kring .seg{fill:none;stroke-width:11;transition:stroke-dasharray .5s}
+.kring .sg-breakfast{stroke:#f2a142}.kring .sg-lunch{stroke:var(--c-food)}.kring .sg-dinner{stroke:var(--c-gym)}.kring .sg-snack{stroke:var(--c-supp)}.kring .sg-drinks{stroke:#2f8fd8}.kring .sg-ext{stroke:var(--muted)}
+.mleg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:var(--muted)}.mleg span{display:flex;align-items:center;gap:5px}.mleg .mdot{width:9px;height:9px}
+.trackbtn{margin-top:4px}
+.mealcard .mch{display:flex;align-items:center;gap:8px}.mtog{display:flex;align-items:center;gap:8px;flex:1;border:0;background:none;font:inherit;color:inherit;text-align:left;padding:4px 0;cursor:pointer;min-width:0}
+.mtog .chev{transition:transform .2s;color:var(--muted)}.mealcard.open .mtog .chev{transform:rotate(90deg)}
+.weeknav{display:flex;align-items:center;justify-content:space-between;gap:10px}.weeknav b{font-size:15px}
+.dminis{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dmini{display:flex;align-items:center;gap:10px;border:0;background:var(--surface);box-shadow:var(--shadow);border-radius:16px;padding:12px;font:inherit;color:inherit;text-align:left;cursor:pointer;min-width:0}
+.dmini .grow{display:flex;flex-direction:column;gap:2px;min-width:0}.dmini b{font-size:14.5px}.dmi{font-size:20px}
+/* Tank */
+.tankwrap{display:flex;gap:16px;align-items:center;background:var(--surface);border-radius:22px;box-shadow:var(--shadow);padding:16px}
+.tank{--lvl:0%;position:relative;flex:none;width:92px;height:140px;border-radius:18px 18px 22px 22px;border:3px solid color-mix(in srgb,var(--c-food) 60%,var(--line));background:color-mix(in srgb,var(--c-food) 6%,var(--surface));overflow:hidden}
+.tank.neg{border-color:var(--bad,#d9534f)}
+.tfill{position:absolute;left:0;right:0;bottom:0;height:var(--lvl);background:linear-gradient(180deg,color-mix(in srgb,var(--c-food) 70%,#fff) 0,var(--c-food) 100%);animation:tankrise 1.2s cubic-bezier(.2,.8,.2,1)}
+.tfill .wave{position:absolute;left:-50%;top:-8px;width:200%;height:16px;background:radial-gradient(circle at 10px -4px,transparent 12px,color-mix(in srgb,var(--c-food) 70%,#fff) 13px) 0 0/24px 16px repeat-x;animation:tankwave 3s linear infinite;opacity:.9}
+@keyframes tankrise{from{height:0}}@keyframes tankwave{to{transform:translateX(24px)}}
+.tmark{position:absolute;left:0;right:0;border-top:2px dashed var(--fg);opacity:.5}.tmark b{position:absolute;right:4px;top:-16px;font-size:10px}
+.tlabel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;text-shadow:0 1px 2px color-mix(in srgb,var(--surface) 80%,transparent)}
+.tlabel b{font:700 22px/1 var(--font-display)}.tlabel span{font-size:11px;font-weight:600}.tank.neg .tlabel b{color:var(--bad,#d9534f)}
+.tinfo{display:flex;flex-direction:column;gap:6px;min-width:0}.tinfo>b{font:700 17px var(--font-display)}
+.tapbox{gap:10px}.tdays{background:var(--surface);border-radius:16px;padding:10px 14px;box-shadow:var(--shadow)}.tdays summary{cursor:pointer;font-weight:700;font-size:14px}
+.tankfine{display:block;line-height:1.45;margin-top:4px}
+@media (prefers-reduced-motion:reduce){.tfill,.tfill .wave{animation:none}}

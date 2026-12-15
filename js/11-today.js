@@ -66,7 +66,6 @@ Object.assign(VIEWS,{dashboard(){
     if(!S.demo&&miss.length)html+=`<button class="notice" data-a="tab" data-t="more"><b>Profil vervollständigen</b><span>Für Kalorienbedarf und Ziele fehlt noch: ${miss.join(', ')} ›</span></button>`}
   if(S.demo)html+=`<div class="notice"><b>Beispieldaten</b><span>So sieht FitDash nach ein paar Wochen aus.</span><button class="btn sm primary" data-a="clearDemo">Löschen und starten</button></div>`;
   const en=S.settings.dashboard;
-  if(en.includes('nutrition'))html+=energyHero(tk);
   const nw=nudges().filter(n=>!n.hidden&&n.kind!=='supp').slice(0,3);
   if(nw.length)html+=`<h2>Jetzt dran</h2><div class="list nowl">${nw.map(n=>`<button class="rowbtn" data-a="push" data-v="${n.go}" ${n.pid?`data-id="${n.pid}"`:''}><span class="nd nd-${n.sev||n.kind}"></span><span class="grow"><b>${esc(n.title)}</b><span class="muted small">${esc(n.body)}</span></span><span class="chev">›</span></button>`).join('')}</div>`;
   const T=dashTiles(tk),order=en.filter(k=>(k==='workout'||k==='body')&&T[k]);

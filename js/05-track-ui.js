@@ -6,28 +6,34 @@ track(c){
   const ext=!T.kcal&&d.kcal>0&&d.nutrSrc!=='app';if(ext)['kcal','protein','fat','carbs','fiber'].forEach(x=>T[x]=d[x]||0);
   const burned=burnedFor(d,k,T.kcal),hasBurn=(d.active||0)>0||(d.resting||0)>0,est=!hasBurn&&burned>0,bal=burned-T.kcal;
   const kref=tg.kcal?(tg.kcal.max??tg.kcal.min):null,left=tg.kcal&&tg.kcal.max!=null?tg.kcal.max-T.kcal:null,R=50,C=2*Math.PI*R,pr=kref?Math.min(1,T.kcal/kref):0;
-  const ring=`<div class="kring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="${R}"/><circle class="prg${left!=null&&left<0?' over':''}" cx="60" cy="60" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pr)}"/></svg>
-    <div class="c"><b class="num">${fmtInt(T.kcal)}</b><span class="tiny muted">${kref?'von '+fmtInt(kref):'kcal'}</span></div></div>`;
+  const LL=S.foodLog[k]||[],mk=MEAL_DEF.map(([m,t])=>[m,t,LL.filter(e=>e.meal===m&&e.fid!=='water').reduce((a,e)=>a+entryNut(e).kcal,0)]),other=Math.max(0,T.kcal-mk.reduce((a,x)=>a+x[2],0));
+  const den=Math.max(kref||0,T.kcal,1);let off=0;
+  const arcs=[...mk,...(other>0?[['ext','Sync',other]]:[])].filter(x=>x[2]>0).map(([m,,v])=>{const L=C*v/den,g=Math.min(L,Math.max(0,L-2));const a=`<circle class="seg sg-${m}" cx="60" cy="60" r="${R}" stroke-dasharray="${g} ${C}" stroke-dashoffset="${-off}"/>`;off+=L;return a}).join('');
+  const ring=`<div class="kring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="${R}"/>${arcs}</svg>
+    <div class="c"><b class="num ${left!=null&&left<0?'neg':''}">${fmtInt(T.kcal)}</b><span class="tiny muted">${kref?'von '+fmtInt(kref):'kcal'}</span></div></div>`;
+  const legend=mk.some(x=>x[2]>0)?`<div class="mleg">${mk.filter(x=>x[2]>0).map(([m,t,v])=>`<span><i class="mdot md-${m}"></i>${t.replace('Mittagessen','Mittag').replace('Abendessen','Abend')} ${fmtInt(v)}</span>`).join('')}</div>`:'';
   const stat=(l,v,cls='')=>`<div><span class="tiny muted">${l}</span><b class="num ${cls}">${v}</b></div>`;
   const top=`${weekStrip(k)}
     <div class="panel tsum"><div class="tsrow">${ring}<div class="kstats">
         ${stat('Verbrannt'+(est?' (geschätzt)':''),burned?fmtInt(burned)+' kcal':'–')}
         ${stat(bal>=0?'Defizit':'Überschuss',T.kcal&&burned?fmtInt(Math.abs(bal))+' kcal':'–',T.kcal&&burned?(bal>=0?'pos':'neg'):'')}
         ${stat(left!=null?(left>=0?'Noch frei bis Ziel':'Über dem Ziel'):'Kalorienziel',left!=null?fmtInt(Math.abs(left))+' kcal':'offen',left!=null&&left<0?'neg':'')}</div></div>
-      <div class="mgrid">${macroBar('Eiweiß',T.protein,tg.protein,'g','k-nutrition')}${macroBar('Kohlenhydrate',T.carbs,tg.carbs,'g','k-nutrition')}${macroBar('Fett',T.fat,tg.fat,'g','k-nutrition')}${macroBar('Ballaststoffe',T.fiber,tg.fiber,'g','k-nutrition')}</div>${protLeft(T,tg,k)}${fitSuggest(k)}${kbCard(k)}
+      ${legend}<div class="mgrid">${macroBar('Eiweiß',T.protein,tg.protein,'g','k-nutrition')}${macroBar('Kohlenhydrate',T.carbs,tg.carbs,'g','k-nutrition')}${macroBar('Fett',T.fat,tg.fat,'g','k-nutrition')}${macroBar('Ballaststoffe',T.fiber,tg.fiber,'g','k-nutrition')}</div>
       ${ext?'<span class="muted tiny">Werte aus dem Sync (FatSecret). Sobald du hier etwas einträgst, zählt dein Tagebuch.</span>':''}
-      ${est?`<span class="muted tiny">Verbrannt = Grundumsatz. Mit Sync kommen aktive und Ruhe-kcal aus Apple Health dazu.</span>`:''}</div>`;
+      ${est?`<span class="muted tiny">Verbrannt = Grundumsatz. Mit Sync kommen aktive und Ruhe-kcal aus Apple Health dazu.</span>`:''}</div>
+    <button class="btn primary wide big trackbtn" data-a="foodAdd" data-m="${k===tk?mealNow():'snack'}" data-k="${k}">＋ Eintragen</button>`;
   const L=S.foodLog[k]||[];
   const entRow=e=>{const n=entryNut(e);return `<button class="ment" data-a="entryEdit" data-e="${e.id}" data-k="${k}"><span class="grow"><span class="mn">${esc(e.snap.name)}</span><span class="tiny muted">${e.manual?'eigene Nährwerte':e.pu?`${fmt1(e.pu.cnt)} × ${esc(e.pu.name)} (${fmtInt(e.amt)} ${e.snap.unit})`:`${fmt1(e.amt)} ${e.snap.unit}`}${n.kcal?` · E ${fmt1(n.protein)} · KH ${fmt1(n.carbs)} · F ${fmt1(n.fat)}`:''}</span></span><span class="num small">${fmtInt(n.kcal)}</span></button>`};
   const meals=MEAL_DEF.filter(([m])=>m!=='drinks').map(([m,t])=>{const es=L.filter(e=>e.meal===m),sum=es.reduce((a,e)=>a+entryNut(e).kcal,0);
-    return `<div class="mealcard"><div class="mch"><span class="mdot md-${m}"></span><b>${t}</b><span class="muted small num">${es.length?`${fmtInt(sum)} kcal · ${fmtInt(es.reduce((a,e)=>a+entryNut(e).protein,0))} g E`:''}</span><button class="addbtn" data-a="foodAdd" data-m="${m}" data-k="${k}" aria-label="${t}: hinzufügen">+</button></div>${es.length?`<div class="ments">${es.map(entRow).join('')}</div>`:''}${mealExtras(k,m)}</div>`}).join('');
+    const op=MOPEN.has(k+m);return `<div class="mealcard${op?' open':''}"><div class="mch"><button class="mtog" data-a="mealTog" data-id="${k+m}" aria-expanded="${op}"><span class="mdot md-${m}"></span><b>${t}</b><span class="chev">${es.length?'›':''}</span></button><span class="muted small num">${es.length?`${fmtInt(sum)} kcal · ${fmtInt(es.reduce((a,e)=>a+entryNut(e).protein,0))} g E`:''}</span><button class="addbtn" data-a="foodAdd" data-m="${m}" data-k="${k}" aria-label="${t}: hinzufügen">+</button></div>${op?`${es.length?`<div class="ments">${es.map(entRow).join('')}</div>`:'<span class="muted small">Noch nichts eingetragen.</span>'}${mealExtras(k,m)}`:''}</div>`}).join('');
   const drinks=L.filter(e=>e.meal==='drinks'&&e.fid!=='water'),hasW=L.some(e=>e.fid==='water');
-  const drinkCard=`<div class="mealcard"><div class="mch"><span class="mdot md-drinks"></span><b>Getränke</b><span class="muted small num">${fmt1(T.fluid/1000)} l</span><button class="addbtn" data-a="foodAdd" data-m="drinks" data-k="${k}" aria-label="Getränk hinzufügen">+</button></div>
-    <div class="wbox"><div class="rowflex"><span class="small"><b>Wasser</b> <span class="num">${fmt1(T.water/1000)} von ${fmt1(wg/1000)} l</span></span><button class="link tiny" data-a="push" data-v="waterGoal">Ziel ${fmt1(wg/1000)} l ›</button></div>
-      ${bar(T.water/wg,T.water>=wg?'good':'k-water')}
-      <div class="wbtns">${[150,250,330,500,750].map(v=>`<button data-a="water" data-v="${v}" data-k="${k}">+${v}</button>`).join('')}<button data-a="waterAsk" data-k="${k}" aria-label="Eigene Menge">…</button>${hasW?`<button data-a="waterUndo" data-k="${k}" aria-label="Letztes Wasser entfernen">↶</button>`:''}</div>
-      ${c.ask?`<div class="minmax" style="grid-template-columns:1fr auto"><input id="waterIn" type="text" inputmode="numeric" placeholder="Menge in ml" aria-label="Wasser in ml"><button class="btn sm primary" data-a="waterAdd" data-k="${k}">Hinzufügen</button></div>`:''}</div>
-    ${drinks.length?`<div class="ments">${drinks.map(entRow).join('')}</div>`:''}</div>`;
+  const dop=MOPEN.has(k+'drinks');
+  const drinkCard=`<div class="mealcard${dop?' open':''}"><div class="mch"><button class="mtog" data-a="mealTog" data-id="${k}drinks" aria-expanded="${dop}"><span class="mdot md-drinks"></span><b>Getränke</b><span class="chev">›</span></button><span class="muted small num">Wasser ${fmt1(T.water/1000)} / ${fmt1(wg/1000)} l</span><button class="addbtn" data-a="foodAdd" data-m="drinks" data-k="${k}" aria-label="Getränk hinzufügen">+</button></div>
+    ${bar(T.water/wg,T.water>=wg?'good':'k-water')}
+    ${dop?`<div class="wbox"><div class="wbtns">${[150,250,330,500,750].map(v=>`<button data-a="water" data-v="${v}" data-k="${k}">+${v}</button>`).join('')}<button data-a="waterAsk" data-k="${k}" aria-label="Eigene Menge">…</button>${hasW?`<button data-a="waterUndo" data-k="${k}" aria-label="Letztes Wasser entfernen">↶</button>`:''}</div>
+      ${c.ask?`<div class="minmax" style="grid-template-columns:1fr auto"><input id="waterIn" type="text" inputmode="numeric" placeholder="Menge in ml" aria-label="Wasser in ml"><button class="btn sm primary" data-a="waterAdd" data-k="${k}">Hinzufügen</button></div>`:''}
+      <button class="link tiny" data-a="push" data-v="waterGoal">Trinkziel ${fmt1(wg/1000)} l ändern ›</button></div>
+    ${drinks.length?`<div class="ments">${drinks.map(entRow).join('')}</div>`:''}`:(drinks.length?`<span class="muted tiny">${drinks.length} weitere${drinks.length===1?'s Getränk':' Getränke'} · ${fmtInt(drinks.reduce((a,e)=>a+entryNut(e).kcal,0))} kcal</span>`:'')}</div>`;
   const rows=deficitRows(weekStart(parseYmd(k))),eat=rows.filter(r=>r.eaten!=null);
   const html=`<div class="meals">${meals}${drinkCard}</div>
 `;

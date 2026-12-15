@@ -64,13 +64,15 @@ Object.assign(INPUTS,{
   calcQ(el){const c=cur();c.q=el.value;clearTimeout(c._t);c._t=setTimeout(()=>{render();const i=document.querySelector('[data-in="calcQ"]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)}
 });
 // Segment "Rechner" in der Ernährung
-HUBS.food.segs.splice(1,0,['calc','Rechner']);
 {const _f=VIEWS.food;VIEWS.food=function(c){if((c.seg||'today')!=='calc')return _f(c);const r=VIEWS.calcView(c);return{title:'Ernährung',sub:'Mahlzeit-Rechner',top:'',html:r.html}}}
 // Barcode-Scan für den Rechner: Treffer direkt in die Liste
 {const _h=handleCode;handleCode=async function(raw,ctx){if(!(ctx&&ctx.calc))return _h(raw,ctx);const code=normCode(raw);
-  const add=f=>{const C=calcState();if(!C.items.some(x=>x.fid===f.id))C.items.push({fid:f.id});save();goArea('track','calc');toast(`${f.name} im Rechner`)};
+  const add=f=>{const C=calcState();if(!C.items.some(x=>x.fid===f.id))C.items.push({fid:f.id});save();calcShow();toast(`${f.name} im Rechner`)};
   const own=Object.values(S.foods).find(f=>normCode(f.barcode)===code);if(own){add(own);return}
   toast('Suche in Open Food Facts …');try{const f=await offLookup(code);if(f){S.foods[f.id]=f;save();add(f);return}}catch(e){}
   push({v:'foodEdit',draft:newFoodDraft({barcode:code}),then:{calc:true},msg:`Barcode ${code} ist in keiner Datenbank. Leg das Produkt einmal an, dann landet es im Rechner.`})}}
 {const _s=A.fdSave;A.fdSave=function(){const c=cur(),then=c.then;if(!(then&&then.calc))return _s();const d=c.draft,before=new Set(Object.keys(S.foods));c.then=null;_s();
-  const nid=Object.keys(S.foods).find(k=>!before.has(k))||Object.values(S.foods).find(f=>f.name===d.name.trim())?.id;if(nid){const C=calcState();if(!C.items.some(x=>x.fid===nid))C.items.push({fid:nid});save();goArea('track','calc')}}}
+  const nid=Object.keys(S.foods).find(k=>!before.has(k))||Object.values(S.foods).find(f=>f.name===d.name.trim())?.id;if(nid){const C=calcState();if(!C.items.some(x=>x.fid===nid))C.items.push({fid:nid});save();calcShow()}}}
+
+function calcShow(){const i=(stacks[tab]||[]).findIndex(x=>x.v==='calcPage');if(i>=0){stacks[tab]=stacks[tab].slice(0,i+1)}else push({v:'calcPage'});render()}
+VIEWS.calcPage=function(c){return{title:'Mahlzeit-Rechner',sub:'Mengen passend zu deinem Rest',html:VIEWS.calcView(c).html}};
