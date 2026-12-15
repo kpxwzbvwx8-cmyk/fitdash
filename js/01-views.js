@@ -197,6 +197,7 @@ session(c){
         <div class="minmax" style="grid-template-columns:1fr auto"><input id="swapIn" type="text" placeholder="Andere Übung eintippen" aria-label="Ersatzübung"><button class="btn sm primary" data-a="exSwapPick" data-i="${i}">Tauschen</button></div>
         <span class="muted tiny">Gerät belegt oder anders gemacht? Die Ersatzübung wird mit eigenem Verlauf gespeichert und verändert weder die Werte von ${esc(e.orig||e.name)} noch deine Vorlage.</span></div>`:''}
       ${guideHtml(e.orig&&!guideFor(e.name)?e.orig:e.name)}
+      ${typeof warmupBox==='function'?warmupBox(d,i,sg,prev):''}
       ${lastBox(d,e,i,H,prev,sg)}
       ${e.sets.map((s,j)=>{const p=prev&&prev[j];return `<div class="setrow"><span class="muted">${j+1}.</span>
         <input id="w-${i}-${j}" aria-label="Gewicht Satz ${j+1}" type="text" inputmode="decimal" placeholder="${p?fmtRaw(p.w):'kg'}" value="${esc(s.w)}" data-in="set" data-i="${i}" data-j="${j}" data-f="w"><span class="muted small">kg</span>
