@@ -142,6 +142,7 @@ const INPUTS={
   sDate(el){if(el.value)cur().draft.date=el.value>todayKey()?todayKey():el.value},
   sPast(el){const d=cur().draft;d.past=el.checked;if(!d.past)d.date=todayKey();else if(d.date===todayKey())d.date=ymd(addDays(new Date(),-1));render()},
   exName(el){cur().draft.ex[Number(el.dataset.i)].name=el.value},
+  sugApply(el){const e=cur().draft.ex[Number(el.dataset.i)];e.sets.forEach(z=>{if(String(z.r||'').trim()==='')z.w=fmtRaw(Number(el.dataset.w))});render();toast(`${fmt1(Number(el.dataset.w))} kg in alle offenen Sätze übernommen`)},
   set(el){cur().draft.ex[Number(el.dataset.i)].sets[Number(el.dataset.j)][el.dataset.f]=el.value},
   updT(el){cur().draft.updT=el.checked},
   manual(el){const v0=el.value.trim()===''?null:parseNum(el.value),v=v0==null?null:fixScale(el.dataset.f,v0);upsertDay(el.dataset.k,{[el.dataset.f]:v??0});save();refreshLive()},

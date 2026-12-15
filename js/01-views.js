@@ -190,20 +190,19 @@ session(c){
       ${d.id?`<label class="field" for="s-date">Datum<input id="s-date" type="date" max="${todayKey()}" value="${d.date}" data-in="sDate"></label>`
         :`<label class="check" for="s-past"><input type="checkbox" id="s-past" ${d.past?'checked':''} data-in="sPast"><span>Vergessenes Training nachtragen (anderer Tag)</span></label>
         ${d.past?`<label class="field" for="s-date">An welchem Tag hast du trainiert?<input id="s-date" type="date" max="${todayKey()}" value="${d.date}" data-in="sDate"></label>`:`<span class="muted small">Wird für heute gebucht.</span>`}`}</div>
-    ${d.ex.map((e,i)=>{const prev=prevSets(d,e.name);return `<section class="ex">
+    ${d.ex.map((e,i)=>{const H=histFor(e.name,d.id),prev=H.length?H[0].ex.sets.filter(z=>z.r>0):prevSets(d,e.name),sg=d.id?null:suggestFor(d,e.name),rt=repTargets(d,e.name,prev,sg);return `<section class="ex">
       <input class="exname" id="ex-${i}" aria-label="Übung" value="${esc(e.name)}" placeholder="Übung" data-in="exName" data-i="${i}">
-      ${(()=>{const tg=targetFor(d,e.name),sg=d.id?null:suggestFor(d,e.name);return (tg?`<p class="prev">Ziel: ${tg.sets} × ${repRange(tg)} Wdh.</p>`:'')+(sg?`<p class="sugg sg-${sg.kind}">${sg.kind==='up'?'↑':sg.kind==='deload'?'↓':'→'} ${esc(sg.txt)}</p>`:'')})()}
-      ${prev?`<p class="prev">Letztes Mal: (${setsSummary(prev)})</p>`:''}
+      ${lastBox(d,e,i,H,prev,sg)}
       ${e.sets.map((s,j)=>{const p=prev&&prev[j];return `<div class="setrow"><span class="muted">${j+1}.</span>
         <input id="w-${i}-${j}" aria-label="Gewicht Satz ${j+1}" type="text" inputmode="decimal" placeholder="${p?fmtRaw(p.w):'kg'}" value="${esc(s.w)}" data-in="set" data-i="${i}" data-j="${j}" data-f="w"><span class="muted small">kg</span>
-        <input id="r-${i}-${j}" aria-label="Wiederholungen Satz ${j+1}" type="text" inputmode="numeric" placeholder="${p?p.r:(targetFor(d,e.name)?repRange(targetFor(d,e.name)):'Wdh')}" value="${esc(s.r)}" data-in="set" data-i="${i}" data-j="${j}" data-f="r"><span class="muted small">Wdh</span>
-        <span class="ps">${p?`(${fmt1(p.w)}×${p.r})`:''}</span>
+        <input id="r-${i}-${j}" aria-label="Wiederholungen Satz ${j+1}" type="text" inputmode="numeric" placeholder="${rt[j]!=null?rt[j]:p?p.r:(targetFor(d,e.name)?repRange(targetFor(d,e.name)):'Wdh')}" value="${esc(s.r)}" data-in="set" data-i="${i}" data-j="${j}" data-f="r"><span class="muted small">Wdh</span>
+        <span class="ps">${p?`zuletzt ${p.w>0?fmt1(p.w):'KG'}×${p.r}`:''}</span>
         <button class="xbtn" data-a="sRmSet" data-i="${i}" data-j="${j}" aria-label="Satz löschen">×</button></div>`}).join('')}
       <div class="rowflex"><button class="btn sm" data-a="sAddSet" data-i="${i}">+ Satz</button><button class="btn sm" data-a="restGo" data-i="${i}">Pause ${Math.round(restFor(d,e.name)/60*10)/10} min</button><button class="btn sm danger" data-a="sRmEx" data-i="${i}">Entfernen</button></div></section>`}).join('')}
     <p class="muted small" style="margin:0">Der Pausentimer startet automatisch, wenn du die Wiederholungen eines Satzes einträgst.</p>
     <button class="btn wide" data-a="sAddEx">+ Übung hinzufügen</button>
     ${tp?`<label class="check panel" for="updT"><input type="checkbox" id="updT" ${d.updT?'checked':''} data-in="updT"><span>Geänderte Übungen auch in der Vorlage „${esc(tp.name)}“ speichern</span></label>`:''}
-    <p class="muted small" style="margin:0">Übung tauschen: einfach den Namen überschreiben. Die Vorlage bleibt gleich, außer du setzt das Häkchen. Werte in Klammern zeigen das letzte Mal.</p>
+    <p class="muted small" style="margin:0">Übung tauschen: einfach den Namen überschreiben. Die Vorlage bleibt gleich, außer du setzt das Häkchen. Rechts neben jedem Satz steht, was du letztes Mal geschafft hast, die grauen Zahlen im Feld sind das Ziel für heute.</p>
     <button class="btn good wide" data-a="sSave">${d.id?'Änderungen sichern':d.date===todayKey()?'Training buchen':'Für '+fmtDay(d.date)+' buchen'}</button>
     ${d.id?(c.confirmDel?`<div class="panel"><span>Dieses Training löschen?</span><div class="rowflex"><button class="btn" data-a="sDelNo">Abbrechen</button><button class="btn danger" data-a="sDelYes">Löschen</button></div></div>`:`<button class="btn danger wide" data-a="sDel">Training löschen</button>`):''}`;
   return{title:d.id?'Training bearbeiten':'Training buchen',html};
@@ -606,11 +605,11 @@ function prevSets(d,name){
 function updatePrev(i){
   const d=cur().draft,e=d&&d.ex[i];if(!e)return;
   const sec=document.getElementById('ex-'+i)?.closest('.ex');if(!sec)return;
-  const prev=prevSets(d,e.name);let p=sec.querySelector('.prev');
-  if(prev){if(!p){p=document.createElement('p');p.className='prev';sec.querySelector('.exname').after(p)}p.textContent=`Letztes Mal: (${setsSummary(prev)})`}else if(p)p.remove();
+  const H=histFor(e.name,d.id),prev=H.length?H[0].ex.sets.filter(z=>z.r>0):prevSets(d,e.name),sg=d.id?null:suggestFor(d,e.name),rt=repTargets(d,e.name,prev,sg);
+  const box=sec.querySelector('.lastbox'),tmp=document.createElement('div');tmp.innerHTML=lastBox(d,e,i,H,prev,sg);if(box)box.replaceWith(tmp.firstElementChild);
   e.sets.forEach((_,j)=>{const ps=prev&&prev[j];
     const w=document.getElementById(`w-${i}-${j}`),r=document.getElementById(`r-${i}-${j}`);
-    if(w)w.placeholder=ps?fmtRaw(ps.w):'kg';if(r)r.placeholder=ps?ps.r:'Wdh';
-    const sp=w&&w.closest('.setrow').querySelector('.ps');if(sp)sp.textContent=ps?`(${fmt1(ps.w)}×${ps.r})`:''});
+    if(w)w.placeholder=ps?fmtRaw(ps.w):'kg';if(r)r.placeholder=rt[j]!=null?rt[j]:ps?ps.r:'Wdh';
+    const sp=w&&w.closest('.setrow').querySelector('.ps');if(sp)sp.textContent=ps?`zuletzt ${ps.w>0?fmt1(ps.w):'KG'}×${ps.r}`:''});
 }
 

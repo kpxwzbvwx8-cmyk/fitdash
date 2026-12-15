@@ -270,3 +270,14 @@ nav.tabs .fab svg{width:28px;height:28px;stroke-width:2.4}
 .restored input{outline:2px dashed var(--warn);outline-offset:1px}
 
 .falinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}.falinks button{border:0;background:var(--surface);box-shadow:var(--shadow);border-radius:14px;padding:10px 6px;font:inherit;font-size:13.5px;font-weight:600;color:var(--fg);cursor:pointer}
+
+/* Training: letztes Mal + Vorschlag je Übung */
+.lastbox{display:flex;flex-direction:column;gap:8px;background:var(--surface-2);border-radius:14px;padding:10px 12px;margin:2px 0 6px}
+.lastbox.first{border:1.5px dashed var(--line);background:none}.lastbox.first b{font-size:14px}
+.lb-h{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:none}
+.lb-sets{display:flex;flex-wrap:wrap;gap:6px}.lb-sets span{background:var(--surface);border-radius:999px;padding:4px 10px;font-size:13.5px;box-shadow:var(--shadow)}
+.lb-sug{display:flex;align-items:center;gap:10px;border-radius:12px;padding:8px 10px;background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.lb-sug .grow{display:flex;flex-direction:column;gap:2px;min-width:0}.lb-sug b{font-size:14px}
+.lb-sug.sg-up{background:color-mix(in srgb,var(--good) 14%,var(--surface))}.lb-sug.sg-up b{color:var(--good)}
+.lb-sug.sg-deload{background:color-mix(in srgb,var(--warn) 16%,var(--surface))}
+.setrow .ps{font-size:12px;color:var(--muted);white-space:nowrap}

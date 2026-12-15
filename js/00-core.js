@@ -1,7 +1,7 @@
 "use strict";
 
 
-const APP_VERSION="2.6.4";
+const APP_VERSION="2.6.5";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -104,6 +104,15 @@ function suggestFor(d,name){const h=histFor(name,d.id);if(!h.length)return null;
   if(stall)return{w:Math.round(w*0.9/inc)*inc,kind:'deload',txt:`3× kein Fortschritt mit ${fmt1(w)} kg → heute leichter (${fmt1(Math.round(w*0.9/inc)*inc)} kg, −10 %), sauber in ${top} Wdh., dann wieder steigern`};
   if(work.some(z=>z.r<low))return{w,kind:'hold',txt:`${fmt1(w)} kg halten, Ziel mind. ${low} Wdh. in jedem Satz`};
   return{w,kind:'reps',txt:`${fmt1(w)} kg halten, je Satz 1 Wdh. mehr (Ziel ${top})`}}
+// Ziel-Wiederholungen je Satz für heute (auf dem letzten Mal aufbauen)
+function repTargets(d,name,prev,sg){const tg=targetFor(d,name),top=tg?tg.repsMax:null,low=tg?tg.repsMin:null;if(!prev||!prev.length)return [];
+  return prev.map(z=>{const r=+z.r||0;if(!sg)return null;if(sg.kind==='up')return low||Math.max(1,r-2);if(sg.kind==='deload')return top||r;if(sg.kind==='hold')return Math.max(low||r,r);return top?Math.min(top,r+1):r+1})}
+function lastBox(d,e,i,H,prev,sg){const tg=targetFor(d,e.name),rec=(allRecords().best||{})[norm(e.name)];
+  if(!prev||!prev.length)return `<div class="lastbox first"><b>Erstes Mal</b><span class="small">${tg?`Ziel ${tg.sets} × ${repRange(tg)} Wdh. `:''}Wähle ein Gewicht, mit dem du ${tg?tg.repsMax:'die geplanten'} Wiederholungen gerade noch sauber schaffst. Ab dem nächsten Training stehen hier deine Werte und ein Vorschlag.</span></div>`;
+  const dt=H.length?H[0].date:null;
+  return `<div class="lastbox"><div class="lb-h"><span>Letztes Mal${dt?' · '+fmtDay(dt):''}</span><span>${tg?`Ziel ${repRange(tg)} Wdh.`:''}</span></div>
+    <div class="lb-sets">${prev.map(z=>`<span>${+z.w>0?fmt1(z.w)+' kg':'KG'} × <b>${z.r}</b></span>`).join('')}</div>
+    ${sg?`<div class="lb-sug sg-${sg.kind}"><span class="grow"><b>${sg.kind==='up'?'↑ Steigern':sg.kind==='deload'?'↓ Entlasten':sg.kind==='hold'?'→ Halten':'→ Mehr Wiederholungen'}</b><span class="small">${esc(sg.txt)}</span></span>${sg.w>0&&e.sets.some(z=>String(z.r||'').trim()===''&&Math.abs((parseNum(z.w)||0)-sg.w)>0.01)?`<button class="btn sm" data-a="sugApply" data-i="${i}" data-w="${sg.w}">${fmt1(sg.w)} kg übernehmen</button>`:''}</div>`:''}</div>`}
 function targetFor(d,name){const t=d.templateId&&S.templates.find(x=>x.id===d.templateId);return t&&t.exercises.find(e=>norm(e.name)===norm(name))}
 // Energie-Werte, die um den Faktor 1.000 zu groß sind (Komma als Tausender gelesen), zurückrechnen
 const KCAL_MAX={active:8000,resting:6000,kcal:15000};
