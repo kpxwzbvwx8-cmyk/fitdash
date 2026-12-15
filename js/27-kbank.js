@@ -19,6 +19,8 @@ const tankUses=k=>(S.tankUse||[]).filter(u=>u.k===k).reduce((a,u)=>a+u.kcal,0);
 // Deine Uhr misst Aktivität anders als die Formel deines Plans. Verhältnis aus den letzten 14 Tagen (Energie-Check),
 // damit "Plan-Aktivität" in den Einheiten deiner Uhr verglichen wird und keine Dauer-Verzerrung entsteht.
 let _kbR=null,_kbRT=0;function kbRatio(){if(Date.now()-_kbRT<5000&&_kbR!=null)return _kbR;let r=1;try{const c=energyCheck();if(c&&!c.few&&c.ratio>0)r=Math.max(.5,Math.min(1.5,c.ratio))}catch(e){}_kbR=r;_kbRT=Date.now();return r}
+// Anteil des Tages bis zum Zeitpunkt t (wach 6–23 Uhr). null = unbekannt
+function kbFrac(k,t){if(!t)return null;const h=(t-parseYmd(k).getTime())/36e5;return Math.max(.05,Math.min(1,(h-6)/17))}
 function kbPlanAct(){try{const R=goalCalc();if(!R||R.missing||!R.e)return null;return Math.max(0,Math.round(R.tdeeCore-R.e.base))}catch(e){return null}}
 // Beitrag eines abgeschlossenen Tages (null = nicht getrackt)
 //  Essen: weniger als dein Ziel zählt nur, wenn der Tag glaubwürdig vollständig ist (mind. Mindestmenge gegessen)
@@ -31,14 +33,17 @@ function kbDay(k){const T=dayFood(k),base=kbBase();if(!base||!T.kcal)return null
   if(food>0){const tg=targetsFor(k)||{},pm=tg.protein&&tg.protein.min;
     if(T.kcal<KB_FLOOR()){why='floor';food=0}else if(pm&&(T.protein||0)<pm*0.95){why='protein';food=0}else food=Math.min(KB_FOOD,food)}
   const a=activeFor(d,k),pa=kbPlanAct(),r=kbRatio();let move=0,part=false;
-  if(a.src==='health'&&pa!=null){move=Math.max(-KB_MOVE,Math.min(KB_MOVE,a.v-pa*r));
-    // Tag nur bis zum Nachmittag synchronisiert: fehlende Abendbewegung ist kein echtes Minus
-    if(d.syncAt&&d.syncAt<parseYmd(k).getTime()+20*36e5){part=true;move=Math.max(0,move)}}
-  return{food:Math.round(food),move:Math.round(move),used,why,part}}
+  // Wann wurde der Tag zuletzt übertragen? Ohne Zeitstempel (Tage vor diesem Update) weiß man nicht, ob der Abend fehlt: dann zählt nur ein Plus.
+  // Mit Zeitstempel wird die Plan-Aktivität anteilig bis zur Sync-Uhrzeit verglichen (wach 6–23 Uhr).
+  if(a.src==='health'&&pa!=null){const fr=kbFrac(k,d.syncAt);
+    if(fr==null){part=true;move=Math.max(0,Math.min(KB_MOVE,a.v-pa*r))}
+    else{part=fr<1;move=Math.max(-KB_MOVE,Math.min(KB_MOVE,a.v-pa*r*fr))}}
+  return{food:Math.round(food),move:Math.round(move),used,why,part,eaten:T.kcal,target:base+used,act:Math.round(a.v||0),planAct:a.src==='health'&&pa!=null?Math.round(pa*r*(kbFrac(k,d.syncAt)??1)):null}}
 let _tankC={};
+function kbStartWeek(){if(!S.tankStart){S.tankStart=ymd(weekStart(new Date()));try{save()}catch(e){}}return S.tankStart}
 function tankWeek(ws,depth=0){ws=ymd(typeof ws==='string'?parseYmd(ws):ws);const key=ws+'|'+todayKey()+'|'+(S._rev||0);if(_tankC[key])return _tankC[key];
   const tk=todayKey(),end=ymd(addDays(parseYmd(ws),7));let carry=0;
-  if(depth<6){const prev=tankWeek(ymd(addDays(parseYmd(ws),-7)),depth+1);if(prev.tracked||prev.carry<0){const goalLive=S.kbank&&S.kbank.end>=ws&&S.kbank.start<ws;carry=prev.value<0?prev.value:goalLive?prev.value:0}}
+  if(depth<6&&ws>kbStartWeek()){const prev=tankWeek(ymd(addDays(parseYmd(ws),-7)),depth+1);if(prev.tracked||prev.carry<0){const goalLive=S.kbank&&S.kbank.end>=ws&&S.kbank.start<ws;carry=prev.value<0?prev.value:goalLive?prev.value:0}}
   const days=[];let food=0,move=0;for(let k=ws;k<end&&k<tk;k=ymd(addDays(parseYmd(k),1))){const x=kbDay(k);days.push([k,x]);if(x){food+=x.food;move+=x.move}}
   const usedAll=(S.tankUse||[]).filter(u=>u.k>=ws&&u.k<end).reduce((a,u)=>a+u.kcal,0),earned=carry+food+move;
   const value=Math.round((earned>0?earned*KB_SAFE:earned)-usedAll),r={ws,carry:Math.round(carry),food,move,earned:Math.round(earned),used:usedAll,value,free:Math.max(0,value),debt:Math.min(0,value),days,tracked:days.some(d=>d[1])};
@@ -66,7 +71,7 @@ function tankBlock(full){const t=tankNow(),g=kbGoal(),tk=todayKey(),usedT=tankUs
       <b>${t.value<0?'Erst abbauen':t.free?'Frei zum Anzapfen':'Noch leer'}</b>
       <span class="small">${t.value<0?`Du warst diese Woche ${fmtInt(-t.value)} kcal über deinem Plan. Weniger essen als dein Ziel oder mehr Bewegung baut das ab${walkMin(-t.value)?` (≈ ${walkMin(-t.value)} min zügig gehen)`:''}.`:t.free?'Diese Kalorien hast du über dein geplantes Defizit hinaus gespart. Du kannst sie nutzen, ohne deinen Plan zu gefährden.':'Was du über dein geplantes Defizit hinaus sparst, landet hier – nach jedem abgeschlossenen, getrackten Tag.'}</span>
       <span class="tiny muted">Diese Woche: Essen ${sgn(t.food)} · Bewegung ${sgn(t.move)}${t.carry?` · aus Vorwoche ${sgn(t.carry)}`:''}${t.used?` · angezapft ${fmtInt(t.used)}`:''}</span>
-      ${(()=>{const a=activeFor(S.days[tk]||{},tk),pa=kbPlanAct();if(a.src!=='health'||pa==null)return'';const m=Math.round(a.v-pa*kbRatio());return `<span class="tiny muted">Heute bisher Bewegung ${sgn(m)} kcal gegenüber deinem Plan, zählt nach Tagesende.</span>`})()}
+      ${(()=>{const a=activeFor(S.days[tk]||{},tk),pa=kbPlanAct();if(a.src!=='health'||pa==null)return'';const m=Math.round(a.v-pa*kbRatio()*kbFrac(tk,Date.now()));return `<span class="tiny muted">Heute bisher Bewegung ${sgn(m)} kcal gegenüber deinem Plan, zählt nach Tagesende.</span>`})()}
       ${usedT?`<span class="tiny">Heute angezapft: <b>${fmtInt(usedT)} kcal</b> (dein Tagesziel ist entsprechend höher)</span>`:''}</div></div>`;
   if(!full)return head;
   const tapBox=t.free>=50?`<div class="panel tapbox"><b>Anzapfen</b><span class="small">Für etwas, das sonst deinen Tag sprengen würde, z. B. Glühwein oder Schokolade. Dein heutiges Kalorienziel steigt um genau diesen Betrag.</span>
@@ -77,7 +82,7 @@ function tankBlock(full){const t=tankNow(),g=kbGoal(),tk=todayKey(),usedT=tankUs
       ${g.B.amount>0?bar(Math.max(0,t.value)/g.B.amount,g.done?'good':'k-nutrition'):''}</div>`
     :`<div class="btnrow"><button class="btn" data-a="push" data-v="kbank">Sparziel fürs Wochenende</button>${t.value<0?'<button class="btn" data-a="kbDebt">Minus gezielt abbauen</button>':''}</div>`;
   const uses=(S.tankUse||[]).filter(u=>u.k>=t.ws);
-  const dayList=t.days.length?`<details class="tdays"><summary>So ist der Tank entstanden</summary><div class="list flat">${t.days.map(([k,x])=>`<div><span class="grow">${fmtDay(k)}</span><span class="num small ${x?(x.food+x.move>=0?'pos':'neg'):'muted'}">${x?`${sgn(x.food+x.move)} kcal <span class="muted">(Essen ${x.why==='protein'?'0, Eiweiß verfehlt':x.why==='floor'?'0, zu wenig eingetragen':sgn(x.food)}, Bewegung ${sgn(x.move)})</span>`:'nicht getrackt'}</span></div>`).join('')}
+  const dayList=t.days.length?`<details class="tdays"><summary>So ist der Tank entstanden</summary><div class="list flat">${t.days.map(([k,x])=>`<div><span class="grow">${fmtDay(k)}</span><span class="num small ${x?(x.food+x.move>=0?'pos':'neg'):'muted'}">${x?`${sgn(x.food+x.move)} kcal <span class="muted">(Essen ${x.why==='protein'?'0, Eiweiß verfehlt':x.why==='floor'?'0, zu wenig eingetragen':sgn(x.food)}, Bewegung ${sgn(x.move)}${x.part?' · Tag nicht ganz übertragen':''})</span><br><span class="tiny muted">gegessen ${fmtInt(x.eaten)} von ${fmtInt(x.target)} · aktiv ${fmtInt(x.act)}${x.planAct!=null?` von ${fmtInt(x.planAct)} laut Plan`:' (keine Messung)'}</span>`:'nicht getrackt'}</span></div>`).join('')}
       ${uses.map(u=>`<div><span class="grow">${fmtDay(u.k)} · angezapft${u.note?' · '+esc(u.note):''}</span><span class="num small">−${fmtInt(u.kcal)} kcal <button class="xbtn" data-a="tankUndo" data-id="${u.id}" aria-label="Rückgängig">×</button></span></div>`).join('')}</div></details>`:'';
   return head+tapBox+goal+dayList+`<span class="tiny muted tankfine">Sicherheitsregeln: Es zählen nur abgeschlossene Tage. Weniger essen als dein Ziel zählt höchstens ${KB_FOOD} kcal pro Tag und nur, wenn du dein Eiweißziel erreicht und mindestens ${fmtInt(KB_FLOOR())} kcal eingetragen hast, damit Muskeln geschützt sind und vergessene Einträge nicht als Sparen gelten. Bewegung zählt bis ${KB_MOVE} kcal pro Tag, nur gemessene aktive Energie aus Apple Health und nur das, was über die Aktivität hinausgeht, die dein Plan schon einrechnet. Alles Gesparte zählt zu 70 % (30 % Sicherheit für Schätzfehler). Drüber zählt immer voll als Minus. Positives verfällt am Montag, ein Minus bleibt, bis es abgebaut ist. Ein Puffer für Ausnahmen, kein Freibrief.</span>`}
 
