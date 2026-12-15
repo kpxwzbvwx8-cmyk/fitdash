@@ -19,7 +19,7 @@ const tankUses=k=>(S.tankUse||[]).filter(u=>u.k===k).reduce((a,u)=>a+u.kcal,0);
 // Anteil des Tages bis zum Zeitpunkt t (wach 6–23 Uhr). null = unbekannt
 function kbFrac(k,t){if(!t)return null;const h=(t-parseYmd(k).getTime())/36e5;return Math.max(.05,Math.min(1,(h-6)/17))}
 // Dein Plan: geplanter Verbrauch (fest aus Schrittziel + Training), geplantes Defizit = Verbrauch − Kalorienziel
-function kbPlan(){const base=kbBase();let t=null,act=null;try{t=(typeof storedPlanTdee==='function'&&storedPlanTdee())||planTdee()}catch(e){}
+function kbPlan(){const base=kbBase()==null?null:kbBase()+(typeof dbDelta==='function'?dbDelta():0);let t=null,act=null;try{t=(typeof storedPlanTdee==='function'&&storedPlanTdee())||planTdee()}catch(e){}
   try{const R=goalCalc();if(R&&!R.missing&&R.e)act=Math.max(0,Math.round(R.tdeeCore-R.e.base))}catch(e){}
   return t&&base?{tdee:Math.round(t),def:Math.round(t-base),act}:null}
 // Beitrag eines Tages = tatsächliches Defizit − geplantes Defizit, mit denselben Zahlen wie die Wochen-Tabelle.
@@ -28,7 +28,7 @@ function kbPlan(){const base=kbBase();let t=null,act=null;try{t=(typeof storedPl
 //  Bewegung = verbrannt − geplanter Verbrauch (Ruhe + aktive Energie mit Abschlag + Verdauung), ±800 kcal.
 //  Vortage zählen mit den Endwerten aus dem Sync. Tage ohne Sync-Zeitstempel (vor dem Update): bei Bewegung nur ein Plus.
 //  live (heute): nur Vorschau. Bewegung anteilig bis zum letzten Sync, Essen nur ein Minus.
-function kbDay(k,live){const T=dayFood(k),base=kbBase(),P=kbPlan();if(!base||(!T.kcal&&!live))return null;const d=S.days[k]||{},used=tankUses(k);
+function kbDay(k,live){const T=dayFood(k),base=kbBase()==null?null:kbBase()+(typeof dbDelta==='function'?dbDelta(k):0),P=kbPlan();if(!base||(!T.kcal&&!live))return null;const d=S.days[k]||{},used=tankUses(k);
   let food=T.kcal?base+used-T.kcal:0,why=null;
   if(live)food=Math.min(0,food);
   else if(food>0){const tg=targetsFor(k)||{},pm=tg.protein&&tg.protein.min;

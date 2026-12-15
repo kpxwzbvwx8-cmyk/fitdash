@@ -1,6 +1,10 @@
 "use strict";
 /* ---------- Import ---------- */
-const KEYMAP={stundenschritte:'stepsHour',schrittestunde:'stepsHour',schritte:'steps',steps:'steps',aktiv:'active',aktive:'active',active:'active',kcal:'kcal',kalorien:'kcal',energie:'kcal',nahrungsenergie:'kcal',protein:'protein',eiweiss:'protein','eiweiß':'protein',fett:'fat',fat:'fat',kh:'carbs',kohlenhydrate:'carbs',carbs:'carbs',ballaststoffe:'fiber',fiber:'fiber',datum:'date',date:'date',ruhe:'resting',ruheenergie:'resting',resting:'resting',gewicht:'weight',weight:'weight'};
+const KEYMAP={stundenschritte:'stepsHour',schrittestunde:'stepsHour',schritte:'steps',steps:'steps',aktiv:'active',aktive:'active',active:'active',kcal:'kcal',kalorien:'kcal',energie:'kcal',nahrungsenergie:'kcal',protein:'protein',eiweiss:'protein','eiweiß':'protein',fett:'fat',fat:'fat',kh:'carbs',kohlenhydrate:'carbs',carbs:'carbs',ballaststoffe:'fiber',fiber:'fiber',datum:'date',date:'date',ruhe:'resting',ruheenergie:'resting',resting:'resting',gewicht:'weight',weight:'weight',schlaf:'sleep',sleep:'sleep',schlafdauer:'sleep',schlafwert:'sleepScore',schlafscore:'sleepScore',schlafindex:'sleepScore'};
+// Schlaf: "7,2" (Stunden), "7:12", "7 Std. 12 Min.", "432 min" oder Sekunden
+function parseSleep(raw){const t=String(raw).toLowerCase().replace(',','.');let m=t.match(/(\d+)\s*:\s*(\d{1,2})/);if(m)return +m[1]+m[2]/60;
+  const h=t.match(/(\d+(?:\.\d+)?)\s*(?:h|std|stunden?)/),mi=t.match(/(\d+)\s*(?:m|min|minuten?)\b/);if(h||mi)return (h?+h[1]:0)+(mi?mi[1]/60:0);
+  const v=parseFloat(t);if(!(v>0))return null;return v<=24?v:v<=1440?v/60:v/3600}
 const MONTHS=['jan','feb','mär','apr','mai','jun','jul','aug','sep','okt','nov','dez'];
 const MONTHS_EN=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 const WEEKDAYS=[['sonntag','sunday'],['montag','monday'],['dienstag','tuesday'],['mittwoch','wednesday'],['donnerstag','thursday'],['freitag','friday'],['samstag','saturday']];
@@ -32,6 +36,8 @@ function importText(text){
     cur=cur||{};
     if(f==='date'){if(cur.date||cur.badDate){blocks.push(cur);cur={}}const dk=parseDate(m[2]);if(dk){cur.date=dk;const hm=m[2].match(/T(\d{1,2}):|\s(\d{1,2}):\d{2}/);cur.hour=hm?+(hm[1]??hm[2]):null}else if(m[2].trim())cur.badDate=m[2].trim()}
     else if(f==='weight'){const w=parseImportNum(m[2]);if(w&&w>20)cur.weight=w}
+    else if(f==='sleep'){const h=parseSleep(m[2]);if(h!=null&&h>0&&h<=16)cur.sleep=Math.round(h*100)/100}
+    else if(f==='sleepScore'){const v=parseImportNum(m[2]);if(v>0&&v<=100)cur.sleepScore=Math.round(v)}
     else{const raw=String(m[2]).trim();let v=parseImportNum(raw)??0;if(/^-?\d{1,3}\.\d{3}(?![\d.,])\s*[a-zA-Zäöü]*$/.test(raw)&&['steps','stepsHour','kcal','active','resting'].includes(f))v=Math.round(v*1000);cur[f]=v}   // 8.193 Schritte = 8193
   }
   if(cur&&Object.keys(cur).length) blocks.push(cur);
@@ -59,7 +65,8 @@ function importText(text){
     const k=b.date||todayKey(); const vals={};
     ['steps','active','resting',...NUTR.map(n=>n[0])].forEach(f=>{if(b[f]!=null) vals[f]=fixScale(f,b[f])});
     if(b.weight){(S.body[k]=S.body[k]||{}).weight=Math.round(b.weight*10)/10}
-    if(!Object.keys(vals).length){if(b.weight)done.push(k);continue}
+    if(b.sleep!=null||b.sleepScore!=null){const d=S.days[k]=S.days[k]||{};if(b.sleep!=null)d.sleep=b.sleep;if(b.sleepScore!=null)d.sleepScore=b.sleepScore}
+    if(!Object.keys(vals).length){if(b.weight||b.sleep!=null||b.sleepScore!=null)done.push(k);continue}
     upsertDay(k,vals); done.push(k);
   }
   try{const per={};blocks.forEach(b=>{if(b.badDate)return;const k=b.date||todayKey(),o=per[k]=per[k]||{};['steps','active','resting','kcal','protein'].forEach(f=>{if(b[f]!=null)o[f]=b[f]});if(b.weight)o.weight=b.weight});
