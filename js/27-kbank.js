@@ -51,7 +51,26 @@ function tankWeek(ws,depth=0){ws=ymd(typeof ws==='string'?parseYmd(ws):ws);const
   const value=kbVal(earned,usedAll),preview=today?kbVal(earned+today.move,usedAll):value;
   const r={ws,carry:Math.round(carry),food,move,earned:Math.round(earned),used:usedAll,value,free:Math.max(0,value),debt:Math.min(0,value),days,today,preview,tracked:days.some(d=>d[1]&&!d[1].live)};
   return(_tankC[key]=r)}
-const tankNow=()=>tankWeek(weekStart(new Date()));
+// Zusatz-Sicherungen fürs Anzapfen (der Tank füllt sich trotzdem weiter):
+//  1. Waage-Abgleich: Nimmst du in den letzten 4 Wochen weniger als die Hälfte dessen ab, was dein Plan vorsieht,
+//     stimmt irgendwo die Rechnung nicht (Uhr, Einträge, Plan). Dann ist Anzapfen gesperrt.
+//     Ohne Wiegung in den letzten 10 Tagen kann nichts gegengeprüft werden: ebenfalls gesperrt, bis du dich wiegst.
+//  2. Für Ausnahmen: höchstens 2 Tage pro Woche anzapfen, höchstens 800 kcal pro Tag.
+const KB_TAPDAYS=2,KB_TAPDAY=800;
+function kbScale(){const P=kbPlan();if(!P||P.def<=50)return{ok:true,note:null};
+  const from=ymd(addDays(new Date(),-28)),pts=Object.keys(S.body).filter(k=>k>=from&&S.body[k].weight).sort().map(k=>[(parseYmd(k)-parseYmd(from))/864e5,S.body[k].weight]);
+  const last=pts.length?pts[pts.length-1][0]:-1,since=28-last;
+  if(!pts.length||since>10)return{ok:false,why:'weigh',note:'Wieg dich, dann kann FitDash den Tank mit der Waage gegenprüfen. Bis dahin ist Anzapfen gesperrt.'};
+  if(pts.length<4||last-pts[0][0]<14)return{ok:true,note:'Noch zu wenig Wiegungen für den Waage-Abgleich (mind. 4 über 2 Wochen).'};
+  const n=pts.length,mx=pts.reduce((a,p)=>a+p[0],0)/n,my=pts.reduce((a,p)=>a+p[1],0)/n,sl=pts.reduce((a,p)=>a+(p[0]-mx)*(p[1]-my),0)/Math.max(1e-9,pts.reduce((a,p)=>a+(p[0]-mx)**2,0));
+  const act=-sl*7,plan=P.def*7/7700;
+  return act<plan*0.5?{ok:false,why:'slow',act,plan,note:`Die Waage zeigt ${fmt1(Math.max(0,act))} statt geplant ${fmt1(plan)} kg pro Woche. Irgendwo wird zu optimistisch gerechnet (Uhr, Einträge oder Plan). Bis die Waage wieder mitzieht, ist Anzapfen gesperrt.`}:{ok:true,act,plan,note:null}}
+const tankNow=()=>{const t=tankWeek(weekStart(new Date())),tk=todayKey(),ws=ymd(weekStart(new Date()));
+  const tapDays=new Set((S.tankUse||[]).filter(u=>u.k>=ws&&u.k<=tk).map(u=>u.k)),daysLeft=tapDays.has(tk)?KB_TAPDAYS-tapDays.size+1:KB_TAPDAYS-tapDays.size;
+  const sc=kbScale(),dayRoom=Math.max(0,KB_TAPDAY-tankUses(tk));let free=t.free,lock=null;
+  if(!sc.ok){lock=sc.note;free=0}else if(daysLeft<=0){lock=`Diese Woche schon an ${KB_TAPDAYS} Tagen angezapft. Der Tank ist für Ausnahmen da, ab Montag wieder.`;free=0}
+  else free=Math.min(free,dayRoom);
+  return Object.assign({},t,{free,freeRaw:t.free,lock,scale:sc,tapDaysLeft:Math.max(0,daysLeft)})};
 // Sparziel (optional): Tank bis zum Tag X auf Betrag bringen (0 = Minus abbauen)
 function kbGoal(){const B=S.kbank;if(!B)return null;const tk=todayKey(),t=tankNow(),base=kbBase();if(tk>B.end)return{B,over:true,t};
   const event=tk===B.end&&B.amount>0,daysLeft=event?0:Math.max(1,kbDays(tk,B.end)+(B.amount>0?0:1)),need=Math.max(0,B.amount-t.value)/KB_SAFE;
@@ -71,11 +90,11 @@ function tankSvg(t,goal,cls=''){const scale=Math.max(KB_MAXW,goal&&goal.B.amount
     <div class="tlabel"><b class="num">${neg?'−'+fmtInt(-t.value):fmtInt(t.free)}</b><span>${neg?'kcal im Minus':'kcal frei'}</span></div></div>`}
 function tankBlock(full){const t=tankNow(),g=kbGoal(),tk=todayKey(),usedT=tankUses(tk);
   const head=`<div class="tankwrap">${tankSvg(t,g&&!g.over?g:null)}<div class="tinfo">
-      <b>${t.value<0?'Erst abbauen':t.free?'Frei zum Anzapfen':'Noch leer'}</b>
+      <b>${t.value<0?'Erst abbauen':t.lock&&t.freeRaw>0?'Gespart, aber gesperrt':t.free?'Frei zum Anzapfen':'Noch leer'}</b>
       <span class="small">${t.value<0?`Du warst diese Woche ${fmtInt(-t.value)} kcal über deinem Plan. Weniger essen als dein Ziel oder mehr Bewegung baut das ab${walkMin(-t.value)?` (≈ ${walkMin(-t.value)} min zügig gehen)`:''}.`:t.free?'Diese Kalorien hast du über dein geplantes Defizit hinaus gespart. Du kannst sie nutzen, ohne deinen Plan zu gefährden.':'Was du über dein geplantes Defizit hinaus sparst, landet hier – jeweils nach Tagesende. Heute siehst du eine Vorschau.'}</span>
       <span class="tiny muted">Diese Woche: Essen ${sgn(t.food)} · Bewegung ${sgn(t.move)}${t.carry?` · aus Vorwoche ${sgn(t.carry)}`:''}${t.used?` · angezapft ${fmtInt(t.used)}`:''}</span>
       ${t.today&&t.today.part&&(t.today.move||t.today.food)?`<span class="tiny muted">Vorschau heute (zählt nach Tagesende): Bewegung ${sgn(t.today.move)} kcal gegenüber deinem Plan bis jetzt${t.today.food<0?`, Essen ${sgn(t.today.food)}`:''}. Tank dann ca. <b>${t.preview<0?'−'+fmtInt(-t.preview):fmtInt(Math.max(0,t.preview))} kcal</b>, plus was du heute beim Essen sparst.</span>`:''}
-      ${usedT?`<span class="tiny">Heute angezapft: <b>${fmtInt(usedT)} kcal</b> (dein Tagesziel ist entsprechend höher)</span>`:''}</div></div>`;
+      ${t.lock&&t.value>=0?`<span class="small st-pending">🔒 ${esc(t.lock)}</span>`:''}${!t.lock&&t.scale&&t.scale.note?`<span class="tiny muted">${esc(t.scale.note)}</span>`:''}${!t.lock&&t.free>0?`<span class="tiny muted">Anzapfen noch an ${t.tapDaysLeft} ${t.tapDaysLeft===1?'Tag':'Tagen'} diese Woche, heute bis ${fmtInt(KB_TAPDAY-usedT)} kcal.</span>`:''}${usedT?`<span class="tiny">Heute angezapft: <b>${fmtInt(usedT)} kcal</b> (dein Tagesziel ist entsprechend höher)</span>`:''}</div></div>`;
   if(!full)return head;
   const tapBox=t.free>=50?`<div class="panel tapbox"><b>Anzapfen</b><span class="small">Für etwas, das sonst deinen Tag sprengen würde, z. B. Glühwein oder Schokolade. Dein heutiges Kalorienziel steigt um genau diesen Betrag.</span>
       <div class="chips">${[100,200,300,500].filter(v=>v<=t.free).map(v=>`<button data-a="tankTap" data-v="${v}">${v} kcal</button>`).join('')}${t.free>=100?`<button data-a="tankTap" data-v="${t.free}">Alles (${fmtInt(t.free)})</button>`:''}</div>
@@ -87,7 +106,7 @@ function tankBlock(full){const t=tankNow(),g=kbGoal(),tk=todayKey(),usedT=tankUs
   const uses=(S.tankUse||[]).filter(u=>u.k>=t.ws);
   const dayList=t.days.length?`<details class="tdays"><summary>So ist der Tank entstanden</summary><div class="list flat">${t.days.map(([k,x])=>`<div class="tday"><span class="tdh"><b>${fmtDay(k)}</b><span class="num ${x?(x.food+x.move>=0?'pos':'neg'):'muted'}">${x?`${x.live?'Vorschau ':''}${sgn(x.food+x.move)} kcal`:''}</span></span><span class="small">${x?`<span class="muted">Essen ${x.why==='protein'?'0, Eiweiß verfehlt':x.why==='floor'?'0, zu wenig eingetragen':sgn(x.food)}, Bewegung ${sgn(x.move)}${x.live?' · läuft noch':x.part?' · Tag nicht ganz übertragen':''}</span><br><span class="tiny muted">gegessen ${fmtInt(x.eaten)} von ${fmtInt(x.target)}${x.burned!=null?` · verbrannt ${fmtInt(x.burned)} von ${fmtInt(x.planTdee)} laut Plan · Defizit ${fmtInt(x.burned-x.eaten)} statt geplant ${fmtInt(x.planDef)}`:''}</span>`:'nicht getrackt'}</span></div>`).join('')}
       ${uses.map(u=>`<div><span class="grow">${fmtDay(u.k)} · angezapft${u.note?' · '+esc(u.note):''}</span><span class="num small">−${fmtInt(u.kcal)} kcal <button class="xbtn" data-a="tankUndo" data-id="${u.id}" aria-label="Rückgängig">×</button></span></div>`).join('')}</div></details>`:'';
-  return head+tapBox+goal+dayList+`<span class="tiny muted tankfine">Sicherheitsregeln: Es gilt die Kalenderwoche Montag bis Sonntag. Es zählt, was dein tatsächliches Defizit (wie in der Wochen-Tabelle) über dein geplantes Defizit hinaus bringt. Ein Tag zählt nach Tagesende mit den Endwerten aus dem Sync, heute siehst du eine Vorschau. Weniger essen als dein Ziel zählt erst nach Tagesende, höchstens ${KB_FOOD} kcal pro Tag und nur, wenn du dein Eiweißziel erreicht und mindestens ${fmtInt(KB_FLOOR())} kcal eingetragen hast, damit Muskeln geschützt sind und vergessene Einträge nicht als Sparen gelten. Bewegung zählt bis ${KB_MOVE} kcal pro Tag, nur mit gemessener Aktivität aus Apple Health (mit Abschlag gewertet), verglichen mit dem Verbrauch, den dein Plan einrechnet. Alles Gesparte zählt zu 70 % (30 % Sicherheit für Schätzfehler). Drüber zählt immer voll als Minus. Positives verfällt am Montag, ein Minus bleibt, bis es abgebaut ist. Ein Puffer für Ausnahmen, kein Freibrief.</span>`}
+  return head+tapBox+goal+dayList+`<span class="tiny muted tankfine">Sicherheitsregeln: Es gilt die Kalenderwoche Montag bis Sonntag. Es zählt, was dein tatsächliches Defizit (wie in der Wochen-Tabelle) über dein geplantes Defizit hinaus bringt. Ein Tag zählt nach Tagesende mit den Endwerten aus dem Sync, heute siehst du eine Vorschau. Weniger essen als dein Ziel zählt erst nach Tagesende, höchstens ${KB_FOOD} kcal pro Tag und nur, wenn du dein Eiweißziel erreicht und mindestens ${fmtInt(KB_FLOOR())} kcal eingetragen hast, damit Muskeln geschützt sind und vergessene Einträge nicht als Sparen gelten. Bewegung zählt bis ${KB_MOVE} kcal pro Tag, nur mit gemessener Aktivität aus Apple Health (mit Abschlag gewertet), verglichen mit dem Verbrauch, den dein Plan einrechnet. Alles Gesparte zählt zu 70 % (30 % Sicherheit für Schätzfehler). Drüber zählt immer voll als Minus. Positives verfällt am Montag, ein Minus bleibt, bis es abgebaut ist. Anzapfen geht an höchstens 2 Tagen pro Woche und bis 800 kcal pro Tag, und nur, wenn die Waage dein geplantes Abnehmen mindestens zur Hälfte bestätigt (Abgleich über 4 Wochen, letzte Wiegung höchstens 10 Tage alt). Ein Puffer für Ausnahmen, kein Freibrief.</span>`}
 
 Object.assign(VIEWS,{
 kbank(c){const tk=todayKey(),base=kbBase(),t=tankNow();const d=c.d||(c.d={name:'',amount:'',end:ymd(addDays(weekStart(new Date()),5))});
@@ -109,7 +128,7 @@ Object.assign(A,{
   kbDebt(){S.kbank={type:'goal',name:'Minus abbauen',amount:0,start:todayKey(),end:ymd(addDays(new Date(),4))};S._rev=(S._rev||0)+1;save();render();toast('Das Minus wird bis in 5 Tagen abgebaut')},
   kbEnd(){delete S.kbank;S._rev=(S._rev||0)+1;save();render();toast('Sparziel beendet')},
   tankTap(el){const t=tankNow();let v=el.dataset.v?Number(el.dataset.v):parseNum(($('#tapK')||{}).value);const note=(($('#tapN')||{}).value||'').trim();
-    if(!(v>0)){toast('Bitte kcal angeben');return}v=Math.round(v);if(v>t.free){toast(`Es sind nur ${fmtInt(t.free)} kcal frei`);return}
+    if(t.lock){toast(t.lock);return}if(!(v>0)){toast('Bitte kcal angeben');return}v=Math.round(v);if(v>t.free){toast(`Es sind nur ${fmtInt(t.free)} kcal frei`);return}
     S.tankUse=[...(S.tankUse||[]).filter(u=>u.k>=ymd(addDays(new Date(),-60))),{id:uid(),k:todayKey(),kcal:v,note}];S._rev=(S._rev||0)+1;save();render();toast(`${fmtInt(v)} kcal angezapft – dein Tagesziel ist heute entsprechend höher`)},
   tankUndo(el){S.tankUse=(S.tankUse||[]).filter(u=>u.id!==el.dataset.id);S._rev=(S._rev||0)+1;save();render();toast('Rückgängig gemacht')}
 });
