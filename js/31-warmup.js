@@ -32,3 +32,9 @@ function warmupBox(d,i,sg,prev){let P;try{P=warmupPlan(d,i,sg,prev)}catch(e){ret
 Object.assign(A,{wuDone(el){const c=cur(),e=c&&c.draft&&c.draft.ex[+el.dataset.i];if(!e)return;e.wu=!e.wu;render()}});
 // Muskelzuordnung: „Leg Curl“ ist Beinbeuger, nicht Bizeps
 {const i=MUSCLES.findIndex(m=>m[0]==='Bizeps');if(i>=0)MUSCLES[i][1]=/bizeps|(?<!leg )curl|hammer/}
+
+// Satzpausen nach Studienlage: unter ~90 s leidet die Wiederholungszahl und damit der Muskelaufbau, darüber kaum Unterschied.
+// Schwere Mehrgelenksübungen brauchen mehr, damit die Leistung in den Folgesätzen hält (gerade im Kaloriendefizit).
+// Eigene Pausen aus der Vorlage haben Vorrang.
+function restAuto(name){const n=norm(name||'');if(WU_MUSCLE_ONLY.test(n))return 90;return WU_COMPOUND.test(n)&&!SMALL_EX.test(n)?180:120}
+restFor=function(d,name){const tg=targetFor(d,name);return tg&&tg.rest?tg.rest:restAuto(name)};

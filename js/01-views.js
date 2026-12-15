@@ -176,7 +176,7 @@ tedit(c){
       <label class="field" for="te-n-${i}">Übung<input id="te-n-${i}" type="text" value="${esc(e.name)}" placeholder="z. B. Bankdrücken" data-in="tex" data-i="${i}" data-f="name"></label>
       <label class="field" for="te-s-${i}">Sätze<input id="te-s-${i}" type="text" inputmode="numeric" value="${e.sets}" data-in="tex" data-i="${i}" data-f="sets"></label>
       <label class="field" for="te-r-${i}">Wdh.<input id="te-r-${i}" type="text" inputmode="text" autocomplete="off" placeholder="6-10" value="${esc(e.reps)}" data-in="tex" data-i="${i}" data-f="reps"></label>
-      <label class="field" for="te-p-${i}">Pause s<input id="te-p-${i}" type="text" inputmode="numeric" placeholder="120" value="${e.rest??''}" data-in="tex" data-i="${i}" data-f="rest"></label>
+      <label class="field" for="te-p-${i}">Pause s<input id="te-p-${i}" type="text" inputmode="numeric" placeholder="${typeof restAuto==='function'?restAuto(e.name):120} (auto)" value="${e.rest??''}" data-in="tex" data-i="${i}" data-f="rest"></label>
       <button class="xbtn" data-a="tRm" data-i="${i}" aria-label="Übung löschen">×</button></div>`).join('')}
       <button class="btn sm" data-a="tAdd">+ Übung hinzufügen</button>
       <span class="muted small">Wiederholungen als Bereich eingeben, z. B. <b>6-10</b>, oder als feste Zahl, z. B. <b>8</b>. Pause in Sekunden, leer = 120.</span></div>
@@ -205,7 +205,7 @@ session(c){
         <span class="ps">${p?`zuletzt ${p.w>0?fmt1(p.w):'KG'}×${p.r}`:''}</span>
         <button class="xbtn" data-a="sRmSet" data-i="${i}" data-j="${j}" aria-label="Satz löschen">×</button></div>`}).join('')}
       <div class="rowflex"><button class="btn sm" data-a="sAddSet" data-i="${i}">+ Satz</button><button class="btn sm" data-a="exSwap" data-i="${i}">⇄ Tauschen</button><button class="btn sm" data-a="restGo" data-i="${i}">Pause ${Math.round(restFor(d,e.name)/60*10)/10} min</button><button class="xbtn" data-a="sRmEx" data-i="${i}" aria-label="Übung entfernen" title="Übung entfernen">×</button></div></section>`}).join('')}
-    <p class="muted small" style="margin:0">Der Pausentimer startet automatisch, wenn du die Wiederholungen eines Satzes einträgst.</p>
+    <p class="muted small" style="margin:0">Der Pausentimer startet automatisch, wenn du die Wiederholungen eines Satzes einträgst. Pausen: 3 min bei schweren Grundübungen, 2 min bei Isolationsübungen, 1,5 min bei Bauch. Kürzer als 90 s kostet Wiederholungen und damit Muskelaufbau. Eigene Pausen legst du in der Vorlage fest.</p>
     <button class="btn wide" data-a="sAddEx">+ Übung hinzufügen</button>
     ${tp?`<label class="check panel" for="updT"><input type="checkbox" id="updT" ${d.updT?'checked':''} data-in="updT"><span>Geänderte Übungen auch in der Vorlage „${esc(tp.name)}“ speichern</span></label>`:''}
     <p class="muted small" style="margin:0">Gerät belegt? Mit „⇄ Tauschen“ machst du die Übung heute anders, sie zählt separat. Rechts neben jedem Satz steht, was du letztes Mal geschafft hast, die grauen Zahlen im Feld sind das Ziel für heute.</p>
