@@ -1,7 +1,7 @@
 "use strict";
 
 
-const APP_VERSION="2.17.0";
+const APP_VERSION="2.17.1";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -1256,21 +1256,11 @@ let tab='home';
 const stacks={home:[{v:'dashboard'}],track:[{v:'track',k:null}],cal:[{v:'calendar',month:null}],stats:[{v:'stats',seg:'weight',per:'week'}],sync:[{v:'sync'}],more:[{v:'more'}]};
 const cur=()=>stacks[tab][stacks[tab].length-1];
 function push(o){stacks[tab].push(o);render();window.scrollTo(0,0)}
-function back(){if(stacks[tab].length>1){stacks[tab].pop();render()}}
-function switchTab(t){if(t===tab&&stacks[t].length>1){stacks[t]=[stacks[t][0]]}tab=t;render();window.scrollTo(0,0)}
+// back, switchTab, render: siehe 10-shell.js
 function applyTheme(){const t=S.settings.theme||'system',r=document.documentElement;r.dataset.size=S.settings.uiSize||'m';
   if(t==='system')delete r.dataset.theme;else r.dataset.theme=t;
   let m=document.querySelector('meta[name="theme-color"]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.appendChild(m)}
   m.content=getComputedStyle(document.body).getPropertyValue('--bg').trim()||'#f2f4f7'}
-function render(){autoMacros();
-  const c=cur(),r=VIEWS[c.v](c);
-  $('#title').textContent=r.title;$('#subtitle').innerHTML=(r.sub?esc(r.sub):'')+(r.status?`${r.sub?' · ':''}<span class="hstat st-${r.status}">${STATUS[r.status]||r.status}</span>`:'');
-  $('#back').hidden=stacks[tab].length<2;
-  const av=$('#avatar');av.hidden=!(tab==='home'&&stacks.home.length===1);
-  av.innerHTML=initials()||'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>';
-  $('#main').innerHTML=`<div id="live" style="display:contents">${r.top||''}</div>${r.html||''}`;
-  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-}
 function refreshLive(){const c=cur(),r=VIEWS[c.v](c);$('#live').innerHTML=r.top||''}
 let toastT;function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
 
