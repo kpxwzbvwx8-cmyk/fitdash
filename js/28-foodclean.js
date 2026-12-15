@@ -41,5 +41,6 @@ function plural(n){const s=String(n||''),m=s.match(/^(\S+)(.*)$/);if(!m)return s
 // Startseite: Tank als dritte Anzeige neben Heute und Woche
 function tankCell(){const t=tankNow();return `<button class="rcell rtank" data-a="goArea" data-t="track" data-s="tank" aria-label="Kalorien-Tank">${tankSvg(t,null,'mini')}<b class="gtl">Tank</b><span class="small muted">${t.value<0?'im Minus,<br>wird abgebaut':t.free?'frei zum<br>Anzapfen':'füllt sich mit<br>Extra-Bewegung'}</span></button>`}
 
-// Zeitpunkt des Syncs je Tag merken: so weiß der Tank, ob ein Tag nur halb übertragen wurde
-{const _u=upsertDay;upsertDay=function(k,vals){const r=_u.apply(this,arguments);try{if(vals&&(vals.active!=null||vals.steps!=null)&&S.days[k])S.days[k].syncAt=Date.now()}catch(e){}return r}}
+// Zeitpunkt des Syncs je Tag merken (nur wenn aktive Energie mitkommt). Der Kurzbefehl schickt die letzten Tage jedes Mal mit:
+// Ein Vortag, der nach Mitternacht erneut übertragen wird, gilt damit als vollständig und wird voll gerechnet.
+{const _u=upsertDay;upsertDay=function(k,vals){const r=_u.apply(this,arguments);try{if(vals&&vals.active!=null&&S.days[k])S.days[k].syncAt=Math.max(S.days[k].syncAt||0,Date.now())}catch(e){}return r}}
