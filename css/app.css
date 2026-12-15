@@ -360,3 +360,6 @@ nav.tabs .fab svg{width:28px;height:28px;stroke-width:2.4}
 .ag-tk{stroke:var(--muted);stroke-width:1.5}.ag-tx{fill:var(--muted);font:600 9px var(--font-body);text-anchor:middle}
 .ag-base{stroke:var(--line);stroke-width:2}.ag-nd{stroke:var(--fg);stroke-width:4;stroke-linecap:round}.ag-nd.ok{stroke:var(--good)}.ag-c{fill:var(--fg)}
 .ameter-v{font:800 52px/1 var(--font-display)}.ameter-v.ok{color:var(--good)}.ameter-st{font-size:16px}
+
+.tdays .tday{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:8px 0}.tday .tdh{display:flex;justify-content:space-between;gap:8px}.tday .pos{color:var(--good)}.tday .neg{color:var(--bad)}
+.tdays .list.flat{margin:6px 0 0;padding:0;box-shadow:none;background:none;border-radius:0}.tdays .list.flat>div{padding-left:0;padding-right:0}
