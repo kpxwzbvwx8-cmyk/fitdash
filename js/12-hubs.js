@@ -97,6 +97,7 @@ more(){const p=S.profile,a=ageYears(),row=(v,t,sub)=>`<button class="rowbtn" dat
 </div>
     ${sectionTitle('App')}<div class="list">
       ${row('notify','Erinnerungen',NS().enabled?'An':'Aus')}
+      ${row('restPush','Pausen-Timer',S.settings.restPush&&S.settings.restPush.on?'Benachrichtigung an · auch bei gesperrtem iPhone':'Benachrichtigung bei Pausenende einrichten')}
       ${row('appearance','Darstellung',`${{system:'Automatisch',light:'Hell',dark:'Dunkel'}[th]} · Schrift ${({s:'klein',m:'normal',l:'groß'})[S.settings.uiSize||'m']}`)}
       ${row('customize','Startseite','Welche Kacheln, in welcher Reihenfolge')}</div>
     ${fold('mBackup','Datensicherung',S.lastBackup?'Letztes Backup: '+new Date(S.lastBackup).toLocaleDateString('de-DE',{day:'numeric',month:'long'}):'Noch kein Backup',`<span class="muted small">Deine Daten liegen nur auf diesem iPhone. Sichere ab und zu ein Backup, z. B. in „Dateien“ oder iCloud Drive. Fotos sind nicht enthalten.</span>

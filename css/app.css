@@ -370,3 +370,6 @@ nav.tabs .fab svg{width:28px;height:28px;stroke-width:2.4}
 .wusets{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}.wuset{font-size:15px;font-variant-numeric:tabular-nums}
 .wudone{margin-left:auto;border:0;border-radius:999px;padding:7px 12px;font:600 13px var(--font-body);background:var(--surface-2);color:var(--fg);cursor:pointer}
 .wubox.done .wudone{background:var(--good);color:#fff}
+
+.steps{margin:4px 0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.rptopic{display:flex;align-items:center;gap:8px;background:var(--surface-2);border-radius:12px;padding:8px 10px}.rptopic code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
