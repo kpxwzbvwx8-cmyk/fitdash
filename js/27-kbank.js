@@ -18,7 +18,7 @@ const tankUses=k=>(S.tankUse||[]).filter(u=>u.k===k).reduce((a,u)=>a+u.kcal,0);
 // Aktivität, die dein Plan pro Tag schon einrechnet (Schrittziel + Training). Nur was darüber liegt, ist Extra.
 // Deine Uhr misst Aktivität anders als die Formel deines Plans. Verhältnis aus den letzten 14 Tagen (Energie-Check),
 // damit "Plan-Aktivität" in den Einheiten deiner Uhr verglichen wird und keine Dauer-Verzerrung entsteht.
-let _kbR=null,_kbRT=0;function kbRatio(){if(Date.now()-_kbRT<5000&&_kbR!=null)return _kbR;let r=1;try{const c=energyCheck();if(c&&!c.few&&c.ratio>0)r=Math.max(.5,Math.min(1.5,c.ratio))}catch(e){}_kbR=r;_kbRT=Date.now();return r}
+let _kbR=null,_kbRT=0;function kbRatio(){if(Date.now()-_kbRT<5000&&_kbR!=null)return _kbR;let r=1;try{const c=energyCheck();if(c&&!c.few&&c.ratio>0)r=Math.max(.4,Math.min(2.5,c.ratio))}catch(e){}_kbR=r;_kbRT=Date.now();return r}
 // Anteil des Tages bis zum Zeitpunkt t (wach 6–23 Uhr). null = unbekannt
 function kbFrac(k,t){if(!t)return null;const h=(t-parseYmd(k).getTime())/36e5;return Math.max(.05,Math.min(1,(h-6)/17))}
 function kbPlanAct(){try{const R=goalCalc();if(!R||R.missing||!R.e)return null;return Math.max(0,Math.round(R.tdeeCore-R.e.base))}catch(e){return null}}
@@ -34,15 +34,17 @@ function kbDay(k,live){const T=dayFood(k),base=kbBase();if(!base||(!T.kcal&&!liv
   if(live)food=Math.min(0,food);
   else if(food>0){const tg=targetsFor(k)||{},pm=tg.protein&&tg.protein.min;
     if(T.kcal<KB_FLOOR()){why='floor';food=0}else if(pm&&(T.protein||0)<pm*0.95){why='protein';food=0}else food=Math.min(KB_FOOD,food)}
-  const a=activeFor(d,k),pa=kbPlanAct(),r=kbRatio();let move=0,part=false;
+  const a=activeFor(d,k),pa=kbPlanAct(),r=kbRatio(),raw=a.src==='health'?kc('active',d.active):0,af=AF();let move=0,part=false;
+  // gleicher Maßstab: Uhr-Rohwert gegen Plan-Aktivität in Uhr-Einheiten, die Differenz zählt mit dem Abschlag (AF) als echte kcal
+  const dv=fr=>(raw-pa*r*fr)*af;
   // Wann wurde der Tag zuletzt übertragen? Ohne Zeitstempel (Tage vor diesem Update) weiß man nicht, ob der Abend fehlt: dann zählt nur ein Plus.
   // Mit Zeitstempel wird die Plan-Aktivität anteilig bis zur Sync-Uhrzeit verglichen (wach 6–23 Uhr).
   const st=d.syncAt||(live&&S.lastSync&&ymd(new Date(S.lastSync))===k?S.lastSync:null);
   if(live&&a.src==='health'&&pa!=null&&!st){part=true}
   else if(a.src==='health'&&pa!=null){const fr=kbFrac(k,st);
-    if(fr==null){part=true;move=Math.max(0,Math.min(KB_MOVE,a.v-pa*r))}
-    else{part=fr<1;move=Math.max(-KB_MOVE,Math.min(KB_MOVE,a.v-pa*r*fr))}}
-  return{food:Math.round(food),move:Math.round(move),used,why,part,eaten:T.kcal,target:base+used,act:Math.round(a.v||0),planAct:a.src==='health'&&pa!=null?Math.round(pa*r*(kbFrac(k,st)??1)):null,live:!!live}}
+    if(fr==null){part=true;move=Math.max(0,Math.min(KB_MOVE,dv(1)))}
+    else{part=fr<1;move=Math.max(-KB_MOVE,Math.min(KB_MOVE,dv(fr)))}}
+  return{food:Math.round(food),move:Math.round(move),used,why,part,eaten:T.kcal,target:base+used,act:Math.round(raw*af),planAct:a.src==='health'&&pa!=null?Math.round(pa*r*af*(kbFrac(k,st)??1)):null,live:!!live}}
 let _tankC={};
 function kbStartWeek(){if(!S.tankStart){S.tankStart=ymd(weekStart(new Date()));try{save()}catch(e){}}return S.tankStart}
 function tankWeek(ws,depth=0){ws=ymd(typeof ws==='string'?parseYmd(ws):ws);const key=ws+'|'+todayKey()+'|'+(S._rev||0);if(_tankC[key])return _tankC[key];
