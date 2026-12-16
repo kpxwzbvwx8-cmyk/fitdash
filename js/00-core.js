@@ -5,7 +5,7 @@ const NAME_FIX=[[/\bWasenmaschine\b/gi,'Wadenmaschine']];
 (function(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),v=localStorage.getItem(k);if(!v)continue;let n=v;NAME_FIX.forEach(([re,to])=>{n=n.replace(re,to)});if(n!==v)localStorage.setItem(k,n)}}catch(e){}})();
 
 
-const APP_VERSION="2.18.1";
+const APP_VERSION="2.19.0";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -98,7 +98,7 @@ function parsePlan(text){
   return out.filter(t=>t.exercises.length);
 }
 /* Progressive Overload: Vorschlag fürs nächste Mal (doppelte Progression) */
-const SMALL_EX=/curl|seit|lateral|trizeps|triceps|fliegend|fly|butterfly|wade|calf|face ?pull|shrug|reverse|kick|abduk|adduk|unterarm|rear|nacken/i;
+const SMALL_EX=/curl|seith|seitl|lateral|trizeps|triceps|fliegend|fly|butterfly|wade|calf|face ?pull|shrug|reverse|kick|abduk|adduk|unterarm|rear|nacken/i;
 function histFor(name,exclId){const n=norm(name);return sortedSessions().filter(s=>s.id!==exclId).map(s=>({date:s.date,ex:s.exercises.find(e=>norm(e.name)===n)})).filter(x=>x.ex&&x.ex.sets.some(z=>z.r>0)).slice(0,3)}
 function suggestFor(d,name){const h=histFor(name,d.id);if(!h.length)return null;const tg=targetFor(d,name),last=h[0].ex.sets.filter(z=>z.r>0),w=Math.max(...last.map(z=>+z.w||0));
   const top=tg?tg.repsMax:Math.max(...last.map(z=>z.r)),low=tg?tg.repsMin:Math.min(...last.map(z=>z.r)),inc=SMALL_EX.test(name)?1:2.5,work=last.filter(z=>(+z.w||0)>=w-0.01);

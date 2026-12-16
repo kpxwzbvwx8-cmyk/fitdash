@@ -382,3 +382,5 @@ nav.tabs .fab svg{width:28px;height:28px;stroke-width:2.4}
 .msavg{position:absolute;left:0;top:3px;bottom:3px;border-radius:4px;background:var(--muted)}.msavg.pos{background:var(--good)}.msavg.neg{background:#e0a33a}
 .msnow{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--fg)}
 .recomp .pos{color:var(--good)}.recomp .neg{color:var(--bad)}
+
+.unirow{display:flex;flex-direction:column;gap:4px;margin:6px 0 4px}.seg.sm button{padding:6px 12px;font-size:13px}

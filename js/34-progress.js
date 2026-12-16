@@ -27,7 +27,7 @@ function progressView(c){
   if(!S.templates.some(t=>t.id===c.t))c.t=(activeSplit&&activeSplit()&&splitTpls(activeSplit())[0]||S.templates[0]).id;
   const rng=PR_RNG.find(r=>r[0]===c.rng)||PR_RNG[0],from=ymd(addDays(new Date(),-rng[2])),met=c.met==='e1'?'e1':'vol';
   const t=S.templates.find(x=>x.id===c.t),ss=S.sessions.filter(s=>s.templateId===t.id&&s.date>=from).sort((a,b)=>a.date.localeCompare(b.date)||a.ts-b.ts);
-  const sesPts=ss.map(s=>({k:s.date,label:prLbl(s.date),v:s.exercises.reduce((a,e)=>a+prVol(e.sets),0)})).filter(p=>p.v>0);
+  const sesPts=ss.map(s=>({k:s.date,label:prLbl(s.date),v:s.exercises.reduce((a,e)=>a+prVolE(e),0)})).filter(p=>p.v>0);
   let h=`<div class="chips">${S.templates.map(x=>`<button class="${x.id===t.id?'on':''}" data-a="pickT" data-t="${x.id}">${esc(x.name)}</button>`).join('')}</div>
     <div class="seg">${PR_RNG.map(r=>`<button class="${r[0]===rng[0]?'on':''}" data-a="prRng" data-v="${r[0]}">${r[1]}</button>`).join('')}</div>`;
   // 1. Einheit
@@ -41,7 +41,7 @@ function progressView(c){
     <span class="muted tiny">${met==='e1'?'Stärkster Satz = geschätztes Maximum für 1 Wiederholung (Gewicht × (1 + Wdh./30)). Zeigt, ob du stärker wirst, auch wenn sich Gewicht und Wiederholungen gegeneinander verschieben.':'Gewicht × Wiederholungen aller Arbeitssätze der Übung. Bei Übungen ohne Gewicht: Summe der Wiederholungen.'}</span>`;
   h+=names.map((n,i)=>{const rows=ss.map(s=>({s,e:s.exercises.find(e=>norm(e.name)===norm(n))})).filter(x=>x.e&&x.e.sets.some(z=>z.r>0));
     const bw=rows.length&&rows.every(x=>!x.e.sets.some(z=>z.w>0)),unit=bw?'Wdh':'kg';
-    const pts=rows.map(({s,e})=>({k:s.date,label:prLbl(s.date),v:bw?prReps(e.sets):met==='e1'?prE1(e.sets):prVol(e.sets)})).filter(p=>p.v!=null&&p.v>0);
+    const pts=rows.map(({s,e})=>({k:s.date,label:prLbl(s.date),v:bw?prReps(e.sets):met==='e1'?prE1(e.sets):prVolE(e)})).filter(p=>p.v!=null&&p.v>0);
     const last=rows.length?rows[rows.length-1].e:null,top=last&&prTop(last.sets),L=pts[pts.length-1],P=pts[pts.length-2],F=pts[0];
     const sub=!pts.length?'noch keine Daten':`${unit==='kg'&&met==='e1'?fmt1(L.v):fmtInt(L.v)} ${unit}${P?` · <span class="${prCls(prPct(L.v,P.v))}">${prSg(prPct(L.v,P.v))}</span> zum letzten Mal`:''}`;
     const body=!pts.length?'<p class="muted small" style="margin:0">In diesem Zeitraum nicht trainiert.</p>':
@@ -50,7 +50,7 @@ function progressView(c){
        ${F&&pts.length>1?`<span class="muted tiny">Seit ${F.label}: ${prSg(prPct(L.v,F.v))} in ${pts.length} Einheiten.</span>`:''}`;
     return fold('prx'+i,esc(n),sub,body)}).join('');
   // 3. Alle Trainings pro Woche
-  const wk={};S.sessions.filter(s=>s.date>=from).forEach(s=>{const g=ymd(weekStart(parseYmd(s.date)));wk[g]=(wk[g]||0)+s.exercises.reduce((a,e)=>a+prVol(e.sets),0)});
+  const wk={};S.sessions.filter(s=>s.date>=from).forEach(s=>{const g=ymd(weekStart(parseYmd(s.date)));wk[g]=(wk[g]||0)+s.exercises.reduce((a,e)=>a+prVolE(e),0)});
   const cw=ymd(weekStart(new Date())),wpts=Object.keys(wk).sort().slice(-26).map(g=>({k:g,label:'KW'+isoWeek(parseYmd(g)),v:wk[g]})).filter(p=>p.v>0),full=wpts.filter(p=>p.k<cw),now=wk[cw]||0;
   h+=`<h2>Alle Trainings</h2><div class="panel chart"><b>Gesamtgewicht pro Woche</b><span class="muted tiny">Alle Einheiten zusammen, unabhängig von der Vorlage. Verglichen werden nur abgeschlossene Wochen.</span>
     ${full.length?prKpis(full,'kg','letzte volle Woche').replace('zum letzten Mal','zur Woche davor'):''}${now?`<span class="small">Diese Woche bisher: <b>${fmtInt(now)} kg</b></span>`:''}${wpts.length?prChart(wpts,'kg'):'<p class="muted small" style="margin:0">Noch keine Trainings in diesem Zeitraum.</p>'}</div>`;
