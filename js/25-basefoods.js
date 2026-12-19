@@ -112,3 +112,12 @@ const BASE_DRINKS=[
   BASE_DRINKS.forEach(([id,name,kcal,protein,fat,carbs,sugar,ports])=>{const fid='base_'+id;if(S.foods[fid])return;
     S.foods[fid]={id:fid,name,brand:'',barcode:'',unit:'ml',drink:true,base:true,cat:/^(mx|bier-alk|bier-weizen-alk)|kinderpunsch/.test(id)?'Getränk':'Alkohol',n:{kcal,protein,fat,carbs,sugar,fiber:0,salt:0},portions:ports.map(([name,amt])=>({name,amt})),uses:0}});
   S.baseSeeded=V;save()})();
+
+// Einzelne Markenprodukte, die Jan gekauft hat (Werte aus öffentlichen Datenbanken, Herkunft in src)
+const BASE_EXTRA=[
+ {id:'lidl-bauernbaguette',name:'Bauernbaguette',brand:'Lidl · Unser Brot',cat:'Brot',n:{kcal:245,protein:8.7,fat:0.9,carbs:49,sugar:0,fiber:0,salt:0},
+  portions:[{name:'Stück',amt:250},{name:'½ Stück',amt:125}],src:'fddb.info (Bauernbaguette Lidl), Zucker/Ballaststoffe/Salz nicht angegeben'}
+];
+(function seedExtra(){const V=3;if(S.demo||(S.baseSeeded||0)>=V)return;S.foods=S.foods||{};
+  BASE_EXTRA.forEach(f=>{const fid='base_'+f.id;if(S.foods[fid])return;S.foods[fid]=Object.assign({barcode:'',unit:'g',base:true,uses:0},f,{id:fid})});
+  S.baseSeeded=V;save()})();
