@@ -17,7 +17,7 @@ autoMacros=function(){if(S.demo||!G().plan)return;const w=latestWeight(),P=S.pro
   const sig=['r2',w&&w.v,S.settings.stepGoal,wTarget(),S.settings.bmr||'',P.height,P.birth,P.sex,JSON.stringify(S.settings.macroOver||{}),G().corr&&G().corr.kcal,pl.pace,pl.type,pl.prio].join('|');
   if(S.settings.macroSig===sig)return;const old=effNutrition().kcal,ok=old?(old.max??old.min):null;
   try{const M=applyMacros();if(M&&!M.missing&&M.ok){const first=!String(S.settings.macroSig||'').startsWith('r2');S.settings.macroSig=sig;save();
-    if(!first&&ok!=null&&Math.abs(M.kcal-ok)>=10)setTimeout(()=>toast(`Neu berechnet${w?` für ${fmt1(w.v)} kg`:''}: ${fmtInt(M.kcal)} kcal, ${fmtInt(M.prot)} g Eiweiß`),400)}}catch(e){}};
+    if(!first&&ok!=null&&Math.abs(M.kcal-ok)>=10)setTimeout(()=>toast(`Neu berechnet${w?` für ${fmtW(w.v)} kg`:''}: ${fmtInt(M.kcal)} kcal, ${fmtInt(M.prot)} g Eiweiß`),400)}}catch(e){}};
 // Abgleich mit der Waage darf Health nur herunter-, nie hochrechnen
 {const _af=actFactor;actFactor=function(){const f=_af();return Math.min(1,f)}}
 

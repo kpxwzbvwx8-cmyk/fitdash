@@ -66,7 +66,7 @@ function importText(text){
     if(b.badDate){importText.bad.push(b.badDate);continue}
     const k=b.date||todayKey(); const vals={};
     ['steps','active','resting',...NUTR.map(n=>n[0])].forEach(f=>{if(b[f]!=null) vals[f]=fixScale(f,b[f])});
-    if(b.weight){(S.body[k]=S.body[k]||{}).weight=Math.round(b.weight*10)/10}
+    if(b.weight){(S.body[k]=S.body[k]||{}).weight=rW(b.weight)}
     if(b.sleep!=null||b.sleepScore!=null){const d=S.days[k]=S.days[k]||{};if(b.sleep!=null)d.sleep=b.sleep;if(b.sleepScore!=null)d.sleepScore=b.sleepScore}
     if(!Object.keys(vals).length){if(b.weight||b.sleep!=null||b.sleepScore!=null)done.push(k);continue}
     upsertDay(k,vals); done.push(k);

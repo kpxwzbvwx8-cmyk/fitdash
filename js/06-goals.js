@@ -113,7 +113,7 @@ function goalStepsHtml(R){if(R.missing)return '';const g=R.g,cur=R.cur;
 Object.assign(VIEWS,{goals(){
   const g=G(),w=latestWeight(),P=S.profile,R=goalCalc(),type=R.type||g.type;
   const paces=R.L?[[r05k(R.recPace*0.6)||0.05,'Langsam'],[R.recPace,'Empfohlen'],[R.maxPace,'Schnell']]:[];
-  const html=`<div class="panel"><div class="grid2"><div class="kpi"><b>${w?fmt1(w.v)+' kg':'–'}</b><span>aktuell${w?' · '+fmtDay(w.k):''}</span></div>
+  const html=`<div class="panel"><div class="grid2"><div class="kpi"><b>${w?fmtW(w.v)+' kg':'–'}</b><span>aktuell${w?' · '+fmtDay(w.k):''}</span></div>
       <label class="field" for="gTW">Zielgewicht (kg)<input id="gTW" type="text" inputmode="decimal" value="${fmtRaw(P.targetWeight)}" placeholder="z. B. 78" data-in="goalTW"></label></div>
     <label class="field" for="gDelta">oder: so viel ${type==='gain'?'zunehmen':'abnehmen'} (kg)<input id="gDelta" type="text" inputmode="decimal" value="${w&&P.targetWeight?fmtRaw(Math.round(Math.abs(P.targetWeight-w.v)*10)/10):''}" placeholder="z. B. 10" data-in="goalDelta"></label>
     <div class="field"><span>Ziel</span><div class="seg">${GOAL_TYPES.map(([k,t])=>`<button class="${type===k?'on':''}" data-a="goalSet" data-f="type" data-v="${k}">${t}</button>`).join('')}</div>${!g.type&&R.type?'<span class="muted tiny">Automatisch aus Zielgewicht abgeleitet.</span>':''}</div>

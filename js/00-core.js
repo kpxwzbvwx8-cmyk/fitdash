@@ -5,7 +5,7 @@ const NAME_FIX=[[/\bWasenmaschine\b/gi,'Wadenmaschine']];
 (function(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),v=localStorage.getItem(k);if(!v)continue;let n=v;NAME_FIX.forEach(([re,to])=>{n=n.replace(re,to)});if(n!==v)localStorage.setItem(k,n)}}catch(e){}})();
 
 
-const APP_VERSION="2.19.2";
+const APP_VERSION="2.19.3";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -27,6 +27,10 @@ const todayKey=()=>ymd(new Date());
 const weekStart=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 const fmtInt=n=>Math.round(n||0).toLocaleString('de-DE');
 const fmt1=n=>(Math.round((n||0)*10)/10).toLocaleString('de-DE',{maximumFractionDigits:1});
+/* Körpergewicht: bis 2 Nachkommastellen speichern/zeigen (Waagen zeigen oft 92,35) */
+const rW=n=>Math.round(Number(n)*100+1e-9)/100;
+const fmtW=n=>rW(n||0).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:2});
+const fmtWRaw=n=>n==null?'':String(rW(n)).replace('.',',');
 const fmtRaw=n=>n==null?'':String(Math.round(n*10)/10).replace('.',',');
 const fmtDay=k=>parseYmd(k).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'});
 const fmtDayLong=k=>parseYmd(k).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
@@ -396,7 +400,7 @@ function curBMR(){return S.settings.bmr||estBMR()||null}
 function bmrSrc(){return S.settings.bmr?'manuell':estBMR()?'berechnet':null}
 function measuredRest(){const v=[];for(let i=1;i<=14;i++){const d=S.days[ymd(addDays(new Date(),-i))];const r=d&&kc('resting',d.resting);if(r>0)v.push(r)}return v.length>=3?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null}
 function bmrLine(){const b=curBMR();if(!b)return '<span class="small st-pending">Grundumsatz unbekannt: Größe, Geburtsjahr und Geschlecht im Profil ergänzen, dann rechnet FitDash ihn automatisch.</span>';const w=latestWeight(),m=measuredRest();
-  return `<span class="muted tiny bmrl">Grundumsatz aktuell: <b>${fmtInt(b)} kcal</b> · ${S.settings.bmr?'manuell eingetragen':`automatisch aus ${fmt1(w.v)} kg, Größe, Alter`}${m?` · Apple Health Ø Ruhe: ${fmtInt(m)} kcal`:''}</span>`}
+  return `<span class="muted tiny bmrl">Grundumsatz aktuell: <b>${fmtInt(b)} kcal</b> · ${S.settings.bmr?'manuell eingetragen':`automatisch aus ${fmtW(w.v)} kg, Größe, Alter`}${m?` · Apple Health Ø Ruhe: ${fmtInt(m)} kcal`:''}</span>`}
 function estBMR(){const p=S.profile||{},w=latestWeight(),a=ageYears();if(!w||!p.height||a==null||!p.sex)return null;return Math.round(10*w.v+6.25*p.height-5*a+(p.sex==='m'?5:-161))}
 // Körperfett: gemessen > US-Navy-Formel (Umfänge) > Schätzung aus BMI (Deurenberg)
 function bodyFat(){
@@ -444,7 +448,7 @@ function initials(){const n=(S.profile.name||'').trim();if(!n)return '';return n
 const PPK_PRESETS=[1.2,1.4,1.6,1.8,2,2.2];
 function ppkInfo(){const v=S.settings.proteinPerKg,w=latestWeight();
   if(!v)return 'Aus. Dann gilt das Protein-Minimum aus den Zielwerten.';
-  return w?`= mind. ${fmtInt(v*w.v)} g Protein pro Tag bei ${fmt1(w.v)} kg. Passt sich deinem Gewicht automatisch an.`:'Trag dein Gewicht ein, dann berechne ich die Gramm.'}
+  return w?`= mind. ${fmtInt(v*w.v)} g Protein pro Tag bei ${fmtW(w.v)} kg. Passt sich deinem Gewicht automatisch an.`:'Trag dein Gewicht ein, dann berechne ich die Gramm.'}
 function ppkControl(id){const v=S.settings.proteinPerKg;
   return `<div class="ppkbox" style="display:flex;flex-direction:column;gap:6px"><b>Protein pro kg Körpergewicht</b>
     <div class="minmax" style="grid-template-columns:1fr auto"><input id="${id}" type="text" inputmode="decimal" placeholder="z. B. 1,8" value="${fmtRaw(v)}" data-in="ppk" aria-label="Protein in Gramm pro Kilogramm Körpergewicht"><span class="muted small">g/kg</span></div>

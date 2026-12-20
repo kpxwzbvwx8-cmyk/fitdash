@@ -57,7 +57,7 @@ bodyValues(){const p=S.profile,w=latestWeight(),b=bmiVal(),bf=bodyFat(),bmr=curB
   const miss=[];if(!p.height)miss.push('Größe');if(!p.birth)miss.push('Geburtsdatum');if(!p.sex)miss.push('Geschlecht');
   const html=`${miss.length?`<button class="notice" data-a="tab" data-t="more"><b>Profil ergänzen</b><span>Für BMI, Körperfett und Grundumsatz fehlt: ${miss.join(', ')} ›</span></button>`:''}
     <div class="panel"><div class="kpis">
-      <div class="kpi"><b>${t.length?fmt1(t[t.length-1].ema):w?fmt1(w.v):'–'}</b><span>kg Trendgewicht</span></div>
+      <div class="kpi"><b>${t.length?fmt1(t[t.length-1].ema):w?fmtW(w.v):'–'}</b><span>kg Trendgewicht</span></div>
       <div class="kpi"><b>${b?fmt1(b):'–'}</b><span>BMI${b?' · '+bmiCat(b)[0]:''}</span></div>
       <div class="kpi"><b>${prim?fmt1(prim.v)+' %':'–'}</b><span>Körperfett${prim?' · '+bfCat(prim.v,p.sex):''}</span></div></div>
       ${b?`<div class="bmiwrap" aria-label="BMI ${fmt1(b)} auf der Skala von 15 bis 35"><div class="bmi"><i class="z1"></i><i class="z2"></i><i class="z3"></i><i class="z4"></i></div><span class="bmimark" style="left:${Math.max(1,Math.min(99,(b-15)/20*100))}%"></span></div><div class="scale tiny muted"><span style="left:0">15</span><span style="left:17.5%">18,5</span><span style="left:50%">25</span><span style="left:75%">30</span><span style="left:100%">35</span></div>`:''}

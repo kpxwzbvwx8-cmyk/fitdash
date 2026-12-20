@@ -249,7 +249,7 @@ day(c){
       <div><span class="grow">Wochenpensum</span><span class="num">${wCount(weekStart(parseYmd(k)))} / ${wTarget()}</span></div></div>
     ${S.templates.length?`<details><summary>Training an diesem Tag buchen</summary><div class="list">${S.templates.map(t=>`<button class="rowbtn" data-a="startSession" data-id="${t.id}" data-k="${k}"><span class="grow">${esc(t.name)}</span><span class="muted">›</span></button>`).join('')}</div></details>`:''}
     <details><summary>Werte manuell eintragen</summary><div style="display:flex;flex-direction:column;gap:8px">
-      <label class="field" for="man-weight">Gewicht (kg)<input id="man-weight" type="text" inputmode="decimal" value="${fmtRaw(S.body[k]?.weight)}" data-in="manualW" data-k="${k}"></label>
+      <label class="field" for="man-weight">Gewicht (kg)<input id="man-weight" type="text" inputmode="decimal" value="${fmtWRaw(S.body[k]?.weight)}" data-in="manualW" data-k="${k}"></label>
       ${[['steps','Schritte'],['active','Aktive kcal'],['resting','Ruheenergie kcal'],...NUTR.map(([n,t,u])=>[n,`${t} (${u})`])].map(([f,t])=>`<label class="field" for="man-${f}">${t}<input id="man-${f}" type="text" inputmode="decimal" value="${fmtRaw(d[f])}" data-in="manual" data-k="${k}" data-f="${f}"></label>`).join('')}
       <span class="muted tiny">Für Tage ohne Sync oder zum Korrigieren.</span></div></details>`;
   return{title:fmtDay(k),sub:fmtDayLong(k),top,html};
@@ -357,7 +357,7 @@ profile(c){
     goal=`<div class="panel"><div class="rowflex"><b>Ziel: ${fmt1(pl.targetW)} kg</b><span class="muted small">noch ${fmt1(Math.abs(pl.targetW-w.v))} kg</span></div>
       ${bar(Math.max(0,Math.min(1,prog)),prog>=1?'good':'',true)}<span class="muted tiny">Start ${fmt1(st0)} kg am ${fmtDay(pl.origin.start)} · bisher ${doneKg>0?'+':''}${fmt1(doneKg)} kg</span></div>`}
   const top=`<div class="panel"><div class="kpis">
-      <div class="kpi"><b>${w?fmt1(w.v):'–'}</b><span>kg${w?' · '+fmtDay(w.k):''}</span></div>
+      <div class="kpi"><b>${w?fmtW(w.v):'–'}</b><span>kg${w?' · '+fmtDay(w.k):''}</span></div>
       <div class="kpi"><b>${b?fmt1(b):'–'}</b><span>BMI${b?' · '+bmiCat(b)[0]:''}</span></div>
       <div class="kpi"><b>${prim?fmt1(prim.v)+' %':'–'}</b><span>Körperfett${prim?' · '+bfCat(prim.v,p.sex):''}</span></div></div>
       <div class="kpis"><div class="kpi"><b>${a??'–'}</b><span>Jahre</span></div>
@@ -370,7 +370,7 @@ profile(c){
     <h2>Körperfett</h2><div class="list">${bf.length?bf.map((x,i)=>`<div><span class="grow"><b>${x.method}</b>${i===0?' <span class="chip st-met" style="padding:0 6px">Hauptwert</span>':''}<br><span class="muted tiny">${x.note}</span></span><b class="num">${fmt1(x.v)} %</b></div>`).join(''):'<div class="muted">Noch nicht berechenbar.</div>'}
       ${bfMissing().length?`<div class="small muted">Für die genaue Umfang-Methode fehlt: ${bfMissing().join(', ')}. Umfänge trägst du in der Kachel „Körpermaße“ auf dem Dashboard ein.</div>`:''}</div>`;
   const html=`<div class="list"><button class="rowbtn" data-a="push" data-v="photos"><span class="grow"><b>Fortschrittsfotos</b><br><span class="muted small">${PHOTOS.length?PHOTOS.length+' Fotos · zuletzt '+fmtDay(PHOTOS[0].date):'Fotos mit Datum ablegen und vergleichen'}</span></span><span class="muted">›</span></button></div>
-    <h2>Gewicht eintragen</h2><div class="panel"><div class="minmax" style="grid-template-columns:1fr auto"><input id="pfWeight" type="text" inputmode="decimal" placeholder="${w?fmtRaw(w.v):'kg'}" aria-label="Gewicht heute in kg"><button class="btn primary" data-a="pfSaveWeight">Speichern</button></div>
+    <h2>Gewicht eintragen</h2><div class="panel"><div class="minmax" style="grid-template-columns:1fr auto"><input id="pfWeight" type="text" inputmode="decimal" placeholder="${w?fmtWRaw(w.v):'kg'}" aria-label="Gewicht heute in kg"><button class="btn primary" data-a="pfSaveWeight">Speichern</button></div>
       <span class="muted tiny">Wird für heute gespeichert. Gewicht aus Apple Health (Kurzbefehl) und aus Statistik → Gewicht wird automatisch übernommen.</span></div>
     <h2>Profil</h2><div class="panel">
       <label class="field" for="pfName">Name (für den Profilkreis)<input id="pfName" type="text" value="${esc(p.name)}" data-in="prof" data-f="name"></label>
@@ -395,7 +395,7 @@ stats(c){
       <h2>Gewicht eintragen</h2><div class="panel"><div class="minmax" style="grid-template-columns:1fr 1fr"><label class="field" for="wDate">Datum<input id="wDate" type="date" value="${todayKey()}"></label>
       <label class="field" for="wVal">Gewicht (kg)<input id="wVal" type="text" inputmode="decimal" placeholder="${latestWeight()?fmtRaw(latestWeight().v):'kg'}"></label></div>
       <button class="btn primary" data-a="saveWeight">Speichern</button><span class="muted tiny">Oder automatisch per Kurzbefehl aus Apple Health.</span></div>
-      <h2>Einträge</h2><div class="list">${bodyRows.filter(k=>S.body[k].weight).slice(0,20).map(k=>`<div><span class="grow">${fmtDay(k)}</span><b class="num">${fmt1(S.body[k].weight)} kg</b><button class="xbtn" data-a="delBody" data-k="${k}" data-f="weight" aria-label="Eintrag löschen">×</button></div>`).join('')||'<div class="muted">Noch keine Einträge.</div>'}</div>`;
+      <h2>Einträge</h2><div class="list">${bodyRows.filter(k=>S.body[k].weight).slice(0,20).map(k=>`<div><span class="grow">${fmtDay(k)}</span><b class="num">${fmtW(S.body[k].weight)} kg</b><button class="xbtn" data-a="delBody" data-k="${k}" data-f="weight" aria-label="Eintrag löschen">×</button></div>`).join('')||'<div class="muted">Noch keine Einträge.</div>'}</div>`;
   }else if(c.seg==='body'){
     const ms=S.settings.measures; if(!ms.includes(c.m)) c.m=ms[0];
     const m=c.m,u=mUnit(m||''),lower=/taille|bauch|hüfte|fett/i.test(m||'');

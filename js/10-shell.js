@@ -70,8 +70,8 @@ function openSheet(html){const s=$('#sheet');s.innerHTML=`<div class="sheetbg" d
 function closeSheet(){const s=$('#sheet');if(!s)return;s.hidden=true;s.innerHTML='';document.body.classList.remove('noscroll')}
 function quickAddHtml(mode){
   if(mode==='weight'){const w=latestWeight();return `<div class="shhead"><b>Gewicht heute</b><button class="xbtn" data-a="sheetClose" aria-label="Schließen">×</button></div>
-    <div class="minmax" style="grid-template-columns:1fr auto"><input id="qaW" type="text" inputmode="decimal" placeholder="${w?fmtRaw(w.v):'kg'}" aria-label="Gewicht in kg" autofocus><button class="btn primary" data-a="qaWeightSave">Speichern</button></div>
-    <span class="muted tiny">${w?`Zuletzt ${fmt1(w.v)} kg am ${fmtDay(w.k)}.`:'Am besten morgens, nüchtern, nach dem Toilettengang.'}</span>`}
+    <div class="minmax" style="grid-template-columns:1fr auto"><input id="qaW" type="text" inputmode="decimal" placeholder="${w?fmtWRaw(w.v):'kg'}" aria-label="Gewicht in kg" autofocus><button class="btn primary" data-a="qaWeightSave">Speichern</button></div>
+    <span class="muted tiny">${w?`Zuletzt ${fmtW(w.v)} kg am ${fmtDay(w.k)}.`:'Am besten morgens, nüchtern, nach dem Toilettengang.'}</span>`}
   return `<div class="shhead"><b>Schnell erfassen</b><button class="xbtn" data-a="sheetClose" aria-label="Schließen">×</button></div>
     <div class="qagrid">${QA.map(([k,t,s,ic,col])=>k==='sync'?`<a class="qa ${col}" href="shortcuts://run-shortcut?name=${encodeURIComponent(S.settings.shortcut)}" data-a="qaSync"><span class="qi">${ic}</span><b>${t}</b><span>${s}</span></a>`:`<button class="qa ${col}" data-a="qa" data-k="${k}"><span class="qi">${ic}</span><b>${t}</b><span>${s}</span></button>`).join('')}</div>`}
 
@@ -90,7 +90,7 @@ Object.assign(A,{
     else if(k==='supp')goArea('track','supps');
   },
   qaWeightSave(){const v=parseNum(($('#qaW')||{}).value);if(!v||v<20||v>400){toast('Bitte ein Gewicht in kg eingeben');return}
-    (S.body[todayKey()]=S.body[todayKey()]||{}).weight=Math.round(v*10)/10;save();closeSheet();render();toast('Gewicht gespeichert: '+fmt1(v)+' kg')},
+    (S.body[todayKey()]=S.body[todayKey()]||{}).weight=rW(v);save();closeSheet();render();toast('Gewicht gespeichert: '+fmtW(v)+' kg')},
   goArea(el){goArea(el.dataset.t,el.dataset.s)},
   tab(el){const t=el.dataset.t;if(t==='track'){goArea('track','today');return}switchTab(t)}
 });

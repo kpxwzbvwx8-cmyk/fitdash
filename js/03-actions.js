@@ -99,14 +99,14 @@ const A={
   setView(el){S.settings[el.dataset.f]=el.dataset.v;save();applyTheme();render()},
   pfSex(el){S.profile.sex=el.dataset.s;save();render()},
   pfSaveWeight(){const v=parseNum($('#pfWeight').value);if(!v||v<20){toast('Bitte ein Gewicht in kg eingeben');return}
-    (S.body[todayKey()]=S.body[todayKey()]||{}).weight=Math.round(v*10)/10;save();render();toast('Gewicht gespeichert')},
+    (S.body[todayKey()]=S.body[todayKey()]||{}).weight=rW(v);save();render();toast('Gewicht gespeichert')},
   weekNav(el){const c=cur();c.k=ymd(addDays(parseYmd(c.k),Number(el.dataset.d)));render();window.scrollTo(0,0)},
   seg(el){cur().seg=el.dataset.s;render()},
   per(el){cur().per=el.dataset.p;render()},
   pickT(el){cur().t=el.dataset.t;render()},
   pickM(el){cur().m=el.dataset.m;render()},
   saveWeight(){const k=$('#wDate').value,v=parseNum($('#wVal').value);if(!k||!v||v<20){toast('Bitte Datum und Gewicht eingeben');return}
-    (S.body[k]=S.body[k]||{}).weight=Math.round(v*10)/10;save();render();toast('Gewicht gespeichert')},
+    (S.body[k]=S.body[k]||{}).weight=rW(v);save();render();toast('Gewicht gespeichert')},
   saveMeasures(){const k=$('#mDate').value;if(!k)return;let n=0;const b=S.body[k]=S.body[k]||{};
     S.settings.measures.forEach((m,i)=>{const v=parseNum($('#m-'+i).value);if(v!=null){b[m]=v;n++}});
     if(!n){toast('Bitte mindestens ein Maß eintragen');return}save();render();toast(n+' Maße gespeichert')},
@@ -148,6 +148,6 @@ const INPUTS={
   manual(el){const v0=el.value.trim()===''?null:parseNum(el.value),v=v0==null?null:fixScale(el.dataset.f,v0);upsertDay(el.dataset.k,{[el.dataset.f]:v??0});save();refreshLive()},
   scname(el){S.settings.shortcut=el.value.trim()||'FitDash Sync';save()},
   bmr(el){const v=parseNum(el.value);S.settings.bmr=v&&v>=800&&v<=5000?Math.round(v):null;save()},
-  manualW(el){const k=el.dataset.k,v=parseNum(el.value),b=S.body[k]=S.body[k]||{};if(v&&v>20)b.weight=Math.round(v*10)/10;else delete b.weight;if(!Object.keys(b).length)delete S.body[k];save()}
+  manualW(el){const k=el.dataset.k,v=parseNum(el.value),b=S.body[k]=S.body[k]||{};if(v&&v>20)b.weight=rW(v);else delete b.weight;if(!Object.keys(b).length)delete S.body[k];save()}
 };
 
