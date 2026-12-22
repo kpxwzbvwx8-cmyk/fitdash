@@ -18,14 +18,45 @@ const tankUses=k=>(S.tankUse||[]).filter(u=>u.k===k).reduce((a,u)=>a+u.kcal,0);
 // Aktivität, die dein Plan pro Tag schon einrechnet (Schrittziel + Training). Nur was darüber liegt, ist Extra.
 // Anteil des Tages bis zum Zeitpunkt t (wach 6–23 Uhr). null = unbekannt
 function kbFrac(k,t){if(!t)return null;const h=(t-parseYmd(k).getTime())/36e5;return Math.max(.05,Math.min(1,(h-6)/17))}
-// Dein Plan: geplanter Verbrauch (fest aus Schrittziel + Training), geplantes Defizit = Verbrauch − Kalorienziel
+// Dein Plan: geplanter Verbrauch (fest aus Schrittziel + Training), geplantes Defizit = Verbrauch − Kalorienziel.
+// act = geplante Alltagsaktivität ohne Krafttraining (Schritte + Alltag), Krafttraining wird pro Woche abgerechnet.
 function kbPlan(){const base=kbBase()==null?null:kbBase()+(typeof dbDelta==='function'?dbDelta():0);let t=null,act=null;try{t=(typeof storedPlanTdee==='function'&&storedPlanTdee())||planTdee()}catch(e){}
-  try{const R=goalCalc();if(R&&!R.missing&&R.e)act=Math.max(0,Math.round(R.tdeeCore-R.e.base))}catch(e){}
-  return t&&base?{tdee:Math.round(t),def:Math.round(t-base),act}:null}
+  let tr=0,perS=0,tw=0;try{const R=goalCalc();if(R&&!R.missing&&R.e){tr=(R.e.comp&&R.e.comp.train)||0;act=Math.max(0,Math.round(R.tdeeCore-R.e.base-tr));tw=R.e.spw||0;perS=Math.round(TRAIN_KCAL_PER_KG*R.kg)}}catch(e){}
+  return t&&base?{tdee:Math.round(t),def:Math.round(t-base),act,trainWeek:tw,perSess:perS}:null}
 // Beitrag eines Tages = tatsächliches Defizit − geplantes Defizit, mit denselben Zahlen wie die Wochen-Tabelle.
 //  Aufgeteilt, damit die Schutzregeln greifen:
 //  Essen   = Kalorienziel − gegessen. Weniger essen zählt nur mit Eiweißziel und Mindestmenge, höchstens 300 kcal. Mehr zählt immer voll als Minus.
 //  Bewegung = verbrannt − geplanter Verbrauch (Ruhe + aktive Energie mit Abschlag + Verdauung), ±800 kcal.
+//  Vortage zählen mit den Endwerten aus dem Sync. Tage ohne Sync-Zeitstempel (vor dem Update): bei Bewegung nur ein Plus.
+//  live (heute): nur Vorschau. Bewegung anteilig bis zum letzten Sync, Essen nur ein Minus.
+// Bewegung im Tank = gemessene Aktivität − Aktivität, die dein Plan einrechnet. Nur Verhalten zählt:
+//  Ruheenergie und Verdauung stecken auf beiden Seiten gleich drin (Formel) und fallen raus, damit Messunterschiede
+//  der Uhr beim Ruheverbrauch oder ein Waagen-Abgleich keinen Dauer-Minus erzeugen.
+//  Die Uhr misst in ihrer eigenen Skala. Umgerechnet wird mit deinem persönlichen Verhältnis Uhr ÷ Formel
+//  (Median der letzten 28 Tage, Formel = Schritte + gebuchtes Krafttraining + Alltag). Ein Tag wie geplant ergibt so ≈ 0,
+//  mehr Schritte, Märsche, Laufen oder Radfahren ergeben ein Plus, weniger ein Minus.
+//  Krafttraining zählt nicht täglich, sondern pro Woche: pauschal 3 kcal je kg und Einheit wie im Plan (Uhren überschätzen Heben).
+// Aktivität ohne Krafttraining (Uhr-Skala). An Krafttagen wird der Trainingsanteil herausgerechnet.
+//  An Krafttagen zählt nur, was die Schritte des Tages hergeben (Uhr kann dort Heben nicht vom Rest trennen).
+function kbActRaw(d,k){const v=kc('active',d&&d.active);if(!(v>0)||activeImplausible(d,k))return null;const sess=S.sessions.filter(x=>x.date===k).length;
+  if(!sess)return{v,sess};const r=kbRatio(),e=kbExpNoTrain(k);if(r&&e>0)return{v:Math.min(v,r*e),sess};
+  const sh=typeof strengthShare==='function'?strengthShare(d,k):0;return{v:Math.max(0,v-sh),sess}}
+const kbExpNoTrain=k=>{const w=latestWeight(),b=curBMR(),d=S.days[k]||{};return w?(d.steps||0)/1000*STEP_KCAL_PER_KG*w.v+(b?b*0.08:150):null};
+let _kbR={k:null,t:0,v:null};
+// persönliches Verhältnis Uhr ÷ Formel, nur an Tagen ohne Krafttraining, Median 28 Tage
+function kbRatio(){const tk=todayKey();if(_kbR.k===tk&&Date.now()-_kbR.t<10000)return _kbR.v;const rs=[];
+  for(let i=1;i<=28;i++){const k=ymd(addDays(new Date(),-i)),d=S.days[k];if(!d||!(d.steps>0))continue;const fr=kbFrac(k,d.syncAt);if(fr!=null&&fr<1)continue;
+    if(S.sessions.some(x=>x.date===k))continue;const a=kbActRaw(d,k),e=kbExpNoTrain(k);if(a&&e>0)rs.push(a.v/e)}
+  rs.sort((a,b)=>a-b);const v=rs.length>=5?Math.max(0.6,Math.min(1.8,rs[Math.floor(rs.length/2)])):null;_kbR={k:tk,t:Date.now(),v};return v}
+// Aktivität eines Tages in Plan-Einheiten ohne Krafttraining: Alltag, Schritte, Märsche, Laufen von der Uhr (umgerechnet).
+// Ohne genug Vergleichstage: Uhr 1:1, aber nie höher als 125 % der Formel.
+function kbAct(d,k){const a=kbActRaw(d,k);if(!a)return null;const r=kbRatio();if(r)return{v:a.v/r,r};const e=kbExpNoTrain(k);return{v:e>0?Math.min(a.v,e*1.25):a.v,r:null}}
+// Krafttraining pro Kalenderwoche: jede Einheit über dem Wochenziel = Plus (sofort), fehlende Einheiten = Minus (erst nach Wochenende)
+function kbTrain(ws,end,P){if(!P||!P.perSess)return{n:0,target:0,v:0};const tk=todayKey(),n=S.sessions.filter(x=>x.date>=ws&&x.date<end&&x.date<=tk).length,diff=n-(P.trainWeek||0),done=end<=tk;
+  return{n,target:P.trainWeek||0,v:done?diff*P.perSess:Math.max(0,diff)*P.perSess,open:!done&&diff<0}}
+// Beitrag eines Tages:
+//  Essen   = Kalorienziel − gegessen. Weniger essen zählt nur mit Eiweißziel und Mindestmenge, höchstens 300 kcal. Mehr zählt immer voll als Minus.
+//  Bewegung = Aktivität (umgerechnet) − Aktivität laut Plan, ±800 kcal.
 //  Vortage zählen mit den Endwerten aus dem Sync. Tage ohne Sync-Zeitstempel (vor dem Update): bei Bewegung nur ein Plus.
 //  live (heute): nur Vorschau. Bewegung anteilig bis zum letzten Sync, Essen nur ein Minus.
 function kbDay(k,live){const T=dayFood(k),base=kbBase()==null?null:kbBase()+(typeof dbDelta==='function'?dbDelta(k):0),P=kbPlan();if(!base||(!T.kcal&&!live))return null;const d=S.days[k]||{},used=tankUses(k);
@@ -33,12 +64,12 @@ function kbDay(k,live){const T=dayFood(k),base=kbBase()==null?null:kbBase()+(typ
   if(live)food=Math.min(0,food);
   else if(food>0){const tg=targetsFor(k)||{},pm=tg.protein&&tg.protein.min;
     if(T.kcal<KB_FLOOR()){why='floor';food=0}else if(pm&&(T.protein||0)<pm*0.95){why='protein';food=0}else food=Math.min(KB_FOOD,food)}
-  const a=activeFor(d,k),cl=v=>Math.max(-KB_MOVE,Math.min(KB_MOVE,v));let move=0,part=false,burned=null;
-  const st=d.syncAt||(live&&S.lastSync&&ymd(new Date(S.lastSync))===k?S.lastSync:null),fr=kbFrac(k,st);
-  if(a.src==='health'&&P){
-    if(!live&&(fr===1||fr==null)){burned=burnedFor(d,k,T.kcal);move=cl(burned-P.tdee);if(fr==null){part=true;move=Math.max(0,move)}}
-    else{part=true;if(P.act!=null&&fr!=null)move=cl(a.v-P.act*fr)}}
-  return{food:Math.round(food),move:Math.round(move),used,why,part,live:!!live,eaten:T.kcal,target:base+used,burned:burned!=null?Math.round(burned):null,planTdee:P?P.tdee:null,planDef:P?P.def:null}}
+  const cl=v=>Math.max(-KB_MOVE,Math.min(KB_MOVE,v));let move=0,part=false,act=null,planAct=null;
+  const st=d.syncAt||(live&&S.lastSync&&ymd(new Date(S.lastSync))===k?S.lastSync:null),fr=kbFrac(k,st),M=kbAct(d,k);
+  if(M&&P&&P.act!=null){
+    if(!live&&(fr===1||fr==null)){act=M.v;planAct=P.act;move=cl(act-planAct);if(fr==null){part=true;move=Math.max(0,move)}}
+    else if(fr!=null){part=true;act=M.v;planAct=P.act*fr;move=cl(act-planAct)}}
+  return{food:Math.round(food),move:Math.round(move),used,why,part,live:!!live,eaten:T.kcal,target:base+used,act:act!=null?Math.round(act):null,planAct:planAct!=null?Math.round(planAct):null,ratio:M?M.r:null}}
 let _tankC={};
 function kbStartWeek(){if(!S.tankStart){S.tankStart=ymd(weekStart(new Date()));try{save()}catch(e){}}return S.tankStart}
 const kbVal=(earned,used)=>Math.round((earned>0?earned*KB_SAFE:earned)-used);
@@ -47,9 +78,10 @@ function tankWeek(ws,depth=0){ws=ymd(typeof ws==='string'?parseYmd(ws):ws);const
   if(depth<6&&ws>kbStartWeek()){const prev=tankWeek(ymd(addDays(parseYmd(ws),-7)),depth+1);if(prev.tracked||prev.carry<0){const goalLive=S.kbank&&S.kbank.end>=ws&&S.kbank.start<ws;carry=prev.value<0?prev.value:goalLive?prev.value:0}}
   // abgeschlossene Tage zählen; heute nur als Vorschau (ein Minus beim Essen zählt aber sofort)
   const days=[];let food=0,move=0,today=null;for(let k=ws;k<end&&k<=tk;k=ymd(addDays(parseYmd(k),1))){const live=k===tk,x=kbDay(k,live);days.push([k,x]);if(!x)continue;if(live){today=x;food+=x.food}else{food+=x.food;move+=x.move}}
+  const TR=kbTrain(ws,end,kbPlan());move+=TR.v;
   const usedAll=(S.tankUse||[]).filter(u=>u.k>=ws&&u.k<end).reduce((a,u)=>a+u.kcal,0),earned=carry+food+move;
   const value=kbVal(earned,usedAll),preview=today?kbVal(earned+today.move,usedAll):value;
-  const r={ws,carry:Math.round(carry),food,move,earned:Math.round(earned),used:usedAll,value,free:Math.max(0,value),debt:Math.min(0,value),days,today,preview,tracked:days.some(d=>d[1]&&!d[1].live)};
+  const r={ws,carry:Math.round(carry),food,move,train:TR,earned:Math.round(earned),used:usedAll,value,free:Math.max(0,value),debt:Math.min(0,value),days,today,preview,tracked:days.some(d=>d[1]&&!d[1].live)};
   return(_tankC[key]=r)}
 // Zusatz-Sicherungen fürs Anzapfen (der Tank füllt sich trotzdem weiter):
 //  1. Waage-Abgleich: Nimmst du in den letzten 4 Wochen weniger als die Hälfte dessen ab, was dein Plan vorsieht,
@@ -89,8 +121,9 @@ function tankBlock(full){const t=tankNow(),g=kbGoal(),tk=todayKey(),usedT=tankUs
   const head=`<div class="tankwrap">${tankSvg(t,g&&!g.over?g:null)}<div class="tinfo">
       <b>${t.value<0?'Erst abbauen':t.lock&&t.freeRaw>0?'Gespart, aber gesperrt':t.free?'Frei zum Anzapfen':'Noch leer'}</b>
       <span class="small">${t.value<0?`Du warst diese Woche ${fmtInt(-t.value)} kcal über deinem Plan. Weniger essen als dein Ziel oder mehr Bewegung baut das ab${walkMin(-t.value)?` (≈ ${walkMin(-t.value)} min zügig gehen)`:''}.`:t.free?'Diese Kalorien hast du über dein geplantes Defizit hinaus gespart. Du kannst sie nutzen, ohne deinen Plan zu gefährden.':'Was du über dein geplantes Defizit hinaus sparst, landet hier – jeweils nach Tagesende. Heute siehst du eine Vorschau.'}</span>
-      <span class="tiny muted">Diese Woche: Essen ${sgn(t.food)} · Bewegung ${sgn(t.move)}${t.carry?` · aus Vorwoche ${sgn(t.carry)}`:''}${t.used?` · angezapft ${fmtInt(t.used)}`:''}</span>
+      <span class="tiny muted">Diese Woche: Essen ${sgn(t.food)} · Bewegung ${sgn(t.move-t.train.v)} · Krafttraining ${t.train.n}/${t.train.target}${t.train.v?` (${sgn(t.train.v)})`:''}${t.carry?` · aus Vorwoche ${sgn(t.carry)}`:''}${t.used?` · angezapft ${fmtInt(t.used)}`:''}</span>
       ${t.today&&t.today.part&&(t.today.move||t.today.food)?`<span class="tiny muted">Vorschau heute (zählt nach Tagesende): Bewegung ${sgn(t.today.move)} kcal gegenüber deinem Plan bis jetzt${t.today.food<0?`, Essen ${sgn(t.today.food)}`:''}. Tank dann ca. <b>${t.preview<0?'−'+fmtInt(-t.preview):fmtInt(Math.max(0,t.preview))} kcal</b>, plus was du heute beim Essen sparst.</span>`:''}
+      ${t.train.open?`<span class="tiny muted">Noch ${t.train.target-t.train.n} Krafteinheit${t.train.target-t.train.n===1?'':'en'} offen. Fehlt sie am Sonntagabend, zählt je ${fmtInt(kbPlan().perSess)} kcal als Minus.</span>`:''}
       ${t.lock&&t.value>=0?`<span class="small st-pending">🔒 ${esc(t.lock)}</span>`:''}${!t.lock&&t.scale&&t.scale.note?`<span class="tiny muted">${esc(t.scale.note)}</span>`:''}${usedT?`<span class="tiny">Heute angezapft: <b>${fmtInt(usedT)} kcal</b> (dein Tagesziel ist entsprechend höher)</span>`:''}</div></div>`;
   if(!full)return head;
   const tapBox=t.free>=50?`<div class="panel tapbox"><b>Anzapfen</b><span class="small">Für etwas, das sonst deinen Tag sprengen würde, z. B. Glühwein oder Schokolade. Dein heutiges Kalorienziel steigt um genau diesen Betrag.</span>
@@ -101,9 +134,9 @@ function tankBlock(full){const t=tankNow(),g=kbGoal(),tk=todayKey(),usedT=tankUs
       ${g.B.amount>0?bar(Math.max(0,t.value)/g.B.amount,g.done?'good':'k-nutrition'):''}</div>`
     :`<div class="btnrow"><button class="btn" data-a="push" data-v="kbank">Sparziel fürs Wochenende</button>${t.value<0?'<button class="btn" data-a="kbDebt">Minus gezielt abbauen</button>':''}</div>`;
   const uses=(S.tankUse||[]).filter(u=>u.k>=t.ws);
-  const dayList=t.days.length?`<details class="tdays"><summary>So ist der Tank entstanden</summary><div class="list flat">${t.days.map(([k,x])=>`<div class="tday"><span class="tdh"><b>${fmtDay(k)}</b><span class="num ${x?(x.food+x.move>=0?'pos':'neg'):'muted'}">${x?`${x.live?'Vorschau ':''}${sgn(x.food+x.move)} kcal`:''}</span></span><span class="small">${x?`<span class="muted">Essen ${x.why==='protein'?'0, Eiweiß verfehlt':x.why==='floor'?'0, zu wenig eingetragen':sgn(x.food)}, Bewegung ${sgn(x.move)}${x.live?' · läuft noch':x.part?' · Tag nicht ganz übertragen':''}</span><br><span class="tiny muted">gegessen ${fmtInt(x.eaten)} von ${fmtInt(x.target)}${x.burned!=null?` · verbrannt ${fmtInt(x.burned)} von ${fmtInt(x.planTdee)} laut Plan · Defizit ${fmtInt(x.burned-x.eaten)} statt geplant ${fmtInt(x.planDef)}`:''}</span>`:'nicht getrackt'}</span></div>`).join('')}
+  const dayList=t.days.length?`<details class="tdays"><summary>So ist der Tank entstanden</summary><div class="list flat">${t.days.map(([k,x])=>`<div class="tday"><span class="tdh"><b>${fmtDay(k)}</b><span class="num ${x?(x.food+x.move>=0?'pos':'neg'):'muted'}">${x?`${x.live?'Vorschau ':''}${sgn(x.food+x.move)} kcal`:''}</span></span><span class="small">${x?`<span class="muted">Essen ${x.why==='protein'?'0, Eiweiß verfehlt':x.why==='floor'?'0, zu wenig eingetragen':sgn(x.food)}, Bewegung ${sgn(x.move)}${x.live?' · läuft noch':x.part?' · Tag nicht ganz übertragen':''}</span><br><span class="tiny muted">gegessen ${fmtInt(x.eaten)} von ${fmtInt(x.target)}${x.act!=null?` · Bewegung ${fmtInt(x.act)} von ${fmtInt(x.planAct)} kcal laut Plan`:''}</span>`:'nicht getrackt'}</span></div>`).join('')}
       ${uses.map(u=>`<div><span class="grow">${fmtDay(u.k)} · angezapft${u.note?' · '+esc(u.note):''}</span><span class="num small">−${fmtInt(u.kcal)} kcal <button class="xbtn" data-a="tankUndo" data-id="${u.id}" aria-label="Rückgängig">×</button></span></div>`).join('')}</div></details>`:'';
-  return head+tapBox+goal+dayList+`<span class="tiny muted tankfine">Sicherheitsregeln: Es gilt die Kalenderwoche Montag bis Sonntag. Es zählt, was dein tatsächliches Defizit (wie in der Wochen-Tabelle) über dein geplantes Defizit hinaus bringt. Ein Tag zählt nach Tagesende mit den Endwerten aus dem Sync, heute siehst du eine Vorschau. Weniger essen als dein Ziel zählt erst nach Tagesende, höchstens ${KB_FOOD} kcal pro Tag und nur, wenn du dein Eiweißziel erreicht und mindestens ${fmtInt(KB_FLOOR())} kcal eingetragen hast, damit Muskeln geschützt sind und vergessene Einträge nicht als Sparen gelten. Bewegung zählt bis ${KB_MOVE} kcal pro Tag, nur mit gemessener Aktivität aus Apple Health (mit Abschlag gewertet), verglichen mit dem Verbrauch, den dein Plan einrechnet. Alles Gesparte zählt zu 70 % (30 % Sicherheit für Schätzfehler). Drüber zählt immer voll als Minus. Positives verfällt am Montag, ein Minus bleibt, bis es abgebaut ist. Anzapfen geht nur, wenn die Waage dein geplantes Abnehmen mindestens zur Hälfte bestätigt (Abgleich über 4 Wochen, letzte Wiegung höchstens 10 Tage alt). Ein Puffer für Ausnahmen, kein Freibrief.</span>`}
+  return head+tapBox+goal+dayList+`<span class="tiny muted tankfine">Sicherheitsregeln: Es gilt die Kalenderwoche Montag bis Sonntag. Es zählt nur, was du selbst anders machst als geplant: weniger oder mehr essen und mehr oder weniger Bewegung. Ruheverbrauch und Verdauung stecken im Plan und zählen nicht extra. Ein Tag zählt nach Tagesende mit den Endwerten aus dem Sync, heute siehst du eine Vorschau. Weniger essen als dein Ziel zählt erst nach Tagesende, höchstens ${KB_FOOD} kcal pro Tag und nur, wenn du dein Eiweißziel erreicht und mindestens ${fmtInt(KB_FLOOR())} kcal eingetragen hast, damit Muskeln geschützt sind und vergessene Einträge nicht als Sparen gelten. Bewegung zählt bis ${KB_MOVE} kcal pro Tag, nur mit gemessener Aktivität aus Apple Health, umgerechnet mit deinem persönlichen Verhältnis Uhr zu Schritten der letzten 28 Tage und verglichen mit der Aktivität, die dein Plan einrechnet (Schrittziel, Training, Alltag). Krafttraining zählt pro Woche wie im Plan mit 3 kcal je kg und Einheit: jede Einheit über deinem Wochenziel ist ein Plus, jede fehlende ein Minus nach Wochenende. Alles Gesparte zählt zu 70 % (30 % Sicherheit für Schätzfehler). Drüber zählt immer voll als Minus. Positives verfällt am Montag, ein Minus bleibt, bis es abgebaut ist. Anzapfen geht nur, wenn die Waage dein geplantes Abnehmen mindestens zur Hälfte bestätigt (Abgleich über 4 Wochen, letzte Wiegung höchstens 10 Tage alt). Ein Puffer für Ausnahmen, kein Freibrief.</span>`}
 
 Object.assign(VIEWS,{
 kbank(c){const tk=todayKey(),base=kbBase(),t=tankNow();const d=c.d||(c.d={name:'',amount:'',end:ymd(addDays(weekStart(new Date()),5))});
@@ -131,6 +164,6 @@ Object.assign(A,{
 });
 Object.assign(INPUTS,{kbF(el){const d=cur().d;d[el.dataset.f]=el.value;clearTimeout(window._kbT);window._kbT=setTimeout(()=>{const f=el.dataset.f;render();const i=document.querySelector(`[data-in="kbF"][data-f="${f}"]`);if(i&&f!=='end'){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},500)}});
 // Cache leeren, wenn sich Daten ändern
-{const _s=save;save=function(){_tankC={};return _s.apply(this,arguments)}}
+{const _s=save;save=function(){_tankC={};_kbR={k:null,t:0,v:null};try{_strBase={k:null,t:0,v:null}}catch(e){}return _s.apply(this,arguments)}}
 // Alte Sparziele (frühere Version) übernehmen
 if(S.kbank&&S.kbank.type!=='goal'){if(S.kbank.type==='save')S.kbank={type:'goal',name:S.kbank.name,amount:S.kbank.amount,start:S.kbank.start,end:S.kbank.end};else delete S.kbank}
