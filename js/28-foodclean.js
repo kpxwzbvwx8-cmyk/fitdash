@@ -21,7 +21,7 @@ Object.assign(A,{
       <button class="btn" data-a="week" data-k="${ymd(ws)}">Wochenbewertung ${weekLabel(ws)} ›</button>`;
     return{title:'Ernährung',sub:`${weekLabel(ws)}${eat.length?` · Ø ${fmtInt(eat.reduce((a,r)=>a+r.eaten,0)/eat.length)} kcal gegessen`:''}`,top:'',html}}
   if(seg==='tank'){const html=`${tankBlock(true)}<button class="link small" data-a="push" data-v="nutrGoals">Kalorien & Makros im Konto ändern ›</button>`;
-    return{title:'Ernährung',sub:'Kalorien-Tank · diese Woche',top:'',html}}
+    return{title:'Ernährung',sub:'Kalorien-Tank · letzte 14 Tage',top:'',html}}
   return _f(c)}}
 // Eintragen: Rechner als Knopf
 {const _fa=VIEWS.foodAdd;VIEWS.foodAdd=function(c){const r=_fa(c);r.top=(r.top||'').replace('<div class="falinks">','<div class="falinks"><button data-a="push" data-v="calcPage">🧮 Rechner</button>');return r}}
@@ -39,7 +39,7 @@ function plural(n){const s=String(n||''),m=s.match(/^(\S+)(.*)$/);if(!m)return s
   const p=X[w]??(/e$/.test(w)?w+'n':/(ung|ion|heit|keit|schaft)$/.test(w)?w+'en':/(el|er)$/.test(w)?w:w);return p+r}
 
 // Startseite: Tank als dritte Anzeige neben Heute und Woche
-function tankCell(){const t=tankNow();return `<button class="rcell rtank" data-a="goArea" data-t="track" data-s="tank" aria-label="Kalorien-Tank">${tankSvg(t,null,'mini')}<b class="gtl">Tank</b><span class="small muted">${t.value<0?'im Minus,<br>wird abgebaut':t.lock&&t.freeRaw>0?'gespart,<br>🔒 gesperrt':t.free?'frei zum<br>Anzapfen':'füllt sich mit<br>Extra-Bewegung'}</span></button>`}
+function tankCell(){const t=tankNow();return `<button class="rcell rtank" data-a="goArea" data-t="track" data-s="tank" aria-label="Kalorien-Tank">${tankSvg(t,null,'mini')}<b class="gtl">Tank</b><span class="small muted">${t.value<0?'im Minus,<br>wird abgebaut':t.free?'frei zum<br>Anzapfen':'füllt sich mit<br>Sparen &amp; Schritten'}</span></button>`}
 
 // Zeitpunkt des Syncs je Tag merken (nur wenn aktive Energie mitkommt). Der Kurzbefehl schickt die letzten Tage jedes Mal mit:
 // Ein Vortag, der nach Mitternacht erneut übertragen wird, gilt damit als vollständig und wird voll gerechnet.
