@@ -384,3 +384,8 @@ nav.tabs .fab svg{width:28px;height:28px;stroke-width:2.4}
 .recomp .pos{color:var(--good)}.recomp .neg{color:var(--bad)}
 
 .unirow{display:flex;flex-direction:column;gap:4px;margin:6px 0 4px}.seg.sm button{padding:6px 12px;font-size:13px}
+.list>.freqrow{display:grid;grid-template-columns:1fr auto;align-items:stretch;padding:0;gap:0}
+.freqrow .rowbtn{min-width:0;display:flex;align-items:center;gap:10px;padding:13px 16px;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left}
+.freqrow .rowbtn .grow{display:flex;flex-direction:column;gap:1px;min-width:0}.freqrow .rowbtn .grow>br{display:none}
+.freqrow .qadd{border:0;background:var(--surface-2);color:var(--accent,var(--fg));font:inherit;font-size:20px;font-weight:700;width:48px;margin:6px 8px 6px 0;border-radius:12px;cursor:pointer}
+#rcadj .rcrow{grid-template-columns:1fr 70px auto 0}
