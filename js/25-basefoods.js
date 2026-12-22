@@ -192,3 +192,45 @@ const BAKERY=[
   BAKERY.forEach(([id,name,brand,kcal,protein,fat,carbs,sugar,fiber,g,src])=>{const fid='base_'+id;if(S.foods[fid])return;
     S.foods[fid]={id:fid,name,brand,barcode:'',unit:'g',base:true,cat:'Backwaren',n:{kcal,protein,fat,carbs,sugar,fiber,salt:0},portions:[{name:'Stück',amt:g},{name:'½ Stück',amt:Math.round(g/2)}],src,uses:0}});
   S.baseSeeded=V;save()})();
+
+/* Eier & Eizubereitungen. Grundwerte Hühnerei (essbarer Anteil, USDA FoodData Central): 143 kcal, 12,6 g Eiweiß,
+   9,5 g Fett, 0,7 g KH je 100 g. Kochen in der Schale ändert die Nährwerte nicht → roh und gekocht sind ein Eintrag.
+   Gebratenes ist pro Ei gerechnet: Ei + Bratfett. Absichtlich eher großzügig angesetzt (5 g Öl je Ei, als Öl mit
+   884 kcal/100 g gerechnet, auch wenn ein Teil in der Pfanne bleibt), damit im Zweifel eher mehr als zu wenig gezählt wird.
+   Eigrößen (ohne Schale): S 45 g, M 52 g, L 60 g, XL 68 g. */
+const EGG={kcal:143,protein:12.6,fat:9.5,carbs:0.7,sugar:0.4,fiber:0,salt:0.36};
+const EGG_ADD={oil:{kcal:884,fat:100},milk:{kcal:64,protein:3.3,fat:3.5,carbs:4.8,sugar:4.8,salt:0.1},salt:{salt:100}};
+function eggDish(per){/* per = {egg:g, oil:g, milk:g, salt:g} je Ei → Nährwerte je 100 g Rohzutaten + Gewicht je Ei */
+  const g=Object.values(per).reduce((a,b)=>a+b,0),n={};['kcal','protein','fat','carbs','sugar','fiber','salt'].forEach(k=>{
+    const v=per.egg*(EGG[k]||0)+Object.keys(EGG_ADD).reduce((a,x)=>a+(per[x]||0)*(EGG_ADD[x][k]||0),0);n[k]=Math.round(v/g*10)/10});return {n,g}}
+function eggPortions(per,many){const out=[],sz=[['M',52],['L',60],['S',45],['XL',68]];
+  sz.forEach(([s,e])=>{const g=Math.round(Object.entries(per).reduce((a,[k,v])=>a+(k==='egg'?e:v*e/52),0));out.push({name:`Ei (${s})`,amt:g})});
+  if(many){const m=out[0].amt;out.splice(1,0,{name:'2 Eier (M)',amt:m*2},{name:'3 Eier (M)',amt:m*3})}return out}
+const EGGS=(()=>{const L=[],add=(id,name,per,src,many=true)=>{const d=eggDish(per);L.push({id,name,brand:'Grundnahrungsmittel',cat:'Eier',n:d.n,portions:eggPortions(per,many),src})};
+  add('ei','Ei, gekocht / roh (Hühnerei)',{egg:52},'USDA FDC, ganzes Ei ohne Schale; hart, weich oder pochiert gleich');
+  add('spiegelei','Spiegelei (in Öl/Butter gebraten)',{egg:52,oil:5,salt:0.3},'Ei + 5 g Bratfett + Prise Salz je Ei (großzügig gerechnet)');
+  add('spiegelei-fettarm','Spiegelei, fettarm (beschichtete Pfanne)',{egg:52,oil:1.5,salt:0.3},'Ei + ca. 1,5 g Fett je Ei (Pfanne nur ausgerieben/Sprühöl)');
+  add('ruehrei','Rührei (in Öl/Butter, ohne Milch)',{egg:52,oil:5,salt:0.3},'Ei + 5 g Bratfett + Prise Salz je Ei (großzügig gerechnet)');
+  add('ruehrei-milch','Rührei mit Milch (in Öl/Butter)',{egg:52,milk:15,oil:5,salt:0.3},'Ei + 15 ml Milch 3,5 % + 5 g Bratfett + Salz je Ei');
+  add('omelett','Omelett natur (in Öl/Butter)',{egg:52,oil:5,salt:0.3},'wie Rührei: Ei + 5 g Bratfett + Salz je Ei');
+  L.push({id:'eiklar',name:'Eiklar / Eiweiß (roh)',brand:'Grundnahrungsmittel',cat:'Eier',n:{kcal:52,protein:10.9,fat:0.2,carbs:0.7,sugar:0.7,fiber:0,salt:0.42},
+    portions:[{name:'Eiklar (M)',amt:33},{name:'Eiklar (L)',amt:38}],src:'USDA FDC, Eiklar roh'});
+  L.push({id:'eigelb',name:'Eigelb (roh)',brand:'Grundnahrungsmittel',cat:'Eier',n:{kcal:322,protein:15.9,fat:26.5,carbs:3.6,sugar:0.6,fiber:0,salt:0.12},
+    portions:[{name:'Eigelb (M)',amt:17},{name:'Eigelb (L)',amt:19}],src:'USDA FDC, Eigelb roh'});
+  return L})();
+/* eigene Ei-Einträge des Nutzers erkennen (nur einfache Eier/Zubereitungen, nicht Eiersalat, Eiweißpulver, Eiernudeln …) */
+function eggTarget(name){const s=norm(name).replace(/[„“"]/g,'').replace(/\s+/g,' ');
+  if(/^rühr ?eie?r?( \(.*\))?$|^rühreier?( mit milch)?$/.test(s))return /milch/.test(s)?'ruehrei-milch':'ruehrei';
+  if(/^rührei mit milch$/.test(s))return 'ruehrei-milch';
+  if(/^spiegel ?eie?r?( \(.*\))?$/.test(s))return 'spiegelei';
+  if(/^omelett?e?( natur)?$/.test(s))return 'omelett';
+  if(/^(\d+ ?x? ?)?(bio[- ]?|frische?s? )?(hühner)?(ei|eier)([ ,]+(\(.*\)|gr(öße|\.)? ?(s|m|l|xl)|s|m|l|xl|roh|gekocht|hartgekocht|weichgekocht|wachsweich|hart|weich|pochiert|gekochtes))*$/.test(s))return 'ei';
+  if(/^(hart|weich|wachsweich)?(gekocht|gekochte|gekochtes) ?(hühner)?eie?r?$|^(hart|weich|wachsweich) gekochtes? eie?r?$/.test(s))return 'ei';
+  return null}
+(function seedEggs(){const V=5;if(S.demo||(S.baseSeeded||0)>=V)return;S.foods=S.foods||{};const remap={};
+  EGGS.forEach(f=>{const fid='base_'+f.id;S.foods[fid]=Object.assign({barcode:'',unit:'g',base:true,uses:0},S.foods[fid]&&{uses:S.foods[fid].uses||0,lastUsed:S.foods[fid].lastUsed},f,{id:fid})});
+  Object.values(S.foods).forEach(f=>{if(f.base||f.recipe||f.drink)return;const t=eggTarget(f.name);if(!t)return;const B=S.foods['base_'+t];
+    B.uses=(B.uses||0)+(f.uses||0);if(f.lastUsed&&(!B.lastUsed||f.lastUsed>B.lastUsed))B.lastUsed=f.lastUsed;remap[f.id]=B.id;delete S.foods[f.id]});
+  if(Object.keys(remap).length){Object.values(S.foodLog||{}).forEach(L=>L.forEach(e=>{if(remap[e.fid])e.fid=remap[e.fid]}));
+    Object.values(S.foods).forEach(f=>{if(f.recipe)f.recipe.items.forEach(x=>{if(remap[x.fid])x.fid=remap[x.fid]})})}
+  S.eggReplaced=Object.keys(remap).length;S.baseSeeded=V;save()})();
