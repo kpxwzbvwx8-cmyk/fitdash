@@ -58,7 +58,7 @@ foodAmount(c){const f=foodById(c.fid);if(!f)return{title:'Lebensmittel',html:'<d
   if(c.pi==null){const nm=e?e.pu&&e.pu.name:f.lastPu,ix=nm?P.findIndex(x=>x.name===nm):-1;c.pi=ix;if(ix>=0)c.cnt=e?e.pu.cnt:1}
   if(c.amt==null)c.amt=c.pi>=0?P[c.pi].amt*(+c.cnt||1):e?e.amt:(f.last||(u==='ml'?250:100));
   if(!c.meal)c.meal=e?e.meal:(f.drink?'drinks':mealNow());
-  const a=+c.amt||0,n=Object.fromEntries(NUT_KEYS.map(([x])=>[x,(+src.n[x]||0)*a/100]));
+  const a=amtNum(c.amt)||0,n=Object.fromEntries(NUT_KEYS.map(([x])=>[x,(+src.n[x]||0)*a/100]));
   const pp=c.pi>=0?P[c.pi]:null;
   // Schnellwahl nur aus echten Angaben: Packung/Portion vom Produkt bzw. eigene Einheiten, dazu die zuletzt gegessene Menge
   // Portionen wählt man oben über die Einheit, darunter nur noch „Zuletzt“ in Gramm
@@ -138,14 +138,14 @@ Object.assign(A,{
   offPick(el){const c=cur(),f=c.off[Number(el.dataset.i)];S.foods[f.id]=Object.assign(S.foods[f.id]||{},f);save();push({v:'foodAmount',fid:f.id,meal:c.meal,k:c.k,found:true})},
   amtPick(el){const c=cur(),f=foodById(c.fid),i=Number(el.dataset.i),n=Number(el.dataset.c);c.pi=i;c.cnt=n;c.amt=f.portions[i].amt*n;render()},
   amtSet(el){const c=cur(),f=foodById(c.fid),pp=c.pi>=0?f.portions[c.pi]:null,v=Number(el.dataset.v);if(pp){c.cnt=v;c.amt=v*pp.amt}else c.amt=v;render()},
-  amtUnit(el){const c=cur(),f=foodById(c.fid),i=Number(el.dataset.i);c.pi=i;if(i>=0){c.cnt=1;c.amt=f.portions[i].amt}else{c.amt=Math.round(parseNum(c.amt)||100)}render()},
+  amtUnit(el){const c=cur(),f=foodById(c.fid),i=Number(el.dataset.i);c.pi=i;if(i>=0){c.cnt=1;c.amt=f.portions[i].amt}else{c.amt=Math.round(amtNum(c.amt)||100)}render()},
   amtUnitNew(){const c=cur();c.newUnit=c.newUnit?null:{name:'',amt:''};render()},
   nuName(el){cur().newUnit.name=el.dataset.v;render()},
   nuSave(){const c=cur(),f=foodById(c.fid),nm=String(c.newUnit.name||'').trim(),a=parseNum(c.newUnit.amt);if(!nm||!a||a<=0){toast('Name und Menge angeben');return}
     if(f.id==='water'||!S.foods[f.id]){toast('Hier geht keine eigene Einheit');return}
     const F=S.foods[f.id];F.portions=(F.portions||[]).filter(x=>x.name!==nm);F.portions.push({name:nm,amt:Math.round(a*10)/10});save();c.newUnit=null;c.pi=F.portions.length-1;c.cnt=1;c.amt=a;render();toast(`Einheit „${nm}“ gespeichert`)},
   amtMeal(el){cur().meal=el.dataset.m;render()},
-  amtSave(){const c=cur(),a=parseNum(c.amt);if(!a||a<=0){toast('Bitte eine Menge eingeben');return}
+  amtSave(){const c=cur(),a=amtNum(c.amt);if(!a||a<=0){toast('Bitte eine Menge eingeben');return}
     const fo=foodById(c.fid),pp=c.pi>=0&&fo.portions?fo.portions[c.pi]:null,pu=pp?{name:pp.name,cnt:parseNum(c.cnt)||1,amt:pp.amt}:null;
     if(c.eid){const e=(S.foodLog[c.k]||[]).find(x=>x.id===c.eid);if(e){e.amt=Math.round(a*10)/10;e.meal=c.meal;e.pu=pu||undefined}syncFoodDay(c.k);save()}
     else addEntry(c.k,fo,a,c.meal,pu);
@@ -169,7 +169,7 @@ Object.assign(INPUTS,{
   foodQ(el){const c=cur();c.q=el.value;c.off=null;refreshFoodRes()},
   foodsQ(el){cur().q=el.value;const pos=el.selectionStart;render();const i=$('#foodsQ');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(e){}}},
   nu(el){cur().newUnit[el.dataset.f]=el.value},
-  amt(el){const c=cur(),f0=foodById(c.fid),pp=c.pi>=0&&f0.portions?f0.portions[c.pi]:null;if(pp){c.cnt=el.value;c.amt=String((parseNum(el.value)||0)*pp.amt)}else c.amt=el.value;const f=foodById(c.fid),e=c.eid&&(S.foodLog[c.k]||[]).find(x=>x.id===c.eid),src=e?e.snap:f,a=parseNum(c.amt)||0;
+  amt(el){const c=cur(),f0=foodById(c.fid),pp=c.pi>=0&&f0.portions?f0.portions[c.pi]:null;if(pp){c.cnt=el.value;c.amt=(parseNum(el.value)||0)*pp.amt}else c.amt=parseNum(el.value)??0;const f=foodById(c.fid),e=c.eid&&(S.foodLog[c.k]||[]).find(x=>x.id===c.eid),src=e?e.snap:f,a=amtNum(c.amt)||0;
     const n=Object.fromEntries(NUT_KEYS.map(([x])=>[x,(+src.n[x]||0)*a/100]));const box=$('#amtnut');if(box)box.innerHTML=amtNutHtml(n,a,unitOf(f));
     const cv=pp?(parseNum(el.value)||0):a;document.querySelectorAll('[data-a="amtSet"]').forEach(b=>b.classList.toggle('on',Math.abs(Number(b.dataset.v)-cv)<0.01));const sb=document.querySelector('[data-a="amtSave"]');if(sb&&!c.eid)sb.textContent=`Hinzufügen · ${fmtInt(n.kcal)} kcal`},
   fd(el){cur().draft[el.dataset.f]=el.value},

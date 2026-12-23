@@ -94,7 +94,7 @@ const rcAdjSum=R=>`Dein Teller: ${fmtInt(R.amt)} g${Math.abs(R.conv-1)>0.01?' (f
   T.querySelectorAll('span.muted.small').forEach(x=>{if(/^= /.test(x.textContent))x.hidden=true});
   const sb=T.querySelector('[data-a="amtSave"]');if(sb)sb.textContent=`Hinzufügen · ${fmtInt(R.tot.kcal)} kcal`;
   r.html=T.innerHTML;return r}}
-A.rcAdjOn=function(){const c=cur(),f=foodById(c.fid);if(!f||!isRecipe(f))return;const C=recipeCalc(f.recipe),a=parseNum(c.amt)||C.portion,fac=C.w?a/C.w:1;
+A.rcAdjOn=function(){const c=cur(),f=foodById(c.fid);if(!f||!isRecipe(f))return;const C=recipeCalc(f.recipe),a=amtNum(c.amt)||C.portion,fac=C.w?a/C.w:1;
   c.rcAdj=f.recipe.items.map(x=>({fid:x.fid,name:x.name,amt:Math.round((+x.amt||0)*fac),n:{...x.n}}));c.rcBase=c.rcAdj.map(x=>x.amt);render()};
 A.rcAdjOff=function(){const c=cur();c.rcAdj=null;c.rcBase=null;render()};
 INPUTS.rcAdjAmt=function(el){const c=cur(),f=foodById(c.fid);if(!c.rcAdj||!f)return;const x=c.rcAdj[Number(el.dataset.i)];x.amt=parseNum(el.value)||0;
@@ -107,3 +107,11 @@ INPUTS.rcAdjAmt=function(el){const c=cur(),f=foodById(c.fid);if(!c.rcAdj||!f)ret
   const e=addEntry(c.k,{...f,n:R.per100},R.amt,c.meal,null);e.rcItems=c.rcAdj.map(x=>({name:x.name,amt:x.amt}));if(changed)e.snap.name=f.name+' (angepasst)';save();
   const st=stacks[tab];while(st.length>1&&['foodAmount','foodAdd','foodEdit'].includes(st[st.length-1].v))st.pop();
   const root=st[st.length-1];if(root.v==='track')root.k=c.k;render();toast(`${MEAL_NAME[c.meal]}: eingetragen`)}}
+
+// Einmalige Reparatur: Einträge, bei denen die Menge durch den Tausender-Fehler ×1000 gespeichert wurde
+// (Portion mit Kommastelle, z. B. 2 × 93,333 g → 186.666 g). Erkennbar daran, dass Menge ÷ 1000 genau Portion × Anzahl ist.
+(function(){let fixed=0;const days=new Set();
+  Object.entries(S.foodLog||{}).forEach(([k,L])=>(L||[]).forEach(e=>{const pu=e.pu;if(!pu||!(e.amt>2000))return;const want=(+pu.amt||0)*(+pu.cnt||1);
+    if(want>0&&Math.abs(e.amt/1000-want)<0.5){e.amt=Math.round(want*10)/10;fixed++;days.add(k)}}));
+  Object.values(S.foods||{}).forEach(f=>{if(f.last>5000&&(f.portions||[]).some(p=>Math.abs(f.last/1000-p.amt*Math.round(f.last/1000/p.amt))<0.5))f.last=Math.round(f.last/100)/10});
+  if(fixed){days.forEach(k=>{try{syncFoodDay(k)}catch(e){}});save();setTimeout(()=>toast(`${fixed} Eintrag${fixed===1?'':'e'} mit falscher Menge repariert`),800)}})();

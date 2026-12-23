@@ -5,7 +5,7 @@ const NAME_FIX=[[/\bWasenmaschine\b/gi,'Wadenmaschine']];
 (function(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),v=localStorage.getItem(k);if(!v)continue;let n=v;NAME_FIX.forEach(([re,to])=>{n=n.replace(re,to)});if(n!==v)localStorage.setItem(k,n)}}catch(e){}})();
 
 
-const APP_VERSION="2.21.0";
+const APP_VERSION="2.21.1";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -49,6 +49,8 @@ function parseImportNum(s){
   else if(ld>=0&&(t.match(/\./g).length>1))t=t.replace(/\./g,'');
   const n=parseFloat(t); return isFinite(n)?n:null;
 }
+// Mengen: Zahlen bleiben Zahlen. Nie über Text gehen, sonst wird 186.666 g (Komma-Zahl) als 186.666 (Tausender) gelesen.
+const amtNum=v=>typeof v==='number'?(isFinite(v)?v:null):parseNum(v);
 function parseNum(s){
   const m=String(s??'').match(/-?[\d.,]+/); if(!m) return null;
   let t=m[0];
