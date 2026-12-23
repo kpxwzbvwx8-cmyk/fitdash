@@ -152,5 +152,7 @@ Object.assign(A,{
 Object.assign(INPUTS,{kbF(el){const d=cur().d;d[el.dataset.f]=el.value;clearTimeout(window._kbT);window._kbT=setTimeout(()=>{const f=el.dataset.f;render();const i=document.querySelector(`[data-in="kbF"][data-f="${f}"]`);if(i&&f!=='end'){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},500)}});
 // Beim Speichern: Ziele von heute festhalten (damit spätere Änderungen nicht rückwirkend zählen), Cache leeren
 {const _s=save;save=function(){try{const tk=todayKey(),b=kbBase(),d=S.days&&S.days[tk];if(d){if(b!=null)d.kbB=b;d.kbS=S.settings.stepGoal||8000}}catch(e){}_tankC={key:null,v:null};try{_strBase={k:null,t:0,v:null}}catch(e){}return _s.apply(this,arguments)}}
+// Einmalig: „Minus abbauen“ aus dem alten Tank beenden (das Minus kam aus der fehlerhaften alten Rechnung)
+if(!S.settings.kbV3){S.settings.kbV3=1;if(S.kbank&&S.kbank.amount===0&&S.kbank.start<='2026-12-23')delete S.kbank;try{save()}catch(e){}}
 // Alte Sparziele (frühere Version) übernehmen
 if(S.kbank&&S.kbank.type!=='goal'){if(S.kbank.type==='save')S.kbank={type:'goal',name:S.kbank.name,amount:S.kbank.amount,start:S.kbank.start,end:S.kbank.end};else delete S.kbank}

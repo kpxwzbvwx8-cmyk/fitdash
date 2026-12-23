@@ -44,3 +44,10 @@ function tankCell(){const t=tankNow();return `<button class="rcell rtank" data-a
 // Zeitpunkt des Syncs je Tag merken (nur wenn aktive Energie mitkommt). Der Kurzbefehl schickt die letzten Tage jedes Mal mit:
 // Ein Vortag, der nach Mitternacht erneut übertragen wird, gilt damit als vollständig und wird voll gerechnet.
 {const _u=upsertDay;upsertDay=function(k,vals){const r=_u.apply(this,arguments);try{if(vals&&vals.active!=null&&S.days[k])S.days[k].syncAt=Math.max(S.days[k].syncAt||0,Date.now())}catch(e){}return r}}
+
+// Heute: sichtbar machen, wenn der Tank das Tagesziel verändert (Sparziel / Minus abbauen / angezapft)
+function kbTodayNote(){const g=typeof kbGoal==='function'?kbGoal():null,tk=todayKey(),used=typeof tankUses==='function'?tankUses(tk):0,base=kbBase();if(base==null)return '';
+  const cut=g&&!g.over&&!g.event&&!g.done?g.cut:0;if(!cut&&!used)return '';
+  const parts=[cut?`${g.B.amount>0?`Sparziel „${esc(g.B.name)}“`:'Minus abbauen'} −${fmtInt(cut)}`:'',used?`angezapft +${fmtInt(used)}`:''].filter(Boolean).join(' · ');
+  return `<div class="notice"><b>Tagesziel heute ${fmtInt(base-cut+used)} statt ${fmtInt(base)} kcal</b><span>Tank: ${parts}.</span>${cut?`<div class="btnrow"><button class="btn sm" data-a="goArea" data-t="track" data-s="tank">Zum Tank</button><button class="btn sm" data-a="kbEnd">${g.B.amount>0?'Sparziel':'Abbauen'} beenden</button></div>`:''}</div>`}
+{const _f=VIEWS.food;VIEWS.food=function(c){const r=_f(c),seg=c.seg||'today';if(seg==='today'&&(!c.k||c.k===todayKey())){const n=kbTodayNote();if(n)r.top=n+(r.top||'')}return r}}

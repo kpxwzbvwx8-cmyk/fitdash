@@ -5,7 +5,7 @@ const NAME_FIX=[[/\bWasenmaschine\b/gi,'Wadenmaschine']];
 (function(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),v=localStorage.getItem(k);if(!v)continue;let n=v;NAME_FIX.forEach(([re,to])=>{n=n.replace(re,to)});if(n!==v)localStorage.setItem(k,n)}}catch(e){}})();
 
 
-const APP_VERSION="2.21.1";
+const APP_VERSION="2.21.2";
 /* ---------- Grunddaten ---------- */
 const ICON={
   steps:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3c1.7 0 3 2 3 4.5S10 12 8 12s-3-2-3-4.5S6.3 3 8 3zM6 14h4l-.5 4a2 2 0 0 1-3 0zM16 7c1.7 0 3 2 3 4.5S18 16 16 16s-3-2-3-4.5S14.3 7 16 7zM14 18h4l-.5 2.5a2 2 0 0 1-3 0z"/></svg>',
@@ -1247,7 +1247,7 @@ function nutCheck(n){const v=k=>parseNum(n[k]),kc=v('kcal'),p=v('protein')||0,f=
 function newFoodDraft(o={}){return{id:null,name:'',brand:'',barcode:'',unit:'g',drink:false,n:{kcal:'',protein:'',fat:'',carbs:'',sugar:'',fiber:'',salt:''},portions:[],...o,
   n:{kcal:'',protein:'',fat:'',carbs:'',sugar:'',fiber:'',salt:'',...(o.n||{})}}}
 function foodRow(f,meal,k){const kc=f.n.kcal;return `<button class="rowbtn" data-a="foodPick" data-f="${esc(f.id)}" data-m="${meal}" data-k="${k}"><span class="grow"><b>${f.recipe?'🍲 ':''}${esc(f.name)}</b>${f.brand?` <span class="muted small">${esc(f.brand)}</span>`:''}<br><span class="muted tiny">${fmtInt(kc)} kcal · ${fmt1(f.n.protein)} g Eiweiß pro 100 ${unitOf(f)}${f.src==='off'?' · Open Food Facts':''}${f.last?` · zuletzt ${fmt1(f.last)} ${unitOf(f)}`:''}</span></span><span class="muted">+</span></button>`}
-function macroBar(lbl,v,t,u,cls){const tg=t&&(t.min??t.max);return `<div class="mrow"><div class="rowflex"><span class="small">${lbl}</span><span class="small num"><b>${fmt1(v)}</b>${tg?` / ${fmt1(tg)}`:''} ${u}</span></div>${tg?bar(v/tg,cls):''}</div>`}
+function macroBar(lbl,v,t,u,cls){const lo=t&&t.min,hi=t&&t.max,rng=lo!=null&&hi!=null&&hi>lo,tg=rng?hi:t&&(lo??hi);return `<div class="mrow"><div class="rowflex"><span class="small">${lbl}</span><span class="small num"><b>${fmt1(v)}</b>${tg?` / ${rng?fmtInt(lo)+'–'+fmtInt(hi):fmt1(tg)}`:''} ${u}</span></div>${tg?bar(v/tg,rng&&v>hi?'bad':cls):''}</div>`}
 function weekStrip(k){const ws=weekStart(parseYmd(k)),tk=todayKey(),tg=effNutrition().kcal,ref=tg?(tg.max??tg.min):null;
   return `<div class="wstrip"><button class="wsnav" data-a="trWeek" data-d="-7" aria-label="Vorwoche">‹</button>${Array.from({length:7},(_,i)=>{const d=ymd(addDays(ws,i)),t=foodTotals(d),fut=d>tk,dd=S.days[d]||{};if(!t.kcal&&dd.kcal>0&&dd.nutrSrc!=='app')t.kcal=dd.kcal;const has=t.kcal>0||t.fluid>0;
     const st=!has?'':ref?(tg.max!=null&&t.kcal>tg.max?'over':tg.min!=null&&t.kcal<tg.min?'under':'ok'):'ok';
